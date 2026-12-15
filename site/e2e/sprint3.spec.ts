@@ -54,3 +54,41 @@ test("F8: refused agent details are removed on load, and a typed one prints noth
   await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toBeNull();
 });
+
+const pdfPages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+
+test("reports with the longer F9 notes still print on exactly two A4 pages, branded or not", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "PDF printing needs Chromium");
+  // Hamburg: "murder 0 cases (province-weighted estimate 1,0×)"; Fraserburg and Van Reenen: "murder est." words
+  // and the verdict's "an estimated ... leans on the province's rate".
+  const ids = ["hamburg", "fraserburg", "van-reenen"];
+  for (const id of ids) {
+    await page.goto(`./area/${id}/report/`);
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), `${id} unbranded`).toBe(2);
+  }
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "zastats-agent",
+      JSON.stringify({
+        name: "Pieter Vandermerwe-Testagent",
+        agency: "Kliprivier Testhuis Eiendomme",
+        phone: "082 555 0199",
+      }),
+    ),
+  );
+  for (const id of ids) {
+    await page.goto(`./area/${id}/report/`);
+    await expect(page.locator("[data-agent-line]").first()).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), `${id} branded`).toBe(2);
+  }
+  // A pack of three back-filled business districts.
+  await page.goto("./pack/?ids=sandton,bramley,brooklyn");
+  await expect(page.locator("[data-agent-line]").first()).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), "pack").toBe(2);
+});
