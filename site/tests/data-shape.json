@@ -276,6 +276,7 @@
   "station.analysis.peers.areas",
   "station.analysis.peers.areas[].distance",
   "station.analysis.peers.areas[].id",
+  "station.analysis.peers.areas[].murder_count",
   "station.analysis.peers.areas[].murder_rate",
   "station.analysis.peers.areas[].name",
   "station.analysis.peers.areas[].population",

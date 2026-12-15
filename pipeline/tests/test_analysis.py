@@ -179,6 +179,28 @@ def test_generated_text_makes_no_causal_claims():
     assert "city centre" in text
 
 
+def test_findings_give_no_murder_gap_or_hotspot_from_fewer_than_five_murders():
+    """Judge R3, J2: below 5 murders there are too few cases to compare, in the analysis section too."""
+
+    def a(count: int) -> dict:
+        return {
+            "rated": True,
+            "population": 3_000,
+            "rates": [{"key": "murder", "count": count, "rate": 0.0, "pct": 70, "national": 37.2}],
+            "expected": [{"key": "murder", "label": "below", "ratio": 0.1, "expected": 6.0, "actual": count}],
+            "trends": [],
+            "clusters": [{"key": "murder", "type": "high-outlier"}],
+            "mix": [],
+            "peers": None,
+            "momentum": None,
+        }
+
+    few = " ".join(f["text"] for f in analysis.findings("Sheepmoor", a(4), "Mpumalanga", None, []))
+    assert "murder" not in few.lower()
+    many = " ".join(f["text"] for f in analysis.findings("Sheepmoor", a(5), "Mpumalanga", None, []))
+    assert "murder rate is high" in many.lower() and "Murder: 5 recorded" in many
+
+
 def test_smoothed_rates_of_large_areas_stay_close_to_their_own_rate():
     """Regression: fixed (non-adaptive) quadrature snapped large areas' rates to a grid, up to 20% off."""
     rng = np.random.default_rng(7)

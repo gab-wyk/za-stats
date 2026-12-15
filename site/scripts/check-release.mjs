@@ -12,7 +12,9 @@
 //   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
 //   - F9: a murder figure from 0 to 4 cases is the count with "too few cases to compare reliably": no bare
 //     ratio in a note ("murder 0 cases (1,0×)"), no percentile on the key figure ("Worse than 70% of areas"),
-//     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row.
+//     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row;
+//     J2 (judge round 3): in "What the numbers say" too: no peer rank "6 of 11 on murder", no "0,00×" in
+//     actual against expected, no smoothed murder rate for this area or a similar area with 0 to 4 murders;
 //   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
 //   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
 //     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
@@ -65,6 +67,9 @@ let estimates = 0;
 let fewFigures = 0;
 let fewBars = 0;
 let fewRows = 0;
+let fewPeerCells = 0;
+let fewExpected = 0;
+let fewNoRank = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -115,6 +120,26 @@ function check(p, html) {
     // The narrow column says "too few cases"; the page's note under the tiles gives the whole sentence.
     else if (/too few cases/.test(text(m[2]))) fewRows++;
   }
+  // J2: the analysis section. Each murder cell of the peer table carries its area's count (data-murders).
+  let ownFew = false;
+  for (const m of html.matchAll(/<td class="r num" data-murders="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g)) {
+    if (Number(m[1]) >= 5) continue;
+    if (!/too few cases to compare reliably/.test(text(m[3])) || /\d,\d/.test(text(m[3])))
+      fail(`${p}: a smoothed murder rate beside ${m[1]} murders: "${text(m[3]).trim()}"`);
+    else if (/data-own/.test(m[2])) ownFew = true;
+    else fewPeerCells++;
+  }
+  for (const m of html.matchAll(/<div class="exp-row[^"]*"[^>]*><span>Murder<\/span>([\s\S]*?)<\/div>/g)) {
+    const t = text(m[1]);
+    const actual = /\((\d+) vs /.exec(t);
+    if (/×/.test(t) && actual && Number(actual[1]) < 5)
+      fail(`${p}: actual against expected gives ${actual[1]} murders a ratio: "${t.trim()}"`);
+    else if (/too few cases to compare reliably/.test(t)) fewExpected++;
+  }
+  if (ownFew) {
+    if (/\d+ of \d+ on murder/.test(body)) fail(`${p}: a peer murder rank from 0 to 4 murders`);
+    else fewNoRank++;
+  }
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -130,6 +155,14 @@ if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50 || fewRows
 else
   console.log(
     `F9: ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows say "too few cases to compare reliably"`,
+  );
+if (pages > 100 && (fewPeerCells < 100 || fewExpected < 50 || fewNoRank < 50))
+  fail(
+    `J2: only ${fewPeerCells} peer cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} unranked pages give 0 to 4 murders in plain words: is the check reading the text?`,
+  );
+else
+  console.log(
+    `J2: ${fewPeerCells} peer murder cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} peer sentences give 0 to 4 murders as a count`,
   );
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 

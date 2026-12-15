@@ -161,6 +161,7 @@ MIN_TREND_POINTS = 6
 PERMUTATIONS = 999
 LOCAL_PERMUTATIONS = 9999
 ALPHA = 0.05  # false-discovery rate for trends and hotspots
+MURDER_EST_BELOW = 5  # fewer murders than this: a count, never a rate, ratio or rank (site lib/scale.ts, F9/J2)
 FRAGILE_MARGIN = 0.01  # a trend label this close to ALPHA is marked fragile (Sprint 1 judge, F4)
 MONTH_COVERAGE = 0.98  # months reported by fewer stations than this share are left out of windows
 EXPECTED_FDR = 0.10  # false-discovery rate for "well above/below expected"
@@ -1083,6 +1084,10 @@ def analyse(
                         "population": int(pop[pid]) if not math.isnan(pop.get(pid, np.nan)) else None,
                         "total_rate": _r(eb[config.TOTAL].get(pid), 0),
                         "murder_rate": _r(eb["murder"].get(pid), 1),
+                        # The site prints "too few cases" in place of the smoothed rate below MURDER_EST_BELOW.
+                        "murder_count": (
+                            int(counts["murder"][pid]) if not math.isnan(counts["murder"].get(pid, np.nan)) else None
+                        ),
                     }
                     for pid, dist in peers[sid]
                 ],
@@ -1337,9 +1342,14 @@ def findings(
             )
         )
     exp = {e["key"]: e for e in a["expected"]}
+    m_count = (rates.get("murder") or {}).get("count")
+    # Below MURDER_EST_BELOW murders there are too few cases to compare: no model gap, no hotspot (judge R3, J2).
+    few_murders = m_count is not None and m_count < MURDER_EST_BELOW
     for k in ["murder", config.TOTAL, "robbery-aggravating", "burglary-residential", "carjacking"]:
         e = exp.get(k)
         if not e or e["label"] == "in-line" or not e["ratio"] or e["expected"] < 3:
+            continue
+        if k == "murder" and few_murders:
             continue
         word = "more" if e["label"] == "above" else "fewer"
         out.append(
@@ -1409,6 +1419,8 @@ def findings(
         )
     for c in a["clusters"]:
         k = c["key"]
+        if k == "murder" and few_murders:
+            continue
         label = SHORT[k].lower()
         text = {
             "hot": f"{name}'s {label} rate is high and the areas next to it average high rates too.",

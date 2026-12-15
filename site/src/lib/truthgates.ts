@@ -20,6 +20,7 @@ import { carNoteText, glanceTiles, visitorText } from "./glance";
 import { PILOT_BANNED, pilotH1 } from "./pilots";
 import { checkPresets } from "./presets";
 import { PRESETS, rank } from "./finder";
+import { analysisView } from "./analysisview";
 import { groups, rankLists } from "./rankings";
 import { areaTopics, FEW_MURDERS_KF } from "./topics";
 import { healthOutside, highlights, HEALTH_NOTE_KM } from "./report";
@@ -55,6 +56,7 @@ export interface GateCtx {
   rankLists: typeof rankLists;
   finderRows: typeof finderRows;
   areaTopics: typeof areaTopics;
+  analysisView: typeof analysisView;
 }
 
 /** The real data and the real text functions. */
@@ -79,6 +81,7 @@ export function defaultCtx(): GateCtx {
     rankLists,
     finderRows,
     areaTopics,
+    analysisView,
   };
 }
 
@@ -989,6 +992,66 @@ export const TRUTH_GATES: TruthGate[] = [
       if (pc && ctx.meta.latest_year === "2025/26" && !/, but /.test(pc.vword ?? ""))
         out.push(`pretoria-central chip reads "${pc.vword}"`);
       return [...out, ...atLeast(caveats, 10, "business-district and night-light caveats")];
+    },
+  },
+  // Final pass (judge round 3 follow-ups J1, J2, the finder's "why", the rank-word nit) ------------------------
+  {
+    id: "j2-analysis-murder",
+    sprint: 3,
+    name: "J2: the 'What the numbers say' section gives 0 to 4 murders as a count with plain words: no peer murder rank, no actual-vs-expected ratio, no smoothed rate for this area or a similar area with too few cases, no murder hotspot",
+    check: (ctx) => {
+      const out: string[] = [];
+      const plain = /^\d+ cases?: too few cases to compare reliably$/;
+      const murders = (id: string) =>
+        ctx.stations.get(id)?.analysis?.rates.find((r) => r.key === "murder")?.count ?? null;
+      let few = 0;
+      let peers = 0;
+      let ranked = 0;
+      for (const [id, s] of ctx.stations) {
+        const v = ctx.analysisView(s);
+        if (!v || !s.analysis) continue;
+        const count = murders(id);
+        const isFew = count !== null && count < scale.MURDER_EST_BELOW;
+        if (v.few !== isFew) out.push(`${id}: ${count} murders, view few ${v.few}`);
+        // Each similar area by its own count, which must be the count on its own page.
+        (s.analysis.peers?.areas ?? []).forEach((p, i) => {
+          const cell = v.peerMurder[i]!;
+          if ((p.murder_count ?? null) !== murders(p.id))
+            out.push(`${id}: peer ${p.id} murder count ${p.murder_count}, its page ${murders(p.id)}`);
+          if (
+            p.murder_count !== null &&
+            p.murder_count !== undefined &&
+            p.murder_count < scale.MURDER_EST_BELOW
+          ) {
+            peers++;
+            if (cell.rate !== null || !plain.test(cell.note ?? ""))
+              out.push(`${id}: peer ${p.id} (${p.murder_count} murders) shows ${JSON.stringify(cell)}`);
+          }
+        });
+        if (!isFew) {
+          if (v.standing.murder) ranked++;
+          continue;
+        }
+        few++;
+        if (v.standing.murder)
+          out.push(`${id}: ranks ${v.standing.murder.rank} of ${v.standing.murder.of} on ${count} murders`);
+        const e = v.expected.find((x) => x.key === "murder");
+        if (e && (!e.few || e.ratio !== null))
+          out.push(`${id}: actual vs expected ratio on ${count} murders`);
+        if (v.ownMurder.rate !== null || !plain.test(v.ownMurder.note ?? ""))
+          out.push(`${id}: own murder cell ${JSON.stringify(v.ownMurder)}`);
+        if (!plain.test(v.rateNote("murder", count) ?? "")) out.push(`${id}: rate row has no plain words`);
+        if (v.clusters.some((c) => c.key === "murder"))
+          out.push(`${id}: a murder hotspot from ${count} murders`);
+        for (const f of s.analysis.findings)
+          if (/murder rate is|^Murder: /.test(f.text)) out.push(`${id}: finding "${f.text}"`);
+      }
+      return [
+        ...out,
+        ...atLeast(few, 50, "areas with 0 to 4 murders"),
+        ...atLeast(peers, 100, "similar areas with 0 to 4 murders"),
+        ...atLeast(ranked, 100, "areas with a murder rank (5 or more)"),
+      ];
     },
   },
 ];

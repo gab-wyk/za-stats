@@ -268,6 +268,16 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
       ...ctx,
       finderRows: () => base.finderRows().map((r) => (r.id === "sandton" ? { ...r, caveat: null } : r)),
     }),
+    // J2: Hamburg (0 murders) ranks "6 of 11 on murder" among its peers again.
+    "j2-analysis-murder": (ctx) => ({
+      ...ctx,
+      analysisView: (s) => {
+        const v = base.analysisView(s);
+        return s.id !== "hamburg" || !v
+          ? v
+          : { ...v, standing: { ...v.standing, murder: { rank: 6, of: 11 } } };
+      },
+    }),
   };
 
   it("today, over the built data, every gate passes", () => {
