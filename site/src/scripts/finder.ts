@@ -129,9 +129,7 @@ export async function initFinder(): Promise<void> {
         : !any
           ? "Pick at least one thing that matters."
           : `${ranked.length ? `Top ${ranked.length}` : "No"} matches out of ${pool.length} areas${
-              left
-                ? ` (${left} left out: too few residents, a business or visitor area, or no SAPS figures)`
-                : ""
+              left ? ` (${left} left out: too few residents, a harbour or airport, or no SAPS figures)` : ""
             }${preset ? `. ${all.length} meet the ${preset.label.toLowerCase()} minimums` : ""}.`;
     out.replaceChildren(
       ...(any && r !== "" ? ranked : []).map(({ r: x, m, missing, of }, i) => {
@@ -186,6 +184,12 @@ export async function initFinder(): Promise<void> {
           saveButton({ id: x.id, name: x.name, where: `${districtLabel(x.district)}, ${x.province}` }),
           chips,
         );
+        // The visitor caveat beside the result, as on the area page (business districts that are lived in).
+        if (x.caveat) {
+          const cv = el("span", "finder-caveat small muted", x.caveat);
+          cv.setAttribute("data-visitor", "");
+          li.append(cv);
+        }
         if (preset && (preset.weights.schools ?? 0) > 0 && (x.schools === null || x.schools === undefined))
           li.append(el("span", "finder-missing small", "No school rating: check the schools yourself."));
         if (missing.length)

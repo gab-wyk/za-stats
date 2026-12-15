@@ -40,6 +40,8 @@ export interface Ranked {
   s: Station;
   c: Scorecard;
   value: string;
+  /** The visitor caveat (lib/scale.ts visitorText), printed under the row; absent when the area has none. */
+  caveat?: string;
 }
 
 export interface RankList {
@@ -51,7 +53,10 @@ export interface RankList {
   rows: Ranked[];
 }
 
-/** Areas that can be ranked: rated, residential (no business districts, ports or airports), 5,000+ residents. */
+/**
+ * Areas the crime and everyday-places lists rank: rated, residential (no business districts, ports or
+ * airports), 5,000+ residents. The "Best for" lists also take lived-in business districts (findable).
+ */
 export function rankPool(ids: string[]): { s: Station; c: Scorecard }[] {
   const stations = allStations();
   const cards = getScorecards();
@@ -73,13 +78,21 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       .filter(filter)
       .sort((a, b) => sort(a) - sort(b))
       .slice(0, n)
-      .map((x) => ({ ...x, value: value(x) }));
+      .map((x) => {
+        const cv = caveat(x.s.id);
+        return { ...x, value: value(x), ...(cv ? { caveat: cv } : {}) };
+      });
   // Areas whose boundaries changed, or next to a station that opened inside the trend window, are left out of
   // the trend lists: a fall there can be territory handed to the new station.
   const trend = (s: Station) => (s.analysis?.boundary_change ? undefined : shownTrend(s));
 
-  const rowsById = new Map(finderRows().map((r) => [r.id, r]));
-  const poolRows = pool.map((x) => rowsById.get(x.s.id)!).filter(Boolean);
+  // "Best for" lists rank what the finder ranks (lib/scale.ts findable): residential areas and lived-in
+  // business districts, each of the latter with its visitor caveat under it. The crime and everyday-places
+  // lists below stay residential only (rankPool): per resident, a business district's crime and places
+  // describe its visitors as much as its residents.
+  const wanted = new Set(ids);
+  const poolRows = finderRows().filter((r) => wanted.has(r.id) && r.ok);
+  const caveat = (id: string) => finderRows().find((r) => r.id === id)?.caveat ?? undefined;
   const persona = shownPresets()
     .filter((p) => p.key !== "safety")
     .map((p) => ({
@@ -88,7 +101,12 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
       rows: rank(poolRows, p.weights, MIN_RESIDENTS, p.floors)
         .slice(0, n)
-        .map((x) => ({ s: stations.get(x.r.id)!, c: cards.get(x.r.id)!, value: `${x.m}% match` })),
+        .map((x) => ({
+          s: stations.get(x.r.id)!,
+          c: cards.get(x.r.id)!,
+          value: `${x.m}% match`,
+          ...(x.r.caveat ? { caveat: x.r.caveat } : {}),
+        })),
     }));
 
   return [

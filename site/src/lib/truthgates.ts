@@ -891,6 +891,50 @@ export const TRUTH_GATES: TruthGate[] = [
       return [...out, ...atLeast(few, 50, "areas with 0 to 4 murders")];
     },
   },
+  {
+    id: "finder-backfill",
+    sprint: 3,
+    name: "finder back-fill: lived-in business districts are in the finder with their caveat; harbours and airports never (rule re-implemented here)",
+    check: (ctx) => {
+      const out: string[] = [];
+      const rows = new Map(ctx.finderRows().map((r) => [r.id, r]));
+      let back = 0;
+      for (const [id, s] of ctx.stations) {
+        const c = ctx.cards.get(id)!;
+        const r = rows.get(id);
+        if (!r) {
+          out.push(`${id} has no finder row`);
+          continue;
+        }
+        const nonres = c.status.nonres;
+        const pop = s.area?.population ?? 0;
+        const want =
+          c.status.status === "ok" &&
+          pop >= 5000 &&
+          (nonres === null ||
+            ((nonres === "cbd" || nonres === "commercial") && (s.area?.density_pct ?? -1) >= 50));
+        if (Boolean(r.ok) !== want) out.push(`${id} ok ${r.ok}, the rule says ${want}`);
+        if ((nonres === "port" || nonres === "airport") && r.ok) out.push(`${id}: a ${nonres} in the finder`);
+        if (r.ok && nonres) back++;
+        // Every result with a caveat carries it, in the area page's own words.
+        const text = c.visitorCaveat && c.visitor ? ctx.visitorText(s.name, c.visitor) : null;
+        if ((r.caveat ?? null) !== text) out.push(`${id}: finder caveat "${r.caveat}" is not the page's`);
+        if (r.ok && nonres && !r.caveat) out.push(`${id}: back in the finder without its caveat`);
+      }
+      for (const id of ["sandton", "bramley", "randburg", "brooklyn"])
+        if (!rows.get(id)?.ok) out.push(`${id} is not in the finder`);
+      // Ranked lists: a business district only in a "Best for" list, and with its caveat under it.
+      const persona = new Set(PRESETS.map((p) => p.key));
+      for (const g of ctx.groups())
+        for (const l of ctx.rankLists(g.ids))
+          for (const row of l.rows) {
+            const c = ctx.cards.get(row.s.id)!;
+            if (c.status.nonres && !persona.has(l.key)) out.push(`${g.slug} ${l.key} lists ${row.s.id}`);
+            if (c.visitorCaveat && !row.caveat) out.push(`${g.slug} ${l.key} ${row.s.id} without its caveat`);
+          }
+      return [...out, ...atLeast(back, 4, "business districts back in the finder")];
+    },
+  },
 ];
 
 export interface GateResult {

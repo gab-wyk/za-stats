@@ -378,9 +378,35 @@ export function statusOf(x: StatusInput): AreaStatus {
   return { status, nonres: x.nonresidential ?? null, neighbour: x.neighbour ?? null };
 }
 
-/** May this area appear in rankings and finder results? */
+/** May this area appear in the crime and everyday-places rankings? Rated, residential, 5,000+ residents. */
 export function rankable(st: AreaStatus, population: number | null | undefined): boolean {
   return st.status === "ok" && st.nonres === null && (population ?? 0) >= MIN_RANKED_RESIDENTS;
+}
+
+/** Non-residential kinds that can also be where people live: a city centre, a business district. */
+export const LIVED_IN_KINDS: readonly Nonresidential[] = ["cbd", "commercial"];
+/** ... when residential density is at least this percentile nationally (the national median). */
+export const LIVED_IN_DENSITY_PCT = 50;
+
+/**
+ * May this area appear in the area finder and the "Best for" (persona) rankings? Every rankable area, and
+ * also a business district or commercial precinct (pipeline flags.py) that is lived in: rated, at least
+ * MIN_RANKED_RESIDENTS residents (the same floor as every other area), and residential density at or above
+ * the national median (LIVED_IN_DENSITY_PCT). Harbours and airports never: almost nobody lives there. Such an
+ * area always carries its visitor caveat beside its result (judge Sprint 2, "next step": Sandton, Bramley,
+ * Randburg and Brooklyn were hidden from the finder, though the suburb pages send people to them).
+ *
+ * Crime per resident there reads higher than residents' own risk, so a preset's crime floors can only leave
+ * such an area out wrongly, never let it in wrongly: every blurb still holds for every area listed.
+ */
+export function findable(
+  st: AreaStatus,
+  population: number | null | undefined,
+  densityPct: number | null | undefined,
+): boolean {
+  if (st.status !== "ok" || (population ?? 0) < MIN_RANKED_RESIDENTS) return false;
+  if (st.nonres === null) return true;
+  return LIVED_IN_KINDS.includes(st.nonres) && (densityPct ?? -1) >= LIVED_IN_DENSITY_PCT;
 }
 
 export const NONRES_NOTE: Record<Nonresidential, string> = {
@@ -389,6 +415,20 @@ export const NONRES_NOTE: Record<Nonresidential, string> = {
   port: "a harbour",
   airport: "an airport",
 };
+
+/**
+ * The visitor caveat in words (lib/scale.ts visitorReason), the same on the area page, report, embed and
+ * compare, and beside the area in finder results and "Best for" rankings.
+ */
+export function visitorText(name: string, v: VisitorReason): string {
+  const tail = "Crime is counted per resident, so the ratings read higher than the risk to residents.";
+  if (v.kind === "nonres")
+    return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
+  if (v.kind === "ratio")
+    // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}: visitors, workers and shoppers add to ${v.crime.label}. It is counted per resident, so ${v.crime.label} reads higher than the risk to residents.`;
+  return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
+}
 
 // ---- names -----------------------------------------------------------------------------------
 

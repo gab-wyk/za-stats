@@ -19,6 +19,8 @@ import {
   districtLabel,
   fifth,
   rankable,
+  findable,
+  LIVED_IN_DENSITY_PCT,
   schoolWord,
   statusOf,
 } from "../src/lib/scale";
@@ -70,6 +72,23 @@ describe("statusOf: the data contract with defaults", () => {
     expect(rankable(ok, 4000)).toBe(false);
     expect(rankable({ ...ok, nonres: "cbd" }, 40000)).toBe(false);
     expect(rankable({ ...ok, status: "no_data" }, 40000)).toBe(false);
+  });
+  it("finds lived-in business districts too, never harbours or airports (findable)", () => {
+    const ok = { status: "ok" as const, nonres: null, neighbour: null };
+    expect(findable(ok, 6000, 10)).toBe(true);
+    expect(findable(ok, 4000, 90)).toBe(false);
+    // Sandton: 53 010 residents, density at the 77th percentile.
+    expect(findable({ ...ok, nonres: "commercial" }, 53010, 77)).toBe(true);
+    expect(findable({ ...ok, nonres: "cbd" }, 37765, 89)).toBe(true);
+    // At the median it is in; below it, or with no density figure, out.
+    expect(findable({ ...ok, nonres: "cbd" }, 37765, LIVED_IN_DENSITY_PCT)).toBe(true);
+    expect(findable({ ...ok, nonres: "cbd" }, 37765, LIVED_IN_DENSITY_PCT - 1)).toBe(false);
+    expect(findable({ ...ok, nonres: "commercial" }, 37765, null)).toBe(false);
+    // Too few residents, harbours and airports, unrated: out, however dense.
+    expect(findable({ ...ok, nonres: "commercial" }, 4999, 90)).toBe(false);
+    expect(findable({ ...ok, nonres: "port" }, 60000, 90)).toBe(false);
+    expect(findable({ ...ok, nonres: "airport" }, 60000, 90)).toBe(false);
+    expect(findable({ ...ok, status: "too_small", nonres: "cbd" }, 60000, 90)).toBe(false);
   });
 });
 

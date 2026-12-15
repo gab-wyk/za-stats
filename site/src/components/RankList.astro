@@ -27,6 +27,11 @@ const H = level === 2 ? "h2" : "h3";
             )}
           </span>
           <span class="rank-value small">{r.value}</span>
+          {r.caveat && (
+            <span class="rank-caveat small muted" data-visitor>
+              {r.caveat}
+            </span>
+          )}
           <button
             type="button"
             class="save-mini"

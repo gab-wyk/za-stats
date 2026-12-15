@@ -2154,3 +2154,15 @@ body.has-tray .site-footer {
   display: block;
   color: var(--ink-2);
 }
+
+/* The visitor caveat under a ranked or found area (lived-in business districts and the visitor rule). */
+.rank-list .rank-caveat {
+  grid-column: 2 / -1;
+  line-height: 1.35;
+}
+.finder-caveat {
+  display: block;
+  grid-column: 1 / -1;
+  margin-top: 0.2rem;
+  line-height: 1.35;
+}

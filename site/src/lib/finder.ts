@@ -16,8 +16,13 @@ export interface FinderRow {
   /** Data status and non-residential flag (lib/scale.ts); absent in old rows means "ok", residential. */
   status?: DataStatus;
   nonres?: Nonresidential | null;
-  /** May appear in rankings and finder results: rated, residential, at least 5,000 residents. */
+  /**
+   * May appear in finder results and "Best for" rankings (lib/scale.ts findable): rated, at least 5,000
+   * residents, and residential or a lived-in business district (with `caveat`).
+   */
   ok?: boolean;
+  /** The visitor caveat (lib/scale.ts visitorText), shown beside the area's result; null when it has none. */
+  caveat?: string | null;
   /** Share of rated areas with less violent crime (higher = worse), murder weighted most. */
   violent: number | null;
   property: number | null;
@@ -281,10 +286,13 @@ export const METROS: { district: string; name: string; slug: string }[] = [
   { district: "Mangaung District", name: "Bloemfontein (Mangaung)", slug: "bloemfontein" },
 ];
 
-/** May the row be ranked: rated, residential and big enough. Old rows without flags use population. */
+/**
+ * May the row be ranked: `ok` (lib/scale.ts findable) and big enough. Old rows without `ok` fall back to
+ * rated, residential and big enough.
+ */
 export function rankableRow(r: FinderRow, minResidents = MIN_RESIDENTS): boolean {
   if (r.ok === false) return false;
-  if ((r.status ?? "ok") !== "ok" || (r.nonres ?? null) !== null) return false;
+  if (r.ok === undefined && ((r.status ?? "ok") !== "ok" || (r.nonres ?? null) !== null)) return false;
   return (r.population ?? 0) >= minResidents;
 }
 

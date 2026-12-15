@@ -247,6 +247,11 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
         ...c,
         violent: { ...c.violent, note: c.violent.note.replace(/province-weighted estimate /, "") },
       })),
+    // A business district back in the finder with its caveat dropped.
+    "finder-backfill": (ctx) => ({
+      ...ctx,
+      finderRows: () => base.finderRows().map((r) => (r.id === "sandton" ? { ...r, caveat: null } : r)),
+    }),
   };
 
   it("today, over the built data, every gate passes", () => {

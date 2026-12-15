@@ -10,12 +10,10 @@ import {
   fifth,
   MIN_RATED_RESIDENTS,
   MIN_RATED_SCHOOLS,
-  NONRES_NOTE,
   ratioText,
   schoolsGate,
   type Tone,
   type CarNote,
-  type VisitorReason,
 } from "./scale";
 import { schoolCounts } from "./scores";
 import type { Station } from "./types";
@@ -51,19 +49,8 @@ export const TILE_SECTION: Record<Tile["key"], string> = {
 export const SCHOOLS_GATED_NOTE = (rated: number, high: number) =>
   `Only ${rated} of ${high} high schools have public matric (NSC) results; independent schools mostly write the IEB, which publishes no school-level results`;
 
-/**
- * The visitor caveat in words (lib/scale.ts visitorReason), the same on the area page, report, embed and
- * compare.
- */
-export function visitorText(name: string, v: VisitorReason): string {
-  const tail = "Crime is counted per resident, so the ratings read higher than the risk to residents.";
-  if (v.kind === "nonres")
-    return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
-  if (v.kind === "ratio")
-    // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
-    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}: visitors, workers and shoppers add to ${v.crime.label}. It is counted per resident, so ${v.crime.label} reads higher than the risk to residents.`;
-  return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
-}
+/** The visitor caveat in words: lives in lib/scale.ts so the finder rows can carry it too. */
+export { visitorText } from "./scale";
 
 /**
  * The theft-from-cars note in words (lib/scale.ts carNote): theft from cars only, and it says so. Deliberately

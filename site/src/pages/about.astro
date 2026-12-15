@@ -251,9 +251,12 @@ const jsonLd = {
       </li>
       <li>
         <strong>Business districts, harbours and airports.</strong> Far more people work, shop or travel
-        through them than live in them, so crime per resident reads high. Their pages carry a note, and they
-        are left out of rankings and the finder. Rankings and the finder also leave out areas with fewer than{" "}
-        {num(MIN_RANKED_RESIDENTS)} residents.
+        through them than live in them, so crime per resident reads high. Their pages carry a note. Harbours
+        and airports are left out of rankings and the finder. A business district or city centre where people
+        also live (at least {num(MIN_RANKED_RESIDENTS)} residents, and residential density at or above the
+        national median) is in the finder and the "Best for" rankings, with the same note beside its result,
+        and left out of the crime and everyday-places rankings. Rankings and the finder also leave out areas
+        with fewer than {num(MIN_RANKED_RESIDENTS)} residents.
       </li>
       <li>
         <strong>Areas that take in a whole town centre and many suburbs</strong> carry a note too: one figure
