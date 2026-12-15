@@ -726,8 +726,11 @@ const jsonLd = {
               </ul>
               <p class="small muted">
                 {num(amenityTotal)} places in all. OpenStreetMap is volunteer-made: coverage is good in cities
-                and thin in some rural areas, so a low count can mean "not mapped yet". © OpenStreetMap
-                contributors ({areaMeta?.amenities?.license}).
+                and thin in some rural areas, so a low count can mean "not mapped yet". These are mapped
+                points, not checked places: one place mapped twice counts twice here.
+                {suburbPages.length > 0 &&
+                  " The suburb pages linked above count named places instead, and count a place mapped twice within 50 m once, so their figures can be lower."}{" "}
+                © OpenStreetMap contributors ({areaMeta?.amenities?.license}).
               </p>
             </>
           ) : (

@@ -153,9 +153,10 @@ const description = `${lead} With ${p.name}'s nearest high schools, clinic, shop
     <p>
       This is one of {total} suburb pages in a pilot, chosen by a fixed rule, not by hand: among other things,
       at least four distinct schools or places near its centre carry its name, the same school listed twice
-      counting once ({p.named_examples.slice(0, 3).join("; ")}). The rule is on the{" "}
-      <a href={`${url("about/")}#suburb-pilot`}>sources and methods page</a>. SAPS publishes crime for police
-      areas only, so no figure on this page is for {p.name} alone.
+      counting once, as does one place mapped twice within 50 m ({p.named_examples.slice(0, 3).join("; ")}).
+      The {s.name} area page counts mapped points instead, so a place mapped twice counts twice there. The
+      rule is on the <a href={`${url("about/")}#suburb-pilot`}>sources and methods page</a>. SAPS publishes
+      crime for police areas only, so no figure on this page is for {p.name} alone.
     </p>
   </section>
 </Base>

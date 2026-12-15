@@ -263,6 +263,23 @@ def test_one_place_mapped_twice_within_50_m_counts_once():
     assert pilots.DUP_M == 50
 
 
+def test_alike_keeps_school_levels_and_specialities_apart():
+    # Red Team round 3, minor 2: each pair is two institutions, even mapped within 50 m of each other.
+    pairs = [
+        ("Laerskool Lynnwood", "Hoërskool Lynnwood"),
+        ("Parkview Junior", "Parkview Senior"),
+        ("Rivonia Primary", "Rivonia Pre-Primary"),
+        ("Medicross Brooklyn", "Medicross Dental Brooklyn"),
+        ("Little Learners Daycare", "Little Learners Aftercare"),
+    ]
+    for a, b in pairs:
+        assert not pilots.alike(a, b), (a, b)
+        assert _n([(a, "osm", "schools", -25.75, 28.24), (b, "osm", "schools", -25.75001, 28.24001)]) == 2, (a, b)
+    # The two pairs that merge in the real build still merge.
+    assert pilots.alike("Hatfield Park Playground", "Hatfield Playpark")
+    assert pilots.alike("Noordwyk", "Ringpharm Noordwyk Pharmacy")
+
+
 def test_mojibake_is_redecoded():
     from zastats.schools import fix_mojibake
 

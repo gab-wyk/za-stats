@@ -158,13 +158,53 @@ def institution_key(name: str) -> str:
 def _same(a: set[str], b: set[str]) -> bool:
     """One name's words inside the other's ('sunward park hospital' in '... hospital netcare'), beyond one word."""
     small, big = (a, b) if len(a) <= len(b) else (b, a)
-    return len(small) >= 2 and small <= big
+    # "Rivonia Primary" inside "Rivonia Pre Primary" is a different school (LEVEL_WORDS).
+    return len(small) >= 2 and small <= big and not (big - small) & LEVEL_WORDS
+
+
+# Words that tell two institutions of one name apart: a school's level, a practice's speciality, a care
+# service's hours. Two names that differ by one of these are two places, however close (Red Team round 3,
+# minor 2: "Laerskool Lynnwood" and "Hoerskool Lynnwood", "Parkview Junior" and "Parkview Senior").
+LEVEL_WORDS = {
+    "primary",
+    "high",
+    "pre",
+    "preprimary",
+    "preschool",
+    "junior",
+    "senior",
+    "prep",
+    "preparatory",
+    "intermediate",
+    "middle",
+    "nursery",
+    "creche",
+    "daycare",
+    "aftercare",
+    "boys",
+    "girls",
+    "dental",
+    "dentist",
+    "eye",
+    "optometrist",
+    "vet",
+    "veterinary",
+    "physio",
+    "physiotherapy",
+}
 
 
 def alike(a: str, b: str) -> bool:
     """Two names alike once the words they share are set aside: what is left of each has a run of ALIKE_RUN
-    letters in common ("park playground" and "playpark" share "play"), or nothing is left of one of them."""
-    wa, wb = norm(fold(a)).split(), norm(fold(b)).split()
+    letters in common ("park playground" and "playpark" share "play"), or nothing is left of one of them.
+
+    Compared on institution_key words, so Afrikaans and English school words agree (Laerskool -> primary,
+    Hoerskool -> high), and never alike when the words that differ include a LEVEL_WORDS word: "Laerskool
+    Lynnwood" and "Hoerskool Lynnwood" (primary, high), "Rivonia Primary" and "Rivonia Pre-Primary" (pre),
+    "Medicross Brooklyn" and "Medicross Dental Brooklyn" (dental) are two places."""
+    wa, wb = institution_key(a).split(), institution_key(b).split()
+    if (set(wa) ^ set(wb)) & LEVEL_WORDS:
+        return False
     ra = "".join(w for w in wa if w not in wb)
     rb = "".join(w for w in wb if w not in wa)
     if not ra or not rb:
