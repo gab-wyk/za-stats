@@ -1,0 +1,94 @@
+name: Visit counts
+
+# Every hour, reads the site's visit counts from GoatCounter (cookie-free, stores no IP addresses) and
+# commits them to the `visit-stats` branch, folder visits/: hourly.csv, daily.csv, top pages, referrers,
+# countries, summary.json and a README report. See pipeline/scripts/visits_report.py.
+#
+# The counts go to their own branch so main's history stays readable, and because pushes made with the
+# default GITHUB_TOKEN start no other workflow, this never triggers CI or a deploy.
+#
+# Needs, under Settings > Secrets and variables > Actions:
+#   Variables: PUBLIC_GOATCOUNTER_CODE  the GoatCounter site code, e.g. za-stats (deploy.yml uses it too)
+#              VISITS_TZ                optional; the GoatCounter account's time zone (default Africa/Johannesburg)
+#   Secrets:   GOATCOUNTER_TOKEN        a GoatCounter API token with "Read statistics" only
+# Until both are set, every run ends early with a notice and changes nothing.
+
+on:
+  schedule:
+    - cron: "7 * * * *" # seven minutes past every hour
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: visits
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GOATCOUNTER_CODE: ${{ vars.PUBLIC_GOATCOUNTER_CODE }}
+      GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+      VISITS_TZ: ${{ vars.VISITS_TZ || 'Africa/Johannesburg' }}
+      BRANCH: visit-stats
+    steps:
+      - name: Check set-up
+        id: ready
+        run: |
+          if [ -z "$GOATCOUNTER_CODE" ] || [ -z "$GOATCOUNTER_TOKEN" ]; then
+            echo "::notice::Visit counts are off: set the PUBLIC_GOATCOUNTER_CODE variable and the GOATCOUNTER_TOKEN secret."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: pipeline/scripts/visits_report.py
+          sparse-checkout-cone-mode: false
+
+      - name: Switch to the visit-stats branch
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          cp pipeline/scripts/visits_report.py "$RUNNER_TEMP/visits_report.py"
+          git sparse-checkout disable
+          if git fetch --depth=1 origin "$BRANCH"; then
+            git checkout -B "$BRANCH" FETCH_HEAD
+          else
+            # First run: an empty branch that holds only the counts.
+            git checkout --orphan "$BRANCH"
+            git rm -rfq --cached .
+            git clean -fdxq
+          fi
+
+      - name: Read counts from GoatCounter
+        if: steps.ready.outputs.ok == 'true'
+        run: python3 -I "$RUNNER_TEMP/visits_report.py" --out visits
+
+      - name: Commit
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          git add visits
+          # summary.json and README.md always carry a fresh "updated" time; commit only when a count moved.
+          if git diff --cached --quiet -- visits ':!visits/summary.json' ':!visits/README.md' \
+             && git rev-parse -q --verify HEAD >/dev/null; then
+            echo "No new visits since the last commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Visit counts $(TZ="$VISITS_TZ" date '+%Y-%m-%d %H:00')"
+          for i in 1 2 3 4; do
+            git push origin "HEAD:$BRANCH" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

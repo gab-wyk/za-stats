@@ -85,6 +85,8 @@ jobs:
           # Waitlist form endpoint: a repository variable (Settings > Secrets and variables > Actions > Variables).
           PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
           PUBLIC_SIGNUP_EMAIL: ${{ vars.PUBLIC_SIGNUP_EMAIL }}
+          # Cookie-free visit counts (GoatCounter site code, e.g. za-stats); off when unset. See visits.yml.
+          PUBLIC_GOATCOUNTER_CODE: ${{ vars.PUBLIC_GOATCOUNTER_CODE }}
           # Area pages point og:image at area/<id>/og.jpg, made by the next step.
           PUBLIC_AREA_CARDS: "1"
       - name: Release gates (fails on ".invalid", sign-up without a named responsible party, or any Sprint 1 regression)
