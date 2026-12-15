@@ -36,6 +36,7 @@ const text = (html) =>
     .replace(/<style[\s\S]*?<\/style>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&#39;|&#x27;/g, "'")
     .replace(/[  ]/g, " ")
     .replace(/\s+/g, " ");
 
@@ -63,6 +64,7 @@ let signups = 0;
 let estimates = 0;
 let fewFigures = 0;
 let fewBars = 0;
+let fewRows = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -88,12 +90,7 @@ function check(p, html) {
   // every place it is rendered shows the count and "too few cases to compare reliably", never a bare ratio,
   // a smoothed rate or a rank among areas.
   if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
-  if (
-    /murder [0-4] cases? \(too few cases to compare reliably; the province's rate suggests about [\d ,]+×\)/.test(
-      body,
-    )
-  )
-    estimates++;
+  if (/murder [0-4] cases? \(too few cases to compare reliably\)/.test(body)) estimates++;
   // The key figure: "0 / Murders in 2025/26" must not sit above "Worse than 70% of areas".
   for (const m of html.matchAll(
     /<b class="num"[^>]*>([0-4])<\/b><span class="kf-label"[^>]*>Murders in [^<]*<\/span>([\s\S]*?)<\/li>/g,
@@ -101,9 +98,9 @@ function check(p, html) {
     const rest = text(m[2]);
     if (/(Worse|Better) than \d+%|per 100 000 residents/.test(rest))
       fail(`${p}: ${m[1]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
-    else if (!/Too few cases to compare reliably/.test(rest))
-      fail(`${p}: ${m[1]} murders with no plain words`);
-    else fewFigures++;
+    else if (/Too few cases to compare reliably/.test(rest)) fewFigures++;
+    // A rated page (it has the ratio chart) must say why there is no rank; an unrated one shows counts only.
+    else if (/class="rb"/.test(html)) fail(`${p}: ${m[1]} murders with no plain words`);
   }
   // The ratio chart: no bar, multiple or title ratio for 0 to 4 murders.
   for (const m of html.matchAll(/title="Murder: ([0-4]) cases?, ([^"]*)"/g)) {
@@ -115,8 +112,8 @@ function check(p, html) {
     /<th scope="row">Murder<\/th><td class="r num">([0-4])<\/td>([\s\S]*?)<\/tr>/g,
   )) {
     if (/rp-pos|Better than|Worse than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
-    else if (!/too few cases to compare reliably/.test(text(m[2])))
-      fail(`${p}: report gives ${m[1]} murders without plain words`);
+    // The narrow column says "too few cases"; the page's note under the tiles gives the whole sentence.
+    else if (/too few cases/.test(text(m[2]))) fewRows++;
   }
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
@@ -126,9 +123,13 @@ if (!existsSync(root)) {
   process.exit(1);
 }
 walk(root);
-if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50))
+if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50 || fewRows < 50))
   fail(
-    `only ${estimates} notes, ${fewFigures} key figures and ${fewBars} ratio charts give 0 to 4 murders in plain words: is the F9 check reading the text?`,
+    `only ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows give 0 to 4 murders in plain words: is the F9 check reading the text?`,
+  );
+else
+  console.log(
+    `F9: ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows say "too few cases to compare reliably"`,
   );
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 

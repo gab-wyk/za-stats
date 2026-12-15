@@ -141,23 +141,21 @@ describe("crime against the SA rate (2R)", () => {
         { key: "murder", label: "murder", ratio: 0.37, count: 1 },
         { key: "robbery-aggravating", label: "armed robbery", ratio: 0.9, count: 80 },
       ]),
-    ).toBe(
-      "Recorded: murder 1 case (too few cases to compare reliably; the province's rate suggests about 0,4×), armed robbery 0,9× the SA rate",
-    );
+    ).toBe("Recorded: murder 1 case (too few cases to compare reliably), armed robbery 0,9× the SA rate");
     // F9 (judge Sprint 2; Red Team round 3, S2): below 5 murders the ratio leans on the province, and says so in
     // plain words; from 5 it is plain.
     for (const n of [0, 1, 4])
       expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: n }])).toBe(
-        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (too few cases to compare reliably; the province's rate suggests about 1,0×)`,
+        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (too few cases to compare reliably)`,
       );
     expect([0, 4, 5, null].map((n) => fewMurders("murder", n))).toEqual([true, true, false, false]);
     expect(fewMurders("rape", 0)).toBe(false);
     expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: 5 }])).toBe(
       "Recorded: murder 5 cases (1,0×)",
     );
-    expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 1.5, count: 3 })).toBe(
-      "About the SA rate, but murder roughly 1,5× (few cases)",
-    );
+    // A murder line from 0 to 4 cases carries no ratio, so it never leads an About word.
+    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 3 }])).toBeNull();
+    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 5 }])?.key).toBe("murder");
     expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 2.1, count: 9 })).toBe(
       "About the SA rate, but murder 2,1×",
     );
@@ -182,8 +180,10 @@ describe("F5: 'About the SA rate' never hides a high figure (Red Team Sprint 2, 
     const steenberg = aboutHeadline(2, [c("murder", 2.08), c("robbery-aggravating", 1.3)]);
     expect(steenberg?.key).toBe("murder");
     expect(headlineWord("About the SA rate", steenberg)).toBe("About the SA rate, but murder 2,1×");
-    // Murder wins over a higher other crime; with few cases murder still counts (its ratio is shown).
-    expect(aboutHeadline(2, [c("murder", 1.6, 4), c("carjacking", 3)])?.key).toBe("murder");
+    // Murder wins over a higher other crime from 5 cases, when its ratio is shown; from 0 to 4 cases it shows no
+    // ratio (F9), so the next crime leads.
+    expect(aboutHeadline(2, [c("murder", 1.6, 5), c("carjacking", 3)])?.key).toBe("murder");
+    expect(aboutHeadline(2, [c("murder", 1.6, 4), c("carjacking", 3)])?.key).toBe("carjacking");
     expect(aboutHeadline(2, [c("murder", 0.9), c("assault-gbh", 3.6)])?.key).toBe("assault-gbh");
     // Beacon Bay: murder 0,6×, nothing at 2×: the plain word.
     expect(aboutHeadline(2, [c("murder", 0.58, 8), c("robbery-aggravating", 1.4)])).toBeNull();

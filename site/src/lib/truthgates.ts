@@ -336,10 +336,7 @@ export const TRUTH_GATES: TruthGate[] = [
           const named = new Map((r!.ratios ?? []).map((x) => [x.label, scale.ratioText(x.ratio)]));
           for (const m of note.replace(/^Recorded: /, "").split(", ")) {
             const hit =
-              /^(.+) ([\d\s,]+×)( the SA rate)?$/.exec(m) ??
-              /^(.+?) [\d\s]+ cases? \((?:too few cases to compare reliably; the province's rate suggests about )?([\d\s,]+×)\)$/.exec(
-                m,
-              );
+              /^(.+) ([\d\s,]+×)( the SA rate)?$/.exec(m) ?? /^(.+?) [\d\s]+ cases? \(([\d\s,]+×)\)$/.exec(m);
             if (hit && named.get(hit[1]!) !== hit[2]) out.push(`${id}: ${m}`);
           }
         }
@@ -764,16 +761,12 @@ export const TRUTH_GATES: TruthGate[] = [
           about++;
           const t = tile(ctx, id, key);
           // Read from the note a reader sees: "murder 2,1×", "murder 6 cases (1,8×)", "assault 3,6×",
-          // "murder 3 cases (too few cases to compare reliably; the province's rate suggests about 1,5×)".
+          // "murder 3 cases (too few cases to compare reliably)" carries no ratio and is skipped.
           const items = (t.note ?? "")
             .replace(/^Recorded: /, "")
             .replace(/ the SA rate$/, "")
             .split(", ")
-            .map((m) =>
-              /^(.+?) (?:[\d\s]+ cases? \((?:too few cases to compare reliably; the province's rate suggests about )?)?([\d\s,]+)×\)?$/.exec(
-                m,
-              ),
-            )
+            .map((m) => /^(.+?) (?:[\d\s]+ cases? \()?([\d\s,]+)×\)?$/.exec(m))
             .filter((m): m is RegExpExecArray => Boolean(m))
             .map((m) => ({ label: m[1]!, ratio: Number(m[2]!.replace(/\s/g, "").replace(",", ".")) }));
           const high = items.filter((x) => (x.label === "murder" && x.ratio >= 1.5) || x.ratio >= 2);
@@ -782,9 +775,7 @@ export const TRUTH_GATES: TruthGate[] = [
               out.push(`${id} ${key}: "${t.word}" with nothing to lead with`);
             continue;
           }
-          const lead = /^About the SA rate, but (.+?) (?:roughly )?([\d\s,]+×)(?: \(few cases\))?$/.exec(
-            t.word,
-          );
+          const lead = /^About the SA rate, but (.+?) ([\d\s,]+×)$/.exec(t.word);
           if (!lead || !high.some((x) => x.label === lead[1]))
             out.push(`${id} ${key}: "${t.word}" beside ${t.note}`);
           // Murder at 1,5× or more is the one an About word must lead with.
@@ -794,7 +785,7 @@ export const TRUTH_GATES: TruthGate[] = [
       // One unit for murder on every tile: a ratio, with the count first where there are few cases.
       for (const [id, c] of rated(ctx))
         if (
-          !/^Recorded: murder (?:[\d\s]+ cases? \((?:too few cases to compare reliably; the province's rate suggests about )?)?[\d\s,]+×/.test(
+          !/^Recorded: murder (?:(?:[\d\s]+ cases? \()?[\d\s,]+×|[0-4] cases? \(too few cases to compare reliably\))/.test(
             c.violent!.note ?? "",
           )
         )
@@ -867,7 +858,7 @@ export const TRUTH_GATES: TruthGate[] = [
   {
     id: "f9-murder-estimate",
     sprint: 3,
-    name: "F9: a murder figure from 0 to 4 cases is a count with plain words, never a bare ratio, rate or rank (tile, word, verdict, FAQ, key figure, ratio chart)",
+    name: "F9: a murder figure from 0 to 4 cases is a count with plain words, never a ratio, rate or rank (tile, word, verdict, FAQ, key figure, ratio chart, lede)",
     check: (ctx) => {
       const out: string[] = [];
       let few = 0;
@@ -882,21 +873,16 @@ export const TRUTH_GATES: TruthGate[] = [
         const bare = /murder [0-4] cases? \([\d\s,]+×\)/.exec(text);
         if (bare) out.push(`${id}: "${bare[0]}"`);
         if (count === null || count >= scale.MURDER_EST_BELOW) {
-          if (/too few cases to compare|murder roughly|murder is an estimated/.test(text))
-            out.push(`${id}: ${count} murders labelled too few`);
+          if (/too few cases to compare/.test(text)) out.push(`${id}: ${count} murders labelled too few`);
           continue;
         }
         few++;
-        if (
-          !new RegExp(
-            `^Recorded: murder ${count} cases? \\(${plain}; the province's rate suggests about [\\d\\s,]+×\\)`,
-          ).test(t.note ?? "")
-        )
+        if (!new RegExp(`^Recorded: murder ${count} cases? \\(${plain}\\)`).test(t.note ?? ""))
           out.push(`${id}: ${count} murders, note "${t.note}"`);
-        if (/, but murder /.test(t.word) && !/, but murder roughly [\d\s,]+× \(few cases\)$/.test(t.word))
-          out.push(`${id}: word "${t.word}" on ${count} murders`);
-        if (/but murder is (?!an estimated)/.test(ctx.verdict(s, c)))
-          out.push(`${id}: verdict leads with an unlabelled estimate`);
+        // Never a ratio from 0 to 4 cases: not in the word, the verdict or the FAQ either.
+        if (/, but murder /.test(t.word)) out.push(`${id}: word "${t.word}" on ${count} murders`);
+        if (/but murder is /.test(ctx.verdict(s, c)))
+          out.push(`${id}: verdict leads with murder on ${count} cases`);
         // The key figure and the ratio chart (lib/topics.ts, RatioBars): the count with the plain words, no
         // percentile ("Worse than 70% of areas") and no ratio bar ("Murder ≈1×").
         const topics = ctx.areaTopics(s);

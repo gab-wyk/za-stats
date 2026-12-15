@@ -107,14 +107,12 @@ export const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
  * smoothed rate (analysis.py `smoothed_rates`, a Poisson-lognormal model with a provincial prior) leans on
  * the province when an area has few cases, so "murder 0 cases (1,0×)" read as "no murders, at the SA rate".
  * Below it, every murder figure on every page is the count with plain words (Red Team round 3, S2): no ratio,
- * rate, bar or rank stands alone. Tiles: "murder 0 cases (too few cases to compare reliably; the province's
- * rate suggests about 1,0×)"; charts, key figures and tables: the count and "too few cases to compare reliably".
+ * rate, bar or rank. Tiles: "murder 0 cases (too few cases to compare reliably)"; charts, key figures and tables:
+ * the count and the same words. Such a murder line never leads an "About" word (aboutHeadline).
  */
 export const MURDER_EST_BELOW = 5;
 /** The plain words beside a murder count below MURDER_EST_BELOW, wherever a ratio, rate or rank would go. */
 export const FEW_CASES_NOTE = "too few cases to compare reliably";
-/** What the smoothed ratio is, in plain words, where a tile still gives it. */
-export const MURDER_EST_LABEL = "the province's rate suggests about";
 /** Is this a murder figure from fewer than MURDER_EST_BELOW cases? */
 export const fewMurders = (key: string, count: number | null | undefined): boolean =>
   key === "murder" && typeof count === "number" && count < MURDER_EST_BELOW;
@@ -125,19 +123,19 @@ export const estimated = (c: CrimeRatio) => fewMurders(c.key, c.count);
  * murder line on every tile is in the same unit and two areas can be set side by side (Red Team Sprint 2, S3:
  * Beacon Bay read "murder 8 cases" beside Punzana's "murder 1,8×"); with few cases it leads with the count, as
  * the ruling's A1 asks, "murder 8 cases (0,6×)". It is the smoothed ratio the murder guard uses. Below
- * MURDER_EST_BELOW cases it says so in plain words: "murder 0 cases (too few cases to compare reliably; the
- * province's rate suggests about 1,0×)".
+ * MURDER_EST_BELOW cases it gives the count with plain words and no ratio: "murder 0 cases (too few cases to
+ * compare reliably)".
  */
 const one = (c: CrimeRatio) =>
   !few(c)
     ? `${c.label} ${ratioText(c.ratio)}`
     : c.key === "murder"
       ? estimated(c)
-        ? `${c.label} ${cases(c.count!)} (${FEW_CASES_NOTE}; ${MURDER_EST_LABEL} ${ratioText(c.ratio)})`
+        ? `${c.label} ${cases(c.count!)} (${FEW_CASES_NOTE})`
         : `${c.label} ${cases(c.count!)} (${ratioText(c.ratio)})`
       : `${c.label} ${cases(c.count!)}`;
-/** Whether a tile note prints this crime's ratio (murder always; others only on enough cases). */
-const ratioShown = (c: CrimeRatio) => !few(c) || c.key === "murder";
+/** Whether a tile note prints this crime's ratio (murder from MURDER_EST_BELOW cases; others from 10). */
+const ratioShown = (c: CrimeRatio) => !few(c) || (c.key === "murder" && !estimated(c));
 /** "Recorded: a, b the SA rate"; "the SA rate" only follows a ratio. */
 function note(list: CrimeRatio[]): string {
   if (!list.length) return "";
@@ -194,15 +192,11 @@ export function aboutHeadline(band: Band, shown: CrimeRatio[]): CrimeRatio | nul
 }
 
 /**
- * "About the SA rate, but murder 2,1×": the band word with the figure it may not hide. A murder ratio from
- * fewer than MURDER_EST_BELOW cases says it is rough: "About the SA rate, but murder roughly 2,1× (few cases)".
+ * "About the SA rate, but murder 2,1×": the band word with the figure it may not hide. A murder line from fewer
+ * than MURDER_EST_BELOW cases prints no ratio, so it never leads (aboutHeadline).
  */
 export const headlineWord = (word: string, h: CrimeRatio | null | undefined): string =>
-  h
-    ? estimated(h)
-      ? `${word}, but ${h.label} roughly ${ratioText(h.ratio)} (few cases)`
-      : `${word}, but ${h.label} ${ratioText(h.ratio)}`
-    : word;
+  h ? `${word}, but ${h.label} ${ratioText(h.ratio)}` : word;
 
 // ---- the visitor caveat -----------------------------------------------------------------------
 

@@ -51,9 +51,7 @@ test("F9: Hamburg's 0 murders read as a count with plain words everywhere on the
   await page.goto("./area/hamburg/");
   const body = await page.locator("main").innerText();
   expect(body).not.toMatch(/murder [0-4] cases? \([\d\s,]+×\)/);
-  expect(body).toMatch(
-    /murder 0 cases \(too few cases to compare reliably; the province's rate suggests about [\d\s,]+×\)/,
-  );
+  expect(body).toMatch(/murder 0 cases \(too few cases to compare reliably\)/);
   // The key figure: no "Worse than 70% of areas" beside 0 murders (Red Team round 3, S2).
   const kf = page.locator(".key-figs li", { has: page.locator(".kf-label", { hasText: /^Murders in / }) });
   await expect(kf).toContainText("Too few cases to compare reliably with other areas");
@@ -86,6 +84,9 @@ test("F8: refused stored details are kept but not printed, with a message; real 
   // A real name that the round 3 prefix screen refused now prints.
   await panel.locator('[data-agent-field="name"]').fill("Safeer Patel");
   await panel.locator('[data-agent-field="agency"]').fill("");
+  // The seeded phone, 10111, is the police's: still refused.
+  await expect(panel.locator("[data-agent-error]")).toContainText("police emergency number");
+  await panel.locator('[data-agent-field="phone"]').fill("");
   await expect(panel.locator("[data-agent-error]")).toBeHidden();
   await expect(page.locator("[data-agent-line] [data-agent-text]").first()).toHaveText("“Safeer Patel”");
   // A typed claim prints nothing and is not saved; what was saved before stays.
@@ -107,8 +108,7 @@ test("reports with the longer F9 notes still print on exactly two A4 pages, bran
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "PDF printing needs Chromium");
-  // Hamburg: "murder 0 cases (too few cases to compare reliably; ...)"; Fraserburg and Van Reenen: "murder
-  // roughly ... (few cases)" words and the verdict's "an estimated ... leans on the province's rate".
+  // Hamburg, Fraserburg and Van Reenen: 0, 4 and 3 murders, each "too few cases to compare reliably".
   const ids = ["hamburg", "fraserburg", "van-reenen"];
   for (const id of ids) {
     await page.goto(`./area/${id}/report/`);

@@ -464,10 +464,8 @@
 
 /* 0 to 4 murders: plain words in place of the dot (F9). */
 .rp-few {
-  display: inline-block;
   font-size: 6.5pt;
-  line-height: 1.1;
-  max-width: 24mm;
+  white-space: nowrap;
 }
 
 /* Where a figure sits among all areas: a line with a dot. */
