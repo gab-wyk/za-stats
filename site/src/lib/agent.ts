@@ -269,6 +269,9 @@ export function agentProblem(raw: unknown): string | null {
     if (NOT_LATIN.test(v))
       return "Please type your name and agency in Latin letters (a to z, with accents if you need them).";
   }
+  // The police emergency number is never an agent's phone.
+  const phone = typeof r.phone === "string" ? r.phone.replace(/[^\d]/g, "") : "";
+  if (phone === "10111") return "That is the police emergency number: use your own phone number.";
   return null;
 }
 

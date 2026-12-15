@@ -223,6 +223,7 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       ["Murder-free", { name: "Thandi", agency: "Murder-free Estates" }],
       ["lower-case compound", { name: "Thandi", agency: "safehomes realty" }],
       ["10 111 spaced", { name: "Thandi 10 111" }],
+      ["10111 as the phone", { name: "Thandi", phone: "10 111" }],
     ];
     for (const [why, h] of hostile) {
       expect(agentProblem(h), why).not.toBeNull();
