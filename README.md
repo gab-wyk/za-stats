@@ -72,7 +72,7 @@ Pages count visits with [GoatCounter](https://www.goatcounter.com) (open source,
 
 ### Hosting
 
-The site is free to use and hosted free on GitHub Pages at **https://gab-wyk.github.io/zonal-stats-2/**. No custom domain, paid plan or sign-up service is needed: every merge to `main` that passes CI deploys there. The site collects no contact details, so no POPIA responsible party is needed either.
+The site is free to use and hosted free on GitHub Pages at **https://gab-wyk.github.io/za-stats/**. No custom domain, paid plan or sign-up service is needed: every merge to `main` that passes CI deploys there. The site collects no contact details, so no POPIA responsible party is needed either.
 
 Optional, later: a custom domain works with no code change (set it under Settings → Pages; `deploy.yml` passes the Pages origin and base path to the build). Sign-up boxes stay hidden unless the repository variable `PUBLIC_SIGNUP_URL` (or `PUBLIC_SIGNUP_EMAIL`) is set, and then the build **fails** unless `PUBLIC_RESPONSIBLE_PARTY` and `PUBLIC_RESPONSIBLE_CONTACT` are set too (`src/lib/signup.ts`, `scripts/check-release.mjs`).
 
@@ -90,7 +90,7 @@ python -m zastats build          # data/canonical -> site/public/data
 # 2. Website (Node 22+)
 cd ../site
 npm ci
-npm run dev                       # http://localhost:4321/zonal-stats-2/
+npm run dev                       # http://localhost:4321/za-stats/
 npm test && npm run check         # unit tests, type check
 npm run build && npm run test:e2e # end-to-end + accessibility
 ```

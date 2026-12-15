@@ -20,9 +20,9 @@ describe("page metadata", () => {
   });
 
   it("keeps reports, embeds and areas without figures out of the index", () => {
-    expect(noindexPath("/zonal-stats-2/area/sea-point/report/")).toBe(true);
+    expect(noindexPath("/za-stats/area/sea-point/report/")).toBe(true);
     expect(noindexPath("/area/sea-point/embed/")).toBe(true);
-    expect(noindexPath("/zonal-stats-2/area/sea-point/")).toBe(false);
+    expect(noindexPath("/za-stats/area/sea-point/")).toBe(false);
     expect(indexable({ data_status: "no_data" })).toBe(false);
     expect(indexable({ data_status: "too_small" })).toBe(true);
     expect(indexable({})).toBe(true);

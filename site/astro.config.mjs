@@ -4,7 +4,7 @@ import { defineConfig } from "astro/config";
 // GitHub Pages serves this repository at https://<owner>.github.io/<repo>/.
 // Override with SITE_URL / BASE_PATH for a custom domain.
 const site = process.env.SITE_URL ?? "https://gab-wyk.github.io";
-const base = process.env.BASE_PATH ?? "/zonal-stats-2";
+const base = process.env.BASE_PATH ?? "/za-stats";
 // Optional cookie-free visit counts with GoatCounter (see layouts/Base.astro). The counting script is
 // served from this site (public/stats/count.js), so only the count endpoint is an outside host.
 const goatcounterCode = (process.env.PUBLIC_GOATCOUNTER_CODE ?? "").trim();

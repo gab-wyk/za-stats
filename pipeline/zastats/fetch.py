@@ -36,7 +36,7 @@ PAGES = [
     "https://www.saps.gov.za/services/b_crimestats.php",
 ]
 WORKBOOK = re.compile(r"(quarter|annual).*\.(xlsx|xlsm)$", re.IGNORECASE)
-HEADERS = {"User-Agent": "za-stats-data-refresh (+https://github.com/gab-wyk/zonal-stats-2)"}
+HEADERS = {"User-Agent": "za-stats-data-refresh (+https://github.com/gab-wyk/za-stats)"}
 TIMEOUT = 120
 
 

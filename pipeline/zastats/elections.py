@@ -50,7 +50,7 @@ PROVINCES = {
     "Northern Cape": ["NC"],
     "Western Cape": ["WP"],
 }
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 COLUMNS = [
     "station_id",
     "ward_id",

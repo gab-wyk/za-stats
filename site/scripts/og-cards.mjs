@@ -10,7 +10,7 @@ import { extname, join, normalize } from "node:path";
 import { chromium } from "@playwright/test";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
-const base = (process.env.BASE_PATH ?? "/zonal-stats-2").replace(/\/$/, "");
+const base = (process.env.BASE_PATH ?? "/za-stats").replace(/\/$/, "");
 const TYPES = {
   ".html": "text/html",
   ".css": "text/css",
