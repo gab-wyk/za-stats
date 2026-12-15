@@ -1,11 +1,11 @@
 // Screenshots of each topic on a few area pages (topic map + charts), with the
 // real basemap, for design review. Run after `npm run build`, with
 // `npx astro preview` serving the site:
-//   node scripts/topic-shots.mjs http://localhost:4321/zonal-stats-2/ ../docs/screenshots/topics
+//   node scripts/topic-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/topics
 import { chromium, devices } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
-const base = process.argv[2] ?? "http://localhost:4321/zonal-stats-2/";
+const base = process.argv[2] ?? "http://localhost:4321/za-stats/";
 const out = process.argv[3] ?? "shots";
 mkdirSync(out, { recursive: true });
 

@@ -1,10 +1,10 @@
 // Screenshots of the maps with the real basemap, for map design review.
 // Run after `npm run build`, with `npx astro preview` serving the site:
-//   node scripts/map-shots.mjs http://localhost:4321/zonal-stats-2/ ../docs/screenshots/maps
+//   node scripts/map-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/maps
 import { chromium, devices } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
-const base = process.argv[2] ?? "http://localhost:4321/zonal-stats-2/";
+const base = process.argv[2] ?? "http://localhost:4321/za-stats/";
 const out = process.argv[3] ?? "shots";
 mkdirSync(out, { recursive: true });
 

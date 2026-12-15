@@ -42,7 +42,7 @@ APPROX_SOURCE = "Approximate: nearest-station areas (Voronoi) clipped to South A
 MAX_NAME_MATCH_KM = 5.0  # a name match must have the station inside, or this close to, the polygon
 SIMPLIFY_DEG = 0.0005  # about 50 m; keeps areas.geojson under 1 MB gzipped
 PRECISION = 4  # decimal places kept in coordinates (about 11 m)
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 SUFFIXES = r"(mp|ec|nc|wc|kzn|gp|fs|nw|lim|tvl|transvaal|mpumalang|mpumalanga|c|gp)"
 
 

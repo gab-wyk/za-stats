@@ -24,7 +24,7 @@ from typing import Any
 
 import pandas as pd
 
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 MASTERLIST_URL = (
     "https://www.education.gov.za/LinkClick.aspx?fileticket=cF64WfdfGD0%3d&tabid=466&portalid=0&mid=14616"
     "&forcedownload=true"

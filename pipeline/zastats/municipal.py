@@ -22,7 +22,7 @@ import pandas as pd
 
 API = "https://municipaldata.treasury.gov.za/api/cubes/audit_opinions/facts"
 YEARS_KEPT = 5
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 
 PROVINCE_LETTERS = {"1": "WC", "2": "EC", "3": "NC", "4": "FS", "5": "KZN", "6": "NW", "7": "GT", "8": "MP", "9": "LIM"}
 METRO_PREFIXES = {

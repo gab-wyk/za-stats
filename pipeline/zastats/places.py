@@ -46,7 +46,7 @@ SHARE_OF_PLACE = 0.25
 SHARE_OF_AREA = 0.5
 
 GEONAMES_URL = "https://download.geonames.org/export/dump/ZA.zip"
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 # GeoNames feature codes -> our kinds (PPL is a generic populated place: a village in practice).
 GEONAMES_KINDS = {
     "PPLC": "city",
