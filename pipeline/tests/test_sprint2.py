@@ -232,6 +232,54 @@ def test_different_places_stay_apart():
     )
 
 
+def test_one_place_mapped_twice_within_50_m_counts_once():
+    # Judge Sprint 2, F7: one playground mapped twice, 16 m apart, under two names.
+    hatfield = [
+        ("Hatfield Park Playground", "osm", "parks", -25.74966, 28.24528),
+        ("Hatfield Playpark", "osm", "parks", -25.74953, 28.24534),
+    ]
+    assert _n(hatfield) == 1
+    # Further than DUP_M apart they are two places, as are two kinds at one point.
+    assert _n([hatfield[0], ("Hatfield Playpark", "osm", "parks", -25.7490, 28.2460)]) == 2
+    assert _n([hatfield[0], ("Hatfield Playpark", "osm", "food", -25.74953, 28.24534)]) == 2
+    # Two shops side by side in a mall are two places, however close: their names are not alike.
+    mall = [
+        ("Hatfield Plaza Spar", "osm", "food", -25.7500, 28.2370),
+        ("Hatfield Plaza Butchery", "osm", "food", -25.7501, 28.2370),
+    ]
+    assert _n(mall) == 2
+    # Two DBE schools on one campus stay two schools.
+    assert (
+        _n(
+            [
+                ("Hatfield Primary School", "dbe", "schools", -25.75, 28.24),
+                ("Hatfield High School", "dbe", "schools", -25.75, 28.24),
+            ]
+        )
+        == 2
+    )
+    assert pilots.alike("Hatfield Park Playground", "Hatfield Playpark")
+    assert not pilots.alike("Spec-Savers Hatfield", "Wellness at Hatfield")
+    assert pilots.DUP_M == 50
+
+
+def test_alike_keeps_school_levels_and_specialities_apart():
+    # Red Team round 3, minor 2: each pair is two institutions, even mapped within 50 m of each other.
+    pairs = [
+        ("Laerskool Lynnwood", "Hoërskool Lynnwood"),
+        ("Parkview Junior", "Parkview Senior"),
+        ("Rivonia Primary", "Rivonia Pre-Primary"),
+        ("Medicross Brooklyn", "Medicross Dental Brooklyn"),
+        ("Little Learners Daycare", "Little Learners Aftercare"),
+    ]
+    for a, b in pairs:
+        assert not pilots.alike(a, b), (a, b)
+        assert _n([(a, "osm", "schools", -25.75, 28.24), (b, "osm", "schools", -25.75001, 28.24001)]) == 2, (a, b)
+    # The two pairs that merge in the real build still merge.
+    assert pilots.alike("Hatfield Park Playground", "Hatfield Playpark")
+    assert pilots.alike("Noordwyk", "Ringpharm Noordwyk Pharmacy")
+
+
 def test_mojibake_is_redecoded():
     from zastats.schools import fix_mojibake
 

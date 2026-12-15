@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   aboutHeadline,
+  fewMurders,
   headlineWord,
+  homeCrimeHigh,
+  visitorText,
   betterShare,
   crimeShare,
   bandLevel,
@@ -19,6 +22,8 @@ import {
   districtLabel,
   fifth,
   rankable,
+  findable,
+  LIVED_IN_DENSITY_PCT,
   schoolWord,
   statusOf,
 } from "../src/lib/scale";
@@ -71,6 +76,23 @@ describe("statusOf: the data contract with defaults", () => {
     expect(rankable({ ...ok, nonres: "cbd" }, 40000)).toBe(false);
     expect(rankable({ ...ok, status: "no_data" }, 40000)).toBe(false);
   });
+  it("finds lived-in business districts too, never harbours or airports (findable)", () => {
+    const ok = { status: "ok" as const, nonres: null, neighbour: null };
+    expect(findable(ok, 6000, 10)).toBe(true);
+    expect(findable(ok, 4000, 90)).toBe(false);
+    // Sandton: 53 010 residents, density at the 77th percentile.
+    expect(findable({ ...ok, nonres: "commercial" }, 53010, 77)).toBe(true);
+    expect(findable({ ...ok, nonres: "cbd" }, 37765, 89)).toBe(true);
+    // At the median it is in; below it, or with no density figure, out.
+    expect(findable({ ...ok, nonres: "cbd" }, 37765, LIVED_IN_DENSITY_PCT)).toBe(true);
+    expect(findable({ ...ok, nonres: "cbd" }, 37765, LIVED_IN_DENSITY_PCT - 1)).toBe(false);
+    expect(findable({ ...ok, nonres: "commercial" }, 37765, null)).toBe(false);
+    // Too few residents, harbours and airports, unrated: out, however dense.
+    expect(findable({ ...ok, nonres: "commercial" }, 4999, 90)).toBe(false);
+    expect(findable({ ...ok, nonres: "port" }, 60000, 90)).toBe(false);
+    expect(findable({ ...ok, nonres: "airport" }, 60000, 90)).toBe(false);
+    expect(findable({ ...ok, status: "too_small", nonres: "cbd" }, 60000, 90)).toBe(false);
+  });
 });
 
 describe("display names", () => {
@@ -119,7 +141,24 @@ describe("crime against the SA rate (2R)", () => {
         { key: "murder", label: "murder", ratio: 0.37, count: 1 },
         { key: "robbery-aggravating", label: "armed robbery", ratio: 0.9, count: 80 },
       ]),
-    ).toBe("Recorded: murder 1 case (0,4×), armed robbery 0,9× the SA rate");
+    ).toBe("Recorded: murder 1 case (too few cases to compare reliably), armed robbery 0,9× the SA rate");
+    // F9 (judge Sprint 2; Red Team round 3, S2): below 5 murders the ratio leans on the province, and says so in
+    // plain words; from 5 it is plain.
+    for (const n of [0, 1, 4])
+      expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: n }])).toBe(
+        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (too few cases to compare reliably)`,
+      );
+    expect([0, 4, 5, null].map((n) => fewMurders("murder", n))).toEqual([true, true, false, false]);
+    expect(fewMurders("rape", 0)).toBe(false);
+    expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: 5 }])).toBe(
+      "Recorded: murder 5 cases (1,0×)",
+    );
+    // A murder line from 0 to 4 cases carries no ratio, so it never leads an About word.
+    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 3 }])).toBeNull();
+    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 5 }])?.key).toBe("murder");
+    expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 2.1, count: 9 })).toBe(
+      "About the SA rate, but murder 2,1×",
+    );
     expect(
       propertyNote([
         { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 35.2, count: 3000 },
@@ -141,8 +180,10 @@ describe("F5: 'About the SA rate' never hides a high figure (Red Team Sprint 2, 
     const steenberg = aboutHeadline(2, [c("murder", 2.08), c("robbery-aggravating", 1.3)]);
     expect(steenberg?.key).toBe("murder");
     expect(headlineWord("About the SA rate", steenberg)).toBe("About the SA rate, but murder 2,1×");
-    // Murder wins over a higher other crime; with few cases murder still counts (its ratio is shown).
-    expect(aboutHeadline(2, [c("murder", 1.6, 4), c("carjacking", 3)])?.key).toBe("murder");
+    // Murder wins over a higher other crime from 5 cases, when its ratio is shown; from 0 to 4 cases it shows no
+    // ratio (F9), so the next crime leads.
+    expect(aboutHeadline(2, [c("murder", 1.6, 5), c("carjacking", 3)])?.key).toBe("murder");
+    expect(aboutHeadline(2, [c("murder", 1.6, 4), c("carjacking", 3)])?.key).toBe("carjacking");
     expect(aboutHeadline(2, [c("murder", 0.9), c("assault-gbh", 3.6)])?.key).toBe("assault-gbh");
     // Beacon Bay: murder 0,6×, nothing at 2×: the plain word.
     expect(aboutHeadline(2, [c("murder", 0.58, 8), c("robbery-aggravating", 1.4)])).toBeNull();
@@ -194,5 +235,32 @@ describe("the schools gate", () => {
     expect(schoolsGate({ high: 10, rated: 5 })).toBe(false); // exactly half: not rated
     expect(schoolsGate({ high: 10, rated: 6 })).toBe(true);
     expect(schoolsGate({ high: 0, rated: 0 })).toBe(false);
+  });
+});
+
+describe("the business-district caveat names only street crimes (Red Team round 3, S3)", () => {
+  it("never says the ratings as a whole read high, and says what it does not discount", () => {
+    const t = visitorText("Brooklyn", { kind: "nonres", nonres: "commercial" });
+    expect(t).not.toMatch(/the ratings read higher/);
+    expect(t).toMatch(/street crimes that fall on visitors \(armed robbery, theft from cars, carjacking\)/);
+    expect(t).toMatch(/Home burglary, murder, rape and assault are not discounted\.$/);
+    expect(visitorText("X", { kind: "light" })).toMatch(/are not discounted\.$/);
+  });
+  it("finds the crime residents bear at home at 2× or more, on enough cases", () => {
+    const r = (key: string, label: string, ratio: number, count: number | null) => ({
+      key,
+      label,
+      ratio,
+      count,
+    });
+    expect(
+      homeCrimeHigh([r("burglary-residential", "home burglary", 3.85, 384), r("murder", "murder", 0.5, 8)])
+        ?.label,
+    ).toBe("home burglary");
+    // Visitor crimes never count; few cases never count.
+    expect(homeCrimeHigh([r("robbery-aggravating", "armed robbery", 2.5, 900)])).toBeNull();
+    expect(homeCrimeHigh([r("murder", "murder", 3, 4), r("rape", "rape", 2.5, 9)])).toBeNull();
+    expect(homeCrimeHigh([r("murder", "murder", 3, 5)])?.label).toBe("murder");
+    expect(homeCrimeHigh([r("assault-gbh", "serious assault", 1.99, 300)])).toBeNull();
   });
 });

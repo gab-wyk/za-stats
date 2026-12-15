@@ -12,7 +12,7 @@ import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
 import { carNoteText, glanceTiles, visitorText } from "../../../lib/glance";
-import { districtLabel } from "../../../lib/scale";
+import { districtLabel, FEW_CASES_NOTE, fewMurders } from "../../../lib/scale";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
 import { healthOutside, highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
@@ -216,10 +216,12 @@ const crimeRows = [...CRIMES, "total"]
       recent,
       // The headline total leaves out commercial crime; its rate per resident (on SAPS's full total) would not
       // match the count beside it, so the total row shows counts only.
-      rate: rated && key !== "total" ? (r?.eb ?? r?.rate ?? null) : null,
+      // F9: 0 to 4 murders show the count and plain words, no smoothed rate and no position among areas.
+      few: rated && fewMurders(key, count),
+      rate: rated && key !== "total" && !fewMurders(key, count) ? (r?.eb ?? r?.rate ?? null) : null,
       national: key === "total" ? null : (r?.national ?? null),
       // r.pct: share of areas with a lower rate. Flip so the dot sits right when the area does better.
-      better: rated && key !== "total" && r && r.pct !== null ? 100 - r.pct : null,
+      better: rated && key !== "total" && !fewMurders(key, count) && r && r.pct !== null ? 100 - r.pct : null,
     };
   })
   .filter((r) => r.count !== null && status !== "no_data");
@@ -527,6 +529,11 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                     <td class="r num">{rateFmt(r.rate)}</td>
                     <td class="r num muted">{rateFmt(r.national)}</td>
                     <td>
+                      {r.few && (
+                        <span class="rp-few" title={FEW_CASES_NOTE}>
+                          too few cases
+                        </span>
+                      )}
                       {r.better !== null && (
                         <span
                           class:list={["rp-pos", `tone-${bands(r.better)}`]}

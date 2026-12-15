@@ -9,7 +9,14 @@
 //   - the finder has no "All of South Africa" option and the rankings no national lowest-crime list;
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
-//   - no "from ;" and no "up 0%" / "down 0%" sentence on any page.
+//   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
+//   - F9: a murder figure from 0 to 4 cases is the count with "too few cases to compare reliably": no bare
+//     ratio in a note ("murder 0 cases (1,0×)"), no percentile on the key figure ("Worse than 70% of areas"),
+//     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row;
+//     J2 (judge round 3): in "What the numbers say" too: no peer rank "6 of 11 on murder", no "0,00×" in
+//     actual against expected, no smoothed murder rate for this area or a similar area with 0 to 4 murders;
+//   - J1 (judge round 3): no business-district page says "left out of rankings and the finder"; the finder
+//     page carries the "why isn't it here?" line.
 //   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
 //   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
 //     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
@@ -33,6 +40,7 @@ const text = (html) =>
     .replace(/<style[\s\S]*?<\/style>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&#39;|&#x27;/g, "'")
     .replace(/[  ]/g, " ")
     .replace(/\s+/g, " ");
 
@@ -57,6 +65,14 @@ if (existsSync(workflows)) {
 let pages = 0;
 let invalid = 0;
 let signups = 0;
+let estimates = 0;
+let fewFigures = 0;
+let fewBars = 0;
+let fewRows = 0;
+let fewPeerCells = 0;
+let fewExpected = 0;
+let fewNoRank = 0;
+let placements = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -78,6 +94,59 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
+  // F9 (judge Sprint 2; Red Team round 3, S2): a murder figure from 0 to 4 cases is mostly the province's, so
+  // every place it is rendered shows the count and "too few cases to compare reliably", never a bare ratio,
+  // a smoothed rate or a rank among areas.
+  if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
+  if (/murder [0-4] cases? \(too few cases to compare reliably\)/.test(body)) estimates++;
+  // The key figure: "0 / Murders in 2025/26" must not sit above "Worse than 70% of areas".
+  for (const m of html.matchAll(
+    /<b class="num"[^>]*>([0-4])<\/b><span class="kf-label"[^>]*>Murders in [^<]*<\/span>([\s\S]*?)<\/li>/g,
+  )) {
+    const rest = text(m[2]);
+    if (/(Worse|Better) than \d+%|per 100 000 residents/.test(rest))
+      fail(`${p}: ${m[1]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
+    else if (/Too few cases to compare reliably/.test(rest)) fewFigures++;
+    // A rated page (it has the ratio chart) must say why there is no rank; an unrated one shows counts only.
+    else if (/class="rb"/.test(html)) fail(`${p}: ${m[1]} murders with no plain words`);
+  }
+  // The ratio chart: no bar, multiple or title ratio for 0 to 4 murders.
+  for (const m of html.matchAll(/title="Murder: ([0-4]) cases?, ([^"]*)"/g)) {
+    if (/×/.test(m[2])) fail(`${p}: ratio chart draws ${m[1]} murders as "${m[2]}"`);
+    else fewBars++;
+  }
+  // The report's crime table: no rate and no position dot on a murder row of 0 to 4 cases.
+  for (const m of html.matchAll(
+    /<th scope="row">Murder<\/th><td class="r num">([0-4])<\/td>([\s\S]*?)<\/tr>/g,
+  )) {
+    if (/rp-pos|Better than|Worse than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
+    // The narrow column says "too few cases"; the page's note under the tiles gives the whole sentence.
+    else if (/too few cases/.test(text(m[2]))) fewRows++;
+  }
+  // J2: the analysis section. Each murder cell of the peer table carries its area's count (data-murders).
+  let ownFew = false;
+  for (const m of html.matchAll(/<td class="r num" data-murders="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g)) {
+    if (Number(m[1]) >= 5) continue;
+    if (!/too few cases to compare reliably/.test(text(m[3])) || /\d,\d/.test(text(m[3])))
+      fail(`${p}: a smoothed murder rate beside ${m[1]} murders: "${text(m[3]).trim()}"`);
+    else if (/data-own/.test(m[2])) ownFew = true;
+    else fewPeerCells++;
+  }
+  for (const m of html.matchAll(/<div class="exp-row[^"]*"[^>]*><span>Murder<\/span>([\s\S]*?)<\/div>/g)) {
+    const t = text(m[1]);
+    const actual = /\((\d+) vs /.exec(t);
+    if (/×/.test(t) && actual && Number(actual[1]) < 5)
+      fail(`${p}: actual against expected gives ${actual[1]} murders a ratio: "${t.trim()}"`);
+    else if (/too few cases to compare reliably/.test(t)) fewExpected++;
+  }
+  if (ownFew) {
+    if (/\d+ of \d+ on murder/.test(body)) fail(`${p}: a peer murder rank from 0 to 4 murders`);
+    else fewNoRank++;
+  }
+  // J1: business-district pages say what the finder does with them.
+  if (/\/area\//.test(p) && /left out of rankings and the finder/.test(body))
+    fail(`${p}: "left out of rankings and the finder"`);
+  if (/data-placement/.test(html)) placements++;
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -86,6 +155,26 @@ if (!existsSync(root)) {
   process.exit(1);
 }
 walk(root);
+if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50 || fewRows < 50))
+  fail(
+    `only ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows give 0 to 4 murders in plain words: is the F9 check reading the text?`,
+  );
+else
+  console.log(
+    `F9: ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows say "too few cases to compare reliably"`,
+  );
+if (pages > 100 && (fewPeerCells < 100 || fewExpected < 50 || fewNoRank < 50))
+  fail(
+    `J2: only ${fewPeerCells} peer cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} unranked pages give 0 to 4 murders in plain words: is the check reading the text?`,
+  );
+else
+  console.log(
+    `J2: ${fewPeerCells} peer murder cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} peer sentences give 0 to 4 murders as a count`,
+  );
+if (pages > 100 && placements < 10)
+  fail(`J1: only ${placements} business-district pages say where the finder puts them`);
+const finderPage = read("finder/index.html");
+if (finderPage !== null && !/id="finder-why"/.test(finderPage)) fail('finder: no "why isn\'t it here?" line');
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------

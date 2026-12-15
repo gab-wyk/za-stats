@@ -8,6 +8,7 @@ import type { Station } from "../lib/types";
 import { getAnalysis, getMeta } from "../lib/data";
 import { logPosition, num, pValue, pct, times } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
+import { analysisView, fewCasesText } from "../lib/analysisview";
 
 interface Props {
   station: Station;
@@ -48,12 +49,13 @@ const clusterHelp = {
   "low-outlier": "low rate, surrounded by high-rate areas",
 } as const;
 
-const standing = a?.peers?.standing ?? {};
-const totalStanding = standing["total"];
+// Below 5 murders: the count with plain words, never a ratio, smoothed rate or rank (judge R3, J2).
+const view = analysisView(s);
+const totalStanding = view?.standing.total;
+const murderStanding = view?.standing.murder;
 const mix = (a?.mix ?? []).filter((m) => (m.count ?? 0) >= 5).slice(0, 8);
 const nationalShare = Object.fromEntries(nat.mix_national.map((m) => [m.key, m.share]));
 const thisRow = a?.rates.find((r) => r.key === "total");
-const murderRow = a?.rates.find((r) => r.key === "murder");
 ---
 
 {a && (
@@ -109,19 +111,35 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
               {a.rates.map((r) => (
                 <tr>
                   <th scope="row">{label(r.key)}</th>
-                  <td class="r num">{num(r.rate, r.rate !== null && r.rate < 10 ? 1 : 0)}</td>
-                  <td class="r num small muted">
-                    {num(r.lo, r.lo !== null && r.lo < 10 ? 1 : 0)}–
-                    {num(r.hi, r.hi !== null && r.hi < 10 ? 1 : 0)}
-                  </td>
-                  <td class="r num small">
-                    {num(r.national, r.national !== null && r.national < 10 ? 1 : 0)}
-                  </td>
+                  {view?.rateNote(r.key, r.count) ? (
+                    <td class="r num small muted" colspan="3">
+                      –
+                    </td>
+                  ) : (
+                    <>
+                      <td class="r num">{num(r.rate, r.rate !== null && r.rate < 10 ? 1 : 0)}</td>
+                      <td class="r num small muted">
+                        {num(r.lo, r.lo !== null && r.lo < 10 ? 1 : 0)}–
+                        {num(r.hi, r.hi !== null && r.hi < 10 ? 1 : 0)}
+                      </td>
+                      <td class="r num small">
+                        {num(r.national, r.national !== null && r.national < 10 ? 1 : 0)}
+                      </td>
+                    </>
+                  )}
                   <td>
-                    <span class="pctbar" title={`Higher than ${r.pct ?? 0}% of areas`}>
-                      <span style={`width:${r.pct ?? 0}%`} />
-                    </span>
-                    <span class="small num">{r.pct ?? "–"}%</span>
+                    {view?.rateNote(r.key, r.count) ? (
+                      <span class="small" data-few-murders>
+                        {view.rateNote(r.key, r.count)}
+                      </span>
+                    ) : (
+                      <>
+                        <span class="pctbar" title={`Higher than ${r.pct ?? 0}% of areas`}>
+                          <span style={`width:${r.pct ?? 0}%`} />
+                        </span>
+                        <span class="small num">{r.pct ?? "–"}%</span>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -141,23 +159,34 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
           light and amenities, in {s.province}. The line is 1× (as expected); the scale runs from ¼× to 4×.
         </p>
         <div class="expected">
-          {a.expected.map((e) => (
-            <div class={`exp-row ${e.label}`}>
-              <span>{label(e.key)}</span>
-              <span class="ratio-track" aria-hidden="true">
-                <span class="mid" />
-                <span class="dot" style={`left:${logPosition(e.ratio)}%`} />
-              </span>
-              <span class="num r">{times(e.ratio)}</span>
-              <span class="small exp-label">
-                {expectedWords(e)}
-                <span class="muted">
-                  {" "}
-                  ({num(e.actual)} vs {num(e.expected)})
+          {a.expected.map((e, i) =>
+            view?.expected[i]?.few ? (
+              <div class="exp-row" data-few-murders>
+                <span>{label(e.key)}</span>
+                <span class="ratio-track" aria-hidden="true">
+                  <span class="mid" />
                 </span>
-              </span>
-            </div>
-          ))}
+                <span class="num r">–</span>
+                <span class="small exp-label">{fewCasesText(e.actual)}</span>
+              </div>
+            ) : (
+              <div class={`exp-row ${e.label}`}>
+                <span>{label(e.key)}</span>
+                <span class="ratio-track" aria-hidden="true">
+                  <span class="mid" />
+                  <span class="dot" style={`left:${logPosition(e.ratio)}%`} />
+                </span>
+                <span class="num r">{times(e.ratio)}</span>
+                <span class="small exp-label">
+                  {expectedWords(e)}
+                  <span class="muted">
+                    {" "}
+                    ({num(e.actual)} vs {num(e.expected)})
+                  </span>
+                </span>
+              </div>
+            ),
+          )}
         </div>
         <p class="small muted">
           "Well above" or "well below" means the gap survives a test across all areas at once, with at most
@@ -179,10 +208,10 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
               {" "}
               {s.name} ranks <strong>{totalStanding.rank}</strong> of {totalStanding.of} on serious crime per
               resident ({times(totalStanding.ratio)} the peer median)
-              {standing["murder"] && (
+              {murderStanding && (
                 <>
                   {" "}
-                  and <strong>{standing["murder"].rank}</strong> of {standing["murder"].of} on murder
+                  and <strong>{murderStanding.rank}</strong> of {murderStanding.of} on murder
                 </>
               )}
               .
@@ -206,9 +235,17 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
                 <td>{s.province}</td>
                 <td class="r num">{num(a.population)}</td>
                 <td class="r num">{num(thisRow?.eb)}</td>
-                <td class="r num">{num(murderRow?.eb, 1)}</td>
+                <td class="r num" data-murders={a.rates.find((r) => r.key === "murder")?.count} data-own>
+                  {view?.ownMurder.note ? (
+                    <span class="small" data-few-murders>
+                      {view.ownMurder.note}
+                    </span>
+                  ) : (
+                    num(view?.ownMurder.rate, 1)
+                  )}
+                </td>
               </tr>
-              {a.peers.areas.map((p) => (
+              {a.peers.areas.map((p, i) => (
                 <tr>
                   <td>
                     <a href={areaUrl(p.id)}>{p.name}</a>
@@ -216,13 +253,27 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
                   <td class="small">{p.province}</td>
                   <td class="r num">{num(p.population)}</td>
                   <td class="r num">{num(p.total_rate)}</td>
-                  <td class="r num">{num(p.murder_rate, 1)}</td>
+                  <td class="r num" data-murders={p.murder_count ?? undefined}>
+                    {(() => {
+                      const m = view?.peerMurder[i];
+                      return m?.note ? (
+                        <span class="small" data-few-murders>
+                          {m.note}
+                        </span>
+                      ) : (
+                        num(m?.rate, 1)
+                      );
+                    })()}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p class="small muted">Rates here are smoothed for small populations (empirical Bayes).</p>
+        <p class="small muted">
+          Rates here are smoothed for small populations (empirical Bayes). Where an area recorded fewer than 5
+          murders, its murder figure is the count: there are too few cases to compare reliably.
+        </p>
       </div>
     )}
 
@@ -293,9 +344,9 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
           ))}
         </div>
         <h3 style="margin-top:1rem">Spatial pattern</h3>
-        {a.clusters.length ? (
+        {view?.clusters.length ? (
           <ul class="clusters">
-            {a.clusters.map((c) => (
+            {view.clusters.map((c) => (
               <li>
                 <span class={`cluster ${c.type}`}>{clusterText[c.type]}</span> {label(c.key)}:{" "}
                 <span class="small muted">

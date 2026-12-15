@@ -27,8 +27,9 @@ The rule, in order (each step is a function below and is unit-tested):
    "Bryanston Shopping Centre"; bus stops, named after streets, do not count): a name in everyday local use.
    Places are counted, not rows (``distinct_places``): the same school in the DBE list and in OpenStreetMap,
    in English and Afrikaans ("Lephoi P/S", "Lephoi Primary School"; "Saxonsea Sekondêr", "Saxonsea Sekondêre
-   Skool"), or two mapped points of one hospital count once, and an entrance or gate is not a place. It is
-   counted on each point of a straddling suburb; the point with more names decides its precinct.
+   Skool"), two mapped points of one hospital, or two mapped points of one kind within ``DUP_M`` (50 m) under
+   ``alike`` names count once, and an entrance or gate is not a place. It is counted on each point of a
+   straddling suburb; the point with more names decides its precinct.
 6. **Rated precinct.** The precinct has SAPS figures and enough residents to be rated.
 7. **Clear placement.** The box spanned by the suburb's own mapped points and its named places is laid over
    the official precinct outlines (``precinct_shares``). The page's precinct must hold the largest share of it,
@@ -121,6 +122,12 @@ def distinct_from_precincts(name: str, precinct_names: set[str]) -> bool:
 # Parts of a place (an entrance, a gate) are not places at all.
 NOT_A_PLACE = re.compile(r"\b(entrance|entry|exit|gate|gates|parking|car park|drop off)\b")
 SAME_M = 300  # a DBE school and an OpenStreetMap school this close, both carrying the name, are one school
+# Two OpenStreetMap points of one kind this close, both carrying the name and alike once their shared words are set
+# aside (``alike``), are one place mapped twice ("Hatfield Park Playground" and "Hatfield Playpark", 16 m apart;
+# judge Sprint 2, F7). Not applied to two DBE rows. Two shops side by side in a mall ("Spec-Savers Hatfield",
+# "Wellness at Hatfield") are not alike, so they stay two places.
+DUP_M = 50
+ALIKE_RUN = 4
 # Words that name the kind of school, in English, Afrikaans and DBE shorthand, each to one word.
 SCHOOL_WORDS = [
     (re.compile(r"\bp\s*/\s*s\b"), " primary "),
@@ -151,7 +158,59 @@ def institution_key(name: str) -> str:
 def _same(a: set[str], b: set[str]) -> bool:
     """One name's words inside the other's ('sunward park hospital' in '... hospital netcare'), beyond one word."""
     small, big = (a, b) if len(a) <= len(b) else (b, a)
-    return len(small) >= 2 and small <= big
+    # "Rivonia Primary" inside "Rivonia Pre Primary" is a different school (LEVEL_WORDS).
+    return len(small) >= 2 and small <= big and not (big - small) & LEVEL_WORDS
+
+
+# Words that tell two institutions of one name apart: a school's level, a practice's speciality, a care
+# service's hours. Two names that differ by one of these are two places, however close (Red Team round 3,
+# minor 2: "Laerskool Lynnwood" and "Hoerskool Lynnwood", "Parkview Junior" and "Parkview Senior").
+LEVEL_WORDS = {
+    "primary",
+    "high",
+    "pre",
+    "preprimary",
+    "preschool",
+    "junior",
+    "senior",
+    "prep",
+    "preparatory",
+    "intermediate",
+    "middle",
+    "nursery",
+    "creche",
+    "daycare",
+    "aftercare",
+    "boys",
+    "girls",
+    "dental",
+    "dentist",
+    "eye",
+    "optometrist",
+    "vet",
+    "veterinary",
+    "physio",
+    "physiotherapy",
+}
+
+
+def alike(a: str, b: str) -> bool:
+    """Two names alike once the words they share are set aside: what is left of each has a run of ALIKE_RUN
+    letters in common ("park playground" and "playpark" share "play"), or nothing is left of one of them.
+
+    Compared on institution_key words, so Afrikaans and English school words agree (Laerskool -> primary,
+    Hoerskool -> high), and never alike when the words that differ include a LEVEL_WORDS word: "Laerskool
+    Lynnwood" and "Hoerskool Lynnwood" (primary, high), "Rivonia Primary" and "Rivonia Pre-Primary" (pre),
+    "Medicross Brooklyn" and "Medicross Dental Brooklyn" (dental) are two places."""
+    wa, wb = institution_key(a).split(), institution_key(b).split()
+    if (set(wa) ^ set(wb)) & LEVEL_WORDS:
+        return False
+    ra = "".join(w for w in wa if w not in wb)
+    rb = "".join(w for w in wb if w not in wa)
+    if not ra or not rb:
+        return True
+    m = SequenceMatcher(None, ra, rb).find_longest_match(0, len(ra), 0, len(rb))
+    return m.size >= ALIKE_RUN
 
 
 def distinct_places(hits: pd.DataFrame) -> list[dict[str, Any]]:
@@ -161,8 +220,10 @@ def distinct_places(hits: pd.DataFrame) -> list[dict[str, Any]]:
     Within one kind (schools; or an OpenStreetMap category), a hit is the same place as a group member when:
     their institution_key is equal; or one key's words all appear in the other's (two words or more); or, for
     schools, one is the DBE row and the other an OpenStreetMap school within SAME_M (the same school mapped
-    twice, in any language). The DBE list holds one row per school, so two DBE rows are merged only when their
-    names are the same (two campuses under one name are one name in use), never by likeness or distance.
+    twice, in any language); or both are within DUP_M of each other and their names are ``alike`` (one
+    playground mapped twice as "Hatfield Park Playground" and "Hatfield Playpark"). The DBE list holds one
+    row per school, so two DBE rows are merged only when their names are the same (two campuses under one name
+    are one name in use), never by likeness or distance.
     Entrances, gates and car parks are parts of a place, not places, and are dropped.
     """
     if hits.empty:
@@ -194,6 +255,8 @@ def distinct_places(hits: pd.DataFrame) -> list[dict[str, Any]]:
                 scored.append((1, d, len(scored), g))
             elif r.kind == "schools" and (r.dbe or g["dbe"]) and d * 1000 <= SAME_M:
                 scored.append((2, d, len(scored), g))
+            elif d * 1000 <= DUP_M and any(alike(str(r.name), n) for n in g["names"]):
+                scored.append((3, d, len(scored), g))
         if scored:
             best = min(scored, key=lambda x: x[:3])[3]
         else:

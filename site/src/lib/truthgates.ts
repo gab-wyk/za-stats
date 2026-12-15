@@ -19,8 +19,21 @@ import { firstWithData } from "./format";
 import { carNoteText, glanceTiles, visitorText } from "./glance";
 import { PILOT_BANNED, pilotH1 } from "./pilots";
 import { checkPresets } from "./presets";
-import { PRESETS } from "./finder";
+import {
+  finderPlacement,
+  homeHighText,
+  METROS,
+  PRESETS,
+  presetRank,
+  rank,
+  rankableRow,
+  SHOWN,
+  whyLeftOut,
+} from "./finder";
+import { agentProblem } from "./agent";
+import { analysisView } from "./analysisview";
 import { groups, rankLists } from "./rankings";
+import { areaTopics, FEW_MURDERS_KF } from "./topics";
 import { healthOutside, highlights, HEALTH_NOTE_KM } from "./report";
 import * as scale from "./scale";
 import {
@@ -53,6 +66,11 @@ export interface GateCtx {
   groups: typeof groups;
   rankLists: typeof rankLists;
   finderRows: typeof finderRows;
+  areaTopics: typeof areaTopics;
+  analysisView: typeof analysisView;
+  finderPlacement: typeof finderPlacement;
+  whyLeftOut: typeof whyLeftOut;
+  agentProblem: typeof agentProblem;
 }
 
 /** The real data and the real text functions. */
@@ -76,12 +94,17 @@ export function defaultCtx(): GateCtx {
     groups,
     rankLists,
     finderRows,
+    areaTopics,
+    analysisView,
+    finderPlacement,
+    whyLeftOut,
+    agentProblem,
   };
 }
 
 export interface TruthGate {
   id: string;
-  sprint: 1 | 2;
+  sprint: 1 | 2 | 3;
   name: string;
   /** The failures, each naming the area and what it says; empty when the gate holds. */
   check(ctx: GateCtx): string[];
@@ -757,7 +780,8 @@ export const TRUTH_GATES: TruthGate[] = [
           if (!r || r.band !== 2) continue;
           about++;
           const t = tile(ctx, id, key);
-          // Read from the note a reader sees: "murder 2,1×", "murder 6 cases (1,8×)", "assault 3,6×".
+          // Read from the note a reader sees: "murder 2,1×", "murder 6 cases (1,8×)", "assault 3,6×",
+          // "murder 3 cases (too few cases to compare reliably)" carries no ratio and is skipped.
           const items = (t.note ?? "")
             .replace(/^Recorded: /, "")
             .replace(/ the SA rate$/, "")
@@ -771,7 +795,7 @@ export const TRUTH_GATES: TruthGate[] = [
               out.push(`${id} ${key}: "${t.word}" with nothing to lead with`);
             continue;
           }
-          const lead = /^About the SA rate, but (.+) ([\d\s,]+×)$/.exec(t.word);
+          const lead = /^About the SA rate, but (.+?) ([\d\s,]+×)$/.exec(t.word);
           if (!lead || !high.some((x) => x.label === lead[1]))
             out.push(`${id} ${key}: "${t.word}" beside ${t.note}`);
           // Murder at 1,5× or more is the one an About word must lead with.
@@ -780,7 +804,11 @@ export const TRUTH_GATES: TruthGate[] = [
         }
       // One unit for murder on every tile: a ratio, with the count first where there are few cases.
       for (const [id, c] of rated(ctx))
-        if (!/^Recorded: murder (?:[\d\s]+ cases? \()?[\d\s,]+×/.test(c.violent!.note ?? ""))
+        if (
+          !/^Recorded: murder (?:(?:[\d\s]+ cases? \()?[\d\s,]+×|[0-4] cases? \(too few cases to compare reliably\))/.test(
+            c.violent!.note ?? "",
+          )
+        )
           out.push(`${id}: murder without a ratio, ${c.violent!.note}`);
       if (ctx.meta.latest_year === "2025/26") {
         // The Red Team's cases: Steenberg (murder 2,1×) and Punzana (1,8×) lead with murder; Beacon Bay
@@ -845,11 +873,314 @@ export const TRUTH_GATES: TruthGate[] = [
       ];
     },
   },
+
+  // Sprint 3 (Sprint 2 judge follow-ups F7-F9, the finder back-fill) -----------------------------------------
+  {
+    id: "f9-murder-estimate",
+    sprint: 3,
+    name: "F9: a murder figure from 0 to 4 cases is a count with plain words, never a ratio, rate or rank (tile, word, verdict, FAQ, key figure, ratio chart, lede)",
+    check: (ctx) => {
+      const out: string[] = [];
+      let few = 0;
+      const plain = "too few cases to compare reliably";
+      for (const [id, c] of rated(ctx)) {
+        const s = ctx.stations.get(id)!;
+        const count = s.categories.find((x) => x.key === "murder")?.count ?? null;
+        const t = tile(ctx, id, "violent");
+        // Every text a reader sees on the page, the report and the embed for this area.
+        const text = [t.word, t.note ?? "", ctx.verdict(s, c), faqText(ctx, id)].join(" ");
+        // A small count beside a bare ratio reads "no murders, at the SA rate" (the judge's Hamburg case).
+        const bare = /murder [0-4] cases? \([\d\s,]+×\)/.exec(text);
+        if (bare) out.push(`${id}: "${bare[0]}"`);
+        if (count === null || count >= scale.MURDER_EST_BELOW) {
+          if (/too few cases to compare/.test(text)) out.push(`${id}: ${count} murders labelled too few`);
+          continue;
+        }
+        few++;
+        if (!new RegExp(`^Recorded: murder ${count} cases? \\(${plain}\\)`).test(t.note ?? ""))
+          out.push(`${id}: ${count} murders, note "${t.note}"`);
+        // Never a ratio from 0 to 4 cases: not in the word, the verdict or the FAQ either.
+        if (/, but murder /.test(t.word)) out.push(`${id}: word "${t.word}" on ${count} murders`);
+        if (/but murder is /.test(ctx.verdict(s, c)))
+          out.push(`${id}: verdict leads with murder on ${count} cases`);
+        // The key figure and the ratio chart (lib/topics.ts, RatioBars): the count with the plain words, no
+        // percentile ("Worse than 70% of areas") and no ratio bar ("Murder ≈1×").
+        const topics = ctx.areaTopics(s);
+        const kf = topics.safetyNums.find((k) => /^Murders in /.test(k.label));
+        if (kf && (kf.dist || kf.note !== FEW_MURDERS_KF))
+          out.push(`${id}: murder key figure ${JSON.stringify(kf)}`);
+        const bar = topics.ratioRows.find((r) => r.label === "Murder");
+        if (bar && !bar.few) out.push(`${id}: murder drawn as a ratio bar on ${count} cases`);
+        if (topics.below.some((r) => r.key === "murder")) out.push(`${id}: lede calls ${count} murders low`);
+      }
+      return [...out, ...atLeast(few, 50, "areas with 0 to 4 murders")];
+    },
+  },
+  {
+    id: "finder-backfill",
+    sprint: 3,
+    name: "finder back-fill: lived-in business districts are in the finder with their caveat; harbours and airports never (rule re-implemented here)",
+    check: (ctx) => {
+      const out: string[] = [];
+      const rows = new Map(ctx.finderRows().map((r) => [r.id, r]));
+      let back = 0;
+      for (const [id, s] of ctx.stations) {
+        const c = ctx.cards.get(id)!;
+        const r = rows.get(id);
+        if (!r) {
+          out.push(`${id} has no finder row`);
+          continue;
+        }
+        const nonres = c.status.nonres;
+        const pop = s.area?.population ?? 0;
+        const want =
+          c.status.status === "ok" &&
+          pop >= 5000 &&
+          (nonres === null ||
+            ((nonres === "cbd" || nonres === "commercial") && (s.area?.density_pct ?? -1) >= 50));
+        if (Boolean(r.ok) !== want) out.push(`${id} ok ${r.ok}, the rule says ${want}`);
+        if ((nonres === "port" || nonres === "airport") && r.ok) out.push(`${id}: a ${nonres} in the finder`);
+        if (r.ok && nonres) back++;
+        // Every result with a caveat carries it, in the area page's own words.
+        const text = c.visitorCaveat && c.visitor ? ctx.visitorText(s.name, c.visitor) : null;
+        if ((r.caveat ?? null) !== text) out.push(`${id}: finder caveat "${r.caveat}" is not the page's`);
+        if (r.ok && nonres && !r.caveat) out.push(`${id}: back in the finder without its caveat`);
+      }
+      for (const id of ["sandton", "bramley", "randburg", "brooklyn"])
+        if (!rows.get(id)?.ok) out.push(`${id} is not in the finder`);
+      // Ranked lists: a business district only in a "Best for" list, and with its caveat under it.
+      const persona = new Set(PRESETS.map((p) => p.key));
+      for (const g of ctx.groups())
+        for (const l of ctx.rankLists(g.ids))
+          for (const row of l.rows) {
+            const c = ctx.cards.get(row.s.id)!;
+            if (c.status.nonres && !persona.has(l.key)) out.push(`${g.slug} ${l.key} lists ${row.s.id}`);
+            if (c.visitorCaveat && !row.caveat) out.push(`${g.slug} ${l.key} ${row.s.id} without its caveat`);
+          }
+      return [...out, ...atLeast(back, 4, "business districts back in the finder")];
+    },
+  },
+  {
+    id: "visitor-scope",
+    sprint: 3,
+    name: "business-district caveat names only street crimes and never discounts home burglary, murder, rape or assault; no preset lists a business district with one of those at 2× the SA rate or more; finder chips carry the tile's word (rule re-implemented here)",
+    check: (ctx) => {
+      const out: string[] = [];
+      const HOME = ["murder", "rape", "assault-gbh", "burglary-residential"];
+      const homeHigh = (id: string) => {
+        const c = ctx.cards.get(id)!;
+        return [...(c.violent?.ratios ?? []), ...(c.property?.ratios ?? [])].filter(
+          (x) =>
+            HOME.includes(x.key) &&
+            x.ratio >= 2 &&
+            (x.count === null || x.count >= (x.key === "murder" ? 5 : 10)),
+        );
+      };
+      let caveats = 0;
+      const rows = ctx.finderRows();
+      for (const r of rows) {
+        const c = ctx.cards.get(r.id)!;
+        if (r.caveat && c.visitor?.kind !== "ratio") {
+          caveats++;
+          // The Red Team's case: "the ratings read higher than the risk to residents" beside home burglary 3,9×.
+          if (/the ratings read higher/.test(r.caveat)) out.push(`${r.id}: a blanket caveat, "${r.caveat}"`);
+          if (!/Home burglary, murder, rape and assault are not discounted\./.test(r.caveat))
+            out.push(`${r.id}: caveat does not say which crimes it does not discount`);
+        }
+        if ((r.vword ?? null) !== (c.violent?.word ?? null))
+          out.push(`${r.id}: finder chip "${r.vword}" is not the tile's "${c.violent?.word}"`);
+      }
+      const persona = new Set(PRESETS.map((p) => p.key));
+      for (const g of ctx.groups())
+        for (const l of ctx.rankLists(g.ids)) {
+          if (!persona.has(l.key)) continue;
+          for (const row of l.rows)
+            if (ctx.cards.get(row.s.id)!.status.nonres && homeHigh(row.s.id).length)
+              out.push(
+                `${g.slug} ${l.key} lists ${row.s.id} with ${homeHigh(row.s.id)[0]!.label} at 2× or more`,
+              );
+        }
+      for (const p of PRESETS)
+        for (const x of rank(rows, p.weights, 5000, p.floors))
+          if (ctx.cards.get(x.r.id)!.status.nonres && homeHigh(x.r.id).length)
+            out.push(`${p.key} preset ranks ${x.r.id} with ${homeHigh(x.r.id)[0]!.label} at 2× or more`);
+      // Pretoria Central's chip names its armed robbery, as its tile does.
+      const pc = rows.find((r) => r.id === "pretoria-central");
+      if (pc && ctx.meta.latest_year === "2025/26" && !/, but /.test(pc.vword ?? ""))
+        out.push(`pretoria-central chip reads "${pc.vword}"`);
+      return [...out, ...atLeast(caveats, 10, "business-district and night-light caveats")];
+    },
+  },
+  // Final pass (judge round 3 follow-ups J1, J2, the finder's "why", the rank-word nit) ------------------------
+  {
+    id: "j1-district-placement",
+    sprint: 3,
+    name: "J1: a business district's page says what the finder does with it: in the finder when it is, out of presets only when a crime residents bear at home is 2× the SA rate (matches FinderRow.ok and the presets' own rankings)",
+    check: (ctx) => {
+      const out: string[] = [];
+      const rows = ctx.finderRows();
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      // Where each area is listed by any preset, in its own metro or province, as the finder ranks them.
+      const inPreset = new Set<string>();
+      const places = [
+        ...METROS.map((m) => rows.filter((r) => r.district === m.district)),
+        ...[...new Set(rows.map((r) => r.province))].map((p) => rows.filter((r) => r.province === p)),
+      ];
+      for (const pool of places)
+        for (const p of PRESETS) for (const x of presetRank(pool, p.weights, p)) inPreset.add(x.r.id);
+      let checked = 0;
+      for (const [id, c] of ctx.cards) {
+        if (!c.status.nonres || !c.visitor) continue;
+        const r = byId.get(id);
+        const text = ctx.finderPlacement(r);
+        checked++;
+        const saysOut = /left out of the crime rankings and the area finder/.test(text);
+        if (Boolean(r?.ok) === saysOut) out.push(`${id}: finder ok ${r?.ok}, page says "${text}"`);
+        if (r?.ok && !/is in the area finder/.test(text))
+          out.push(`${id}: in the finder, page says "${text}"`);
+        const saysNoPreset = /out of the crime rankings and of the finder's presets/.test(text);
+        if (r?.ok && Boolean(r.homeHigh) !== saysNoPreset)
+          out.push(`${id}: home crime ${r.homeHigh}, page says "${text}"`);
+        if (r?.homeHigh && saysNoPreset && !text.includes(homeHighText(r.homeHigh)))
+          out.push(`${id}: page does not name ${r.homeHigh}`);
+        if (saysNoPreset && inPreset.has(id)) out.push(`${id}: page says no preset, but a preset lists it`);
+        if (/left out of rankings and the finder/.test(text)) out.push(`${id}: the old sentence, "${text}"`);
+      }
+      // Pretoria Central is in "Best for retirees"; Sandton is out of every preset for its home burglary.
+      if (ctx.meta.latest_year === "2025/26") {
+        if (!/can appear in its presets/.test(ctx.finderPlacement(byId.get("pretoria-central"))))
+          out.push(`pretoria-central: "${ctx.finderPlacement(byId.get("pretoria-central"))}"`);
+        if (!/because home burglary is 2,4× the SA rate/.test(ctx.finderPlacement(byId.get("sandton"))))
+          out.push(`sandton: "${ctx.finderPlacement(byId.get("sandton"))}"`);
+      }
+      return [...out, ...atLeast(checked, 10, "business-district pages")];
+    },
+  },
+  {
+    id: "finder-why",
+    sprint: 3,
+    name: 'finder: when a preset leaves out a business district of the chosen city, a line under the results says why ("Sandton is left out of Families because home burglary is 2,4× the SA rate")',
+    check: (ctx) => {
+      const out: string[] = [];
+      const rows = ctx.finderRows();
+      let lines = 0;
+      for (const m of METROS) {
+        const pool = rows.filter((r) => r.district === m.district);
+        for (const p of PRESETS) {
+          const all = presetRank(pool, p.weights, p);
+          const shown = new Set(all.slice(0, SHOWN).map((x) => x.r.id));
+          const why = new Map(ctx.whyLeftOut(pool, p, all).map((l) => [l.id, l.text]));
+          for (const r of pool) {
+            const missing = (r.nonres ?? null) !== null && rankableRow(r) && !shown.has(r.id);
+            const t = why.get(r.id);
+            if (missing && !t) out.push(`${m.slug} ${p.key}: ${r.id} is left out with no reason given`);
+            if (!missing && t) out.push(`${m.slug} ${p.key}: a reason for ${r.id}, which is listed: "${t}"`);
+            if (!t) continue;
+            lines++;
+            if (!t.startsWith(r.name)) out.push(`${m.slug} ${p.key}: "${t}" does not name ${r.name}`);
+            if (r.homeHigh && !all.some((x) => x.r.id === r.id) && !t.includes(homeHighText(r.homeHigh)))
+              out.push(`${m.slug} ${p.key}: ${r.id} left out for ${r.homeHigh}, line says "${t}"`);
+          }
+        }
+      }
+      if (ctx.meta.latest_year === "2025/26") {
+        const jhb = rows.filter((r) => r.district === "Johannesburg District");
+        const fam = PRESETS.find((p) => p.key === "families")!;
+        const t = ctx.whyLeftOut(jhb, fam, presetRank(jhb, fam.weights, fam)).find((l) => l.id === "sandton");
+        if (t?.text !== "Sandton is left out of Families because home burglary is 2,4× the SA rate.")
+          out.push(`johannesburg families sandton: "${t?.text}"`);
+      }
+      return [...out, ...atLeast(lines, 10, "why-not lines")];
+    },
+  },
+  {
+    id: "j2-analysis-murder",
+    sprint: 3,
+    name: "J2: the 'What the numbers say' section gives 0 to 4 murders as a count with plain words: no peer murder rank, no actual-vs-expected ratio, no smoothed rate for this area or a similar area with too few cases, no murder hotspot",
+    check: (ctx) => {
+      const out: string[] = [];
+      const plain = /^\d+ cases?: too few cases to compare reliably$/;
+      const murders = (id: string) =>
+        ctx.stations.get(id)?.analysis?.rates.find((r) => r.key === "murder")?.count ?? null;
+      let few = 0;
+      let peers = 0;
+      let ranked = 0;
+      for (const [id, s] of ctx.stations) {
+        const v = ctx.analysisView(s);
+        if (!v || !s.analysis) continue;
+        const count = murders(id);
+        const isFew = count !== null && count < scale.MURDER_EST_BELOW;
+        if (v.few !== isFew) out.push(`${id}: ${count} murders, view few ${v.few}`);
+        // Each similar area by its own count, which must be the count on its own page.
+        (s.analysis.peers?.areas ?? []).forEach((p, i) => {
+          const cell = v.peerMurder[i]!;
+          if ((p.murder_count ?? null) !== murders(p.id))
+            out.push(`${id}: peer ${p.id} murder count ${p.murder_count}, its page ${murders(p.id)}`);
+          if (
+            p.murder_count !== null &&
+            p.murder_count !== undefined &&
+            p.murder_count < scale.MURDER_EST_BELOW
+          ) {
+            peers++;
+            if (cell.rate !== null || !plain.test(cell.note ?? ""))
+              out.push(`${id}: peer ${p.id} (${p.murder_count} murders) shows ${JSON.stringify(cell)}`);
+          }
+        });
+        if (!isFew) {
+          if (v.standing.murder) ranked++;
+          continue;
+        }
+        few++;
+        if (v.standing.murder)
+          out.push(`${id}: ranks ${v.standing.murder.rank} of ${v.standing.murder.of} on ${count} murders`);
+        const e = v.expected.find((x) => x.key === "murder");
+        if (e && (!e.few || e.ratio !== null))
+          out.push(`${id}: actual vs expected ratio on ${count} murders`);
+        if (v.ownMurder.rate !== null || !plain.test(v.ownMurder.note ?? ""))
+          out.push(`${id}: own murder cell ${JSON.stringify(v.ownMurder)}`);
+        if (!plain.test(v.rateNote("murder", count) ?? "")) out.push(`${id}: rate row has no plain words`);
+        if (v.clusters.some((c) => c.key === "murder"))
+          out.push(`${id}: a murder hotspot from ${count} murders`);
+        for (const f of s.analysis.findings)
+          if (/murder rate is|^Murder: /.test(f.text)) out.push(`${id}: finding "${f.text}"`);
+      }
+      return [
+        ...out,
+        ...atLeast(few, 50, "areas with 0 to 4 murders"),
+        ...atLeast(peers, 100, "similar areas with 0 to 4 murders"),
+        ...atLeast(ranked, 100, "areas with a murder rank (5 or more)"),
+      ];
+    },
+  },
+  {
+    id: "agent-ranks",
+    sprint: 3,
+    name: "agent screen: police ranks that are real surnames print (Thabo Sergeant, John Constable, Lerato Major); a rank beside a police word is refused (Sandton Station Commander)",
+    check: (ctx) => {
+      const out: string[] = [];
+      for (const ok of [
+        { name: "Thabo Sergeant" },
+        { name: "John Constable" },
+        { name: "Lerato Major", agency: "Major Properties" },
+        { name: "Commander Botha" },
+        { name: "Safeer Patel", agency: "Patel & Khan Properties" },
+      ])
+        if (ctx.agentProblem(ok)) out.push(`refuses ${JSON.stringify(ok)}`);
+      for (const bad of [
+        { name: "Sandton Station Commander" },
+        { name: "Sergeant Botha", agency: "Crime Intelligence" },
+        { name: "Captain Dlamini", agency: "Randburg Precinct" },
+        { name: "Thandi", agency: "SAPS Sandton" },
+      ])
+        if (!ctx.agentProblem(bad)) out.push(`prints ${JSON.stringify(bad)}`);
+      return out;
+    },
+  },
 ];
 
 export interface GateResult {
   id: string;
-  sprint: 1 | 2;
+  sprint: 1 | 2 | 3;
   name: string;
   ok: boolean;
   /** The first few failures, for the build log and branding.json. */

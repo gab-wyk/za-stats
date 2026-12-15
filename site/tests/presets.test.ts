@@ -22,6 +22,27 @@ describe.skipIf(!HAVE)("finder presets over the real data", async () => {
   const { checkPresets, presetChecks, shownPresets } = await import("../src/lib/presets");
   const { finderRows } = await import("../src/lib/scores");
 
+  it("no preset ranks a business district where a crime residents bear at home is 2× the SA rate or more (Red Team round 3, S3)", async () => {
+    const { rank, MIN_RESIDENTS } = await import("../src/lib/finder");
+    const { rankLists, groups } = await import("../src/lib/rankings");
+    const rows = finderRows();
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    // Brooklyn: home burglary 3,9×. In the finder for custom weights, in no preset.
+    expect(byId.get("brooklyn")?.ok).toBe(true);
+    expect(byId.get("brooklyn")?.homeHigh).toMatch(/^home burglary [\d,]+×$/);
+    for (const p of PRESETS) {
+      const listed = rank(rows, p.weights, MIN_RESIDENTS, p.floors).map((x) => x.r);
+      for (const r of listed) if (r.nonres) expect(r.homeHigh, `${p.key}: ${r.id}`).toBeNull();
+      expect(listed.some((r) => r.id === "brooklyn")).toBe(false);
+    }
+    for (const g of groups())
+      for (const l of rankLists(g.ids))
+        for (const row of l.rows)
+          expect(byId.get(row.s.id)?.homeHigh ?? null, `${g.slug} ${l.key}`).toBeNull();
+    // Pretoria Central (home burglary 0,6×) may stay; its chip names its armed robbery, as its tile does.
+    expect(byId.get("pretoria-central")?.homeHigh).toBeNull();
+    expect(byId.get("pretoria-central")?.vword).toMatch(/^About the SA rate, but armed robbery [\d,]+×$/);
+  });
   it("every preset is offered, and every area it lists satisfies its blurb", () => {
     for (const c of presetChecks())
       expect(c.failures, `${c.preset.key} lists areas its blurb excludes`).toEqual([]);

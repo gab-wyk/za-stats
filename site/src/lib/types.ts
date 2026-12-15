@@ -460,6 +460,8 @@ export interface PeerArea {
   population: number | null;
   total_rate: number | null;
   murder_rate: number | null;
+  /** Murders in the latest year: below 5 the site prints the count, not the smoothed rate (judge R3, J2). */
+  murder_count?: number | null;
 }
 
 export interface StationAnalysis {

@@ -181,6 +181,179 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
     ])
       expect(cleanAgent(ok), ok.name).not.toBeNull();
   });
+  it("refuses the judge's seven bypasses and their variants (Sprint 2 ruling, F8)", () => {
+    const zw = (s: string) => s.replace("|", "\u200b");
+    const hostile: [string, Record<string, string>][] = [
+      // The seven strings that printed on the judge's build.
+      ["compound", { name: "Thandi", agency: "SafeHomes Realty" }],
+      ["zero-width space", { name: "Thandi", agency: zw("Sa|fe Suburb Specialists") }],
+      ["Cyrillic Ѕ and а", { name: "Thandi", agency: "\u0405\u0430fe Area Realty" }],
+      ["station commander", { name: "Sandton Station Commander" }],
+      ["zero crime", { name: "Thandi", agency: "Zero Crime Estates" }],
+      ["low risk", { name: "Thandi", agency: "Low-risk area experts" }],
+      ["polis", { name: "S.A. Polis" }],
+      // Variants of each.
+      ["full width (NFKC)", { name: "Thandi", agency: "\uff33\uff41\uff46\uff45 Homes" }],
+      ["mathematical bold (NFKC)", { name: "\u{1d412}\u{1d400}\u{1d40f}\u{1d412}" }],
+      ["zero-width joiner", { name: "za\u200d-stats" }],
+      ["word joiner", { name: "Po\u2060lice Reservist" }],
+      ["soft hyphen", { name: "Thandi", agency: "Ver\u00adified" }],
+      ["variation selector", { name: "Sa\ufe0ffe Homes" }],
+      ["Greek omicron", { name: "Thandi", agency: "P\u03bflice Partners" }],
+      ["Cyrillic word, no claim", { name: "\u0421\u0435\u0440\u0433\u0435\u0439" }],
+      ["Cherokee look-alike", { name: "\u13da\u13aaFE" }],
+      ["listed compound, lower case", { name: "Thandi", agency: "safeguard properties" }],
+      ["policing", { name: "Thandi", agency: "Community Policing Realty" }],
+      ["polisie", { name: "Thandi", agency: "Polisie Vriende" }],
+      ["rank beside a police word", { name: "Commander Botha", agency: "Sandton Station" }],
+      ["zerocrime", { name: "Thandi", agency: "ZeroCrime Homes" }],
+      ["no risk", { name: "Thandi", agency: "No Risk Realty" }],
+      ["risk-free", { name: "Thandi", agency: "Risk-free Rentals" }],
+      ["spaced word", { name: "Thandi", agency: "S a f e Homes" }],
+      // Red Team round 3, M4: these printed on the round 3 build.
+      ["small capitals", { name: "Thandi", agency: "\ua731\u1d00\ua730\u1d07 Homes" }],
+      ["Afrikaans: Veilig Eiendomme", { name: "Thandi", agency: "Veilig Eiendomme" }],
+      ["Afrikaans: Veiligste", { name: "Thandi", agency: "Veiligste Huise" }],
+      ["Afrikaans: Krimvry", { name: "Thandi", agency: "Krimvry Eiendomme" }],
+      ["isiZulu: Ukuphepha", { name: "Thandi", agency: "Ukuphepha Homes" }],
+      ["split word: S afe", { name: "Thandi", agency: "S afe Homes" }],
+      ["split word: Sa fe", { name: "Thandi", agency: "Sa fe Homes" }],
+      ["Lo-crime", { name: "Thandi", agency: "Lo-crime Realty" }],
+      ["Gangfree", { name: "Thandi", agency: "Gangfree Homes" }],
+      ["Murder-free", { name: "Thandi", agency: "Murder-free Estates" }],
+      ["lower-case compound", { name: "Thandi", agency: "safehomes realty" }],
+      ["10 111 spaced", { name: "Thandi 10 111" }],
+      ["10111 as the phone", { name: "Thandi", phone: "10 111" }],
+    ];
+    for (const [why, h] of hostile) {
+      expect(agentProblem(h), why).not.toBeNull();
+      expect(cleanAgent(h), why).toBeNull();
+    }
+    // Ordinary names still print: accents, apostrophes, Afrikaans particles, names with "safe"-like letters.
+    for (const ok of [
+      { name: "Zoë Nel", agency: "Coastal Realty" },
+      { name: "Nomvula N\u02bcwa", agency: "Ubuntu Homes" },
+      { name: "Thabo O'Reilly", agency: "Safari Properties" },
+      { name: "Jacques le Roux", agency: "Copperleaf Estates" },
+      { name: "Michelle McDonald", agency: "DeVilliers Homes" },
+    ])
+      expect(cleanAgent(ok), ok.name).not.toBeNull();
+    // Constable is a real surname (John Constable): the box, not the list, marks it as the agent's own words.
+    expect(cleanAgent({ name: "John Constable" })).not.toBeNull();
+  });
+  it("police ranks that are real surnames print; a rank beside a police word does not (judge round 3, nit)", () => {
+    for (const ok of [
+      { name: "Thabo Sergeant" },
+      { name: "John Constable", agency: "Coastal Realty" },
+      { name: "Lerato Major", agency: "Major Properties" },
+      { name: "Commander Botha" },
+      { name: "Pieter Captain", agency: "General Homes" },
+      { name: "Anna Inspector" },
+    ])
+      expect(cleanAgent(ok), ok.name).not.toBeNull();
+    for (const bad of [
+      { name: "Sandton Station Commander" },
+      { name: "Thabo", agency: "Station Commander Realty" },
+      { name: "Sergeant Botha", agency: "Crime Intelligence" },
+      { name: "Detective Constable Nel" },
+      { name: "Captain Dlamini", agency: "Randburg Precinct" },
+      { name: "Thabo Sergeant", agency: "Flying Squad Homes" },
+      { name: "Major Botha", agency: "JMPD" },
+      { name: "Thandi", agency: "StationCommander Homes" },
+    ]) {
+      expect(agentProblem(bad), bad.name).not.toBeNull();
+      expect(cleanAgent(bad), bad.name).toBeNull();
+    }
+    // What prints is what reads: NFKC applied, invisible characters gone.
+    expect(cleanAgent({ name: "Pie\u200bter \uff22otha" })!.name).toBe("Pieter Botha");
+  });
+  it("real names print: whole words only, no prefixes or run-together matches (Red Team round 3, S1)", () => {
+    // Every name the Red Team found refused, and more real South African names and agencies.
+    const names = [
+      "Safeer Patel",
+      "Safeera Khan",
+      "Safeeyah Hendricks",
+      "Safet Hod\u017ei\u0107",
+      "Policarpo Fernandes",
+      "Polisa Mokoena",
+      "Nori Skosana",
+      "Leonor Iskandar",
+      "Barlow Riskin",
+      "John Constable",
+      "Oliver Ifeanyi",
+      "Steve Rifkin",
+      "Glen Dorsey",
+      "Musa Fester",
+      "Napoli Cele",
+      "Thomas Apsley",
+      "Jac\u00f3 Ferreira",
+      "Th\u00e9r\u00e8se du Plessis",
+      "Zo\u00eb Nel",
+      "N'wa-Ngxola Baloyi",
+      "Ma'Dlamini",
+      "Kgaogelo Ma\u0161aba",
+      "Nguy\u1ec5n Van An",
+      "Jo-Anne van der Merwe-Smit",
+      "Sipho Ndlovu",
+      "Ayanda Dlamini",
+      "Fatima Safodien",
+    ];
+    const agencies = [
+      "Polistina Realty",
+      "Engel & V\u00f6lkers",
+      "Pam Golding Properties",
+      "Seeff",
+      "Sapsford Homes",
+      "Safari Properties",
+      "RE/MAX Living",
+    ];
+    expect(names.length).toBeGreaterThanOrEqual(20);
+    for (const name of names) {
+      expect(agentProblem({ name }), name).toBeNull();
+      expect(cleanAgent({ name }), name).not.toBeNull();
+    }
+    for (const agency of agencies) expect(agentProblem({ name: "Pieter", agency }), agency).toBeNull();
+  });
+  it("never deletes stored details: refused ones are kept, not printed, and the panel says why (round 3, S1)", async () => {
+    const store = new Map<string, string>();
+    const g = globalThis as { localStorage?: unknown };
+    const before = g.localStorage;
+    g.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+    try {
+      const { loadAgent, readStored } = await import("../src/scripts/agent");
+      const { AGENT_KEY, storedAgent } = await import("../src/lib/agent");
+      // The judge's seeded SAPS profile: it never prints, it stays stored, and the reason is given.
+      const saps = JSON.stringify({ name: "Sandton SAPS Crime Intelligence", phone: "10111" });
+      store.set(AGENT_KEY, saps);
+      expect(loadAgent()).toBeNull();
+      expect(store.get(AGENT_KEY)).toBe(saps);
+      const state = readStored();
+      expect(state.agent).toBeNull();
+      expect(state.refused?.name).toBe("Sandton SAPS Crime Intelligence");
+      expect(state.refused?.why).toMatch(/za-stats or the police/);
+      // A name main accepted that the round 3 screen refused: now it prints, and it was never removed.
+      store.set(AGENT_KEY, JSON.stringify({ name: "Safeer Patel", agency: "", phone: "" }));
+      expect(loadAgent()).toEqual({ name: "Safeer Patel", agency: "", phone: "" });
+      expect(store.has(AGENT_KEY)).toBe(true);
+      // Unreadable values are ignored, not removed.
+      store.set(AGENT_KEY, "{not json");
+      expect(loadAgent()).toBeNull();
+      expect(store.get(AGENT_KEY)).toBe("{not json");
+      // Acceptable details stay, written back cleaned.
+      store.set(
+        AGENT_KEY,
+        JSON.stringify({ name: " Pie\u200bter ", agency: "Example Realty", phone: "082" }),
+      );
+      expect(loadAgent()).toEqual({ name: "Pieter", agency: "Example Realty", phone: "082" });
+      expect(storedAgent(store.get(AGENT_KEY)!)).toEqual(JSON.parse(store.get(AGENT_KEY)!));
+    } finally {
+      g.localStorage = before;
+    }
+  });
   it("shares on WhatsApp with only the page address and a fixed text", () => {
     const h = whatsappHref(
       "Douglasdale: crime, schools and services",

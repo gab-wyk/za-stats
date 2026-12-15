@@ -36,9 +36,10 @@ const jsonLd = {
   <h1>{g.name}: areas ranked</h1>
   <p class="lede">
     {num(pool)} of {g.name}'s {num(g.ids.length)} areas, ranked on crime per resident ({meta.latest_year}),
-    the ten-year trend and everyday places nearby. Left out: business districts, harbours and airports, where
-    visitors far outnumber residents, areas with fewer than {num(MIN_RESIDENTS)} residents, and areas SAPS
-    publishes no figures for.
+    the ten-year trend and everyday places nearby. Left out: harbours and airports, areas with fewer than{" "}
+    {num(MIN_RESIDENTS)} residents, and areas SAPS publishes no figures for. Business districts where many
+    people also live appear in the "Best for" lists only, each with a note that visitors push its crime per
+    resident up; the crime and everyday-places lists leave them out.
   </p>
   <div class="grid grid-2">
     {lists.map((l) => (

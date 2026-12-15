@@ -99,21 +99,43 @@ export interface CrimeRatio {
 export const MIN_CASES_FOR_RATIO = 10;
 
 const few = (c: CrimeRatio) => c.count !== null && c.count < MIN_CASES_FOR_RATIO;
-const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
+/** "1 case", "3 cases". */
+export const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
+
+/**
+ * Below this many murders in the year, the murder ratio is mostly the province's (judge Sprint 2, F9): the
+ * smoothed rate (analysis.py `smoothed_rates`, a Poisson-lognormal model with a provincial prior) leans on
+ * the province when an area has few cases, so "murder 0 cases (1,0×)" read as "no murders, at the SA rate".
+ * Below it, every murder figure on every page is the count with plain words (Red Team round 3, S2): no ratio,
+ * rate, bar or rank. Tiles: "murder 0 cases (too few cases to compare reliably)"; charts, key figures and tables:
+ * the count and the same words. Such a murder line never leads an "About" word (aboutHeadline).
+ */
+export const MURDER_EST_BELOW = 5;
+/** The plain words beside a murder count below MURDER_EST_BELOW, wherever a ratio, rate or rank would go. */
+export const FEW_CASES_NOTE = "too few cases to compare reliably";
+/** Is this a murder figure from fewer than MURDER_EST_BELOW cases? */
+export const fewMurders = (key: string, count: number | null | undefined): boolean =>
+  key === "murder" && typeof count === "number" && count < MURDER_EST_BELOW;
+/** Is this crime's printed ratio mostly the province's rather than the area's own measure? */
+export const estimated = (c: CrimeRatio) => fewMurders(c.key, c.count);
 /**
  * "murder 1,2×", or "home burglary 3 cases" when too few for a ratio. Murder always carries its ratio, so every
  * murder line on every tile is in the same unit and two areas can be set side by side (Red Team Sprint 2, S3:
  * Beacon Bay read "murder 8 cases" beside Punzana's "murder 1,8×"); with few cases it leads with the count, as
- * the ruling's A1 asks, "murder 8 cases (0,6×)". It is the smoothed ratio the murder guard uses.
+ * the ruling's A1 asks, "murder 8 cases (0,6×)". It is the smoothed ratio the murder guard uses. Below
+ * MURDER_EST_BELOW cases it gives the count with plain words and no ratio: "murder 0 cases (too few cases to
+ * compare reliably)".
  */
 const one = (c: CrimeRatio) =>
   !few(c)
     ? `${c.label} ${ratioText(c.ratio)}`
     : c.key === "murder"
-      ? `${c.label} ${cases(c.count!)} (${ratioText(c.ratio)})`
+      ? estimated(c)
+        ? `${c.label} ${cases(c.count!)} (${FEW_CASES_NOTE})`
+        : `${c.label} ${cases(c.count!)} (${ratioText(c.ratio)})`
       : `${c.label} ${cases(c.count!)}`;
-/** Whether a tile note prints this crime's ratio (murder always; others only on enough cases). */
-const ratioShown = (c: CrimeRatio) => !few(c) || c.key === "murder";
+/** Whether a tile note prints this crime's ratio (murder from MURDER_EST_BELOW cases; others from 10). */
+const ratioShown = (c: CrimeRatio) => !few(c) || (c.key === "murder" && !estimated(c));
 /** "Recorded: a, b the SA rate"; "the SA rate" only follows a ratio. */
 function note(list: CrimeRatio[]): string {
   if (!list.length) return "";
@@ -169,7 +191,10 @@ export function aboutHeadline(band: Band, shown: CrimeRatio[]): CrimeRatio | nul
   return top && printed(top) >= ABOUT_ANY ? top : null;
 }
 
-/** "About the SA rate, but murder 2,1×": the band word with the figure it may not hide. */
+/**
+ * "About the SA rate, but murder 2,1×": the band word with the figure it may not hide. A murder line from fewer
+ * than MURDER_EST_BELOW cases prints no ratio, so it never leads (aboutHeadline).
+ */
 export const headlineWord = (word: string, h: CrimeRatio | null | undefined): string =>
   h ? `${word}, but ${h.label} ${ratioText(h.ratio)}` : word;
 
@@ -361,9 +386,59 @@ export function statusOf(x: StatusInput): AreaStatus {
   return { status, nonres: x.nonresidential ?? null, neighbour: x.neighbour ?? null };
 }
 
-/** May this area appear in rankings and finder results? */
+/** Crimes residents bear at home or among themselves, which visitors do not add to (cf. VISITOR_CRIMES). */
+export const HOME_CRIMES = ["murder", "rape", "assault-gbh", "burglary-residential"] as const;
+/** A business district with any HOME_CRIMES at this many times the SA rate or more is in no preset list. */
+export const HOME_CRIME_MAX = 2;
+
+/**
+ * The highest crime residents bear at home at HOME_CRIME_MAX× the SA rate or more, on enough cases to measure
+ * (10, or 5 for murder): "home burglary 3,9×" in Brooklyn. Null when there is none. The visitor caveat never
+ * discounts these, so a business district with one is left out of every preset ("Best for" and the finder's
+ * presets): its shops and night lights serve visitors, and the caveat beside it must not read as reassurance
+ * (Red Team round 3, S3).
+ */
+export function homeCrimeHigh(ratios: CrimeRatio[]): CrimeRatio | null {
+  const measured = (c: CrimeRatio) =>
+    c.count === null || (c.key === "murder" ? c.count >= MURDER_EST_BELOW : c.count >= MIN_CASES_FOR_RATIO);
+  return (
+    ratios
+      .filter(
+        (c) => (HOME_CRIMES as readonly string[]).includes(c.key) && measured(c) && c.ratio >= HOME_CRIME_MAX,
+      )
+      .sort((a, b) => b.ratio - a.ratio)[0] ?? null
+  );
+}
+
+/** May this area appear in the crime and everyday-places rankings? Rated, residential, 5,000+ residents. */
 export function rankable(st: AreaStatus, population: number | null | undefined): boolean {
   return st.status === "ok" && st.nonres === null && (population ?? 0) >= MIN_RANKED_RESIDENTS;
+}
+
+/** Non-residential kinds that can also be where people live: a city centre, a business district. */
+export const LIVED_IN_KINDS: readonly Nonresidential[] = ["cbd", "commercial"];
+/** ... when residential density is at least this percentile nationally (the national median). */
+export const LIVED_IN_DENSITY_PCT = 50;
+
+/**
+ * May this area appear in the area finder and the "Best for" (persona) rankings? Every rankable area, and
+ * also a business district or commercial precinct (pipeline flags.py) that is lived in: rated, at least
+ * MIN_RANKED_RESIDENTS residents (the same floor as every other area), and residential density at or above
+ * the national median (LIVED_IN_DENSITY_PCT). Harbours and airports never: almost nobody lives there. Such an
+ * area always carries its visitor caveat beside its result (judge Sprint 2, "next step": Sandton, Bramley,
+ * Randburg and Brooklyn were hidden from the finder, though the suburb pages send people to them).
+ *
+ * Crime per resident there reads higher than residents' own risk, so a preset's crime floors can only leave
+ * such an area out wrongly, never let it in wrongly: every blurb still holds for every area listed.
+ */
+export function findable(
+  st: AreaStatus,
+  population: number | null | undefined,
+  densityPct: number | null | undefined,
+): boolean {
+  if (st.status !== "ok" || (population ?? 0) < MIN_RANKED_RESIDENTS) return false;
+  if (st.nonres === null) return true;
+  return LIVED_IN_KINDS.includes(st.nonres) && (densityPct ?? -1) >= LIVED_IN_DENSITY_PCT;
 }
 
 export const NONRES_NOTE: Record<Nonresidential, string> = {
@@ -372,6 +447,23 @@ export const NONRES_NOTE: Record<Nonresidential, string> = {
   port: "a harbour",
   airport: "an airport",
 };
+
+/**
+ * The visitor caveat in words (lib/scale.ts visitorReason), the same on the area page, report, embed and
+ * compare, and beside the area in finder results and "Best for" rankings.
+ */
+export function visitorText(name: string, v: VisitorReason): string {
+  // Only crimes that fall on whoever passes through are said to read high (Red Team round 3, S3): never the
+  // crimes residents bear at home, which visitors do not add to.
+  const tail =
+    "Crime is counted per resident, so street crimes that fall on visitors (armed robbery, theft from cars, carjacking) read higher than the risk to residents. Home burglary, murder, rape and assault are not discounted.";
+  if (v.kind === "nonres")
+    return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
+  if (v.kind === "ratio")
+    // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}: visitors, workers and shoppers add to ${v.crime.label}. It is counted per resident, so ${v.crime.label} reads higher than the risk to residents.`;
+  return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
+}
 
 // ---- names -----------------------------------------------------------------------------------
 

@@ -7,7 +7,7 @@ import { whatsappHref } from "../lib/agent";
 import { num } from "../lib/format";
 import type { AreaCard } from "../lib/glance";
 import { url } from "../lib/paths";
-import { ratioText } from "../lib/scale";
+import { cases, FEW_CASES_NOTE, fewMurders, ratioText } from "../lib/scale";
 import { initAgentPanel } from "./agent";
 import { fitPages, fitReport } from "./reportscale";
 
@@ -156,6 +156,9 @@ export async function initPack(): Promise<void> {
       const td = el("td");
       if (r.rate === null || !r.national)
         td.append(el("span", "muted", c.status === "ok" ? "–" : "Not rated"));
+      // F9: 0 to 4 murders are a count with plain words, never a smoothed rate or ratio.
+      else if (fewMurders(r.key, r.count))
+        td.append(el("span", "pw num", cases(r.count!)), el("span", "pd", FEW_CASES_NOTE));
       else
         td.append(
           el("span", "pw num", `${num(r.rate, r.rate < 10 ? 1 : 0)} per 100 000`),

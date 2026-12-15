@@ -63,7 +63,8 @@ function safetySentence(f: VerdictFacts): string {
   if (!v) return "";
   // "about the SA rate per resident, but murder is 2,1× the SA rate": the figure the word may not hide.
   const word = v.headline ? v.word.replace(/, but .*$/, "") : v.word;
-  const but = v.headline ? `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate` : "";
+  // A murder line from 0 to 4 cases never leads (lib/scale.ts aboutHeadline), so the headline is always measured.
+  const but = !v.headline ? "" : `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate`;
   const head = `Recorded violent crime in ${f.name} is ${lc(word)} per resident${but}`;
   const r = f.property?.ratios ?? [];
   const b = r.find((x) => x.key === "burglary-residential");
@@ -192,7 +193,7 @@ export function verdict(f: VerdictFacts): string {
   const out: string[] = [];
   if (f.nonres)
     out.push(
-      `${f.name} is ${NONRES_NOTE[f.nonres]}: far more people work, shop or travel through it than live in it, so crime per resident reads high.`,
+      `${f.name} is ${NONRES_NOTE[f.nonres]}: far more people work, shop or travel through it than live in it, so street crime per resident reads high.`,
     );
   if (!f.violent && f.total)
     out.push(

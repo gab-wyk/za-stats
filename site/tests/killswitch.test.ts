@@ -241,6 +241,55 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
       ...ctx,
       pilots: ctx.pilots.map((p) => (p.slug === "bryanston" ? { ...p, also: ["sandton"] } : p)),
     }),
+    // The Red Team's round 3 case: Hamburg's key figure back to "0 murders" over a percentile chart.
+    "f9-murder-estimate": (ctx) => ({
+      ...ctx,
+      areaTopics: (s) => {
+        const t = base.areaTopics(s);
+        return s.id !== "hamburg"
+          ? t
+          : {
+              ...t,
+              safetyNums: t.safetyNums.map((k) =>
+                /^Murders in /.test(k.label)
+                  ? { value: k.value, label: k.label, dist: "rate-murder", v: 38 }
+                  : k,
+              ),
+            };
+      },
+    }),
+    // Brooklyn (home burglary 3,9×) back in the presets, as on the round 3 build.
+    "visitor-scope": (ctx) => ({
+      ...ctx,
+      finderRows: () => base.finderRows().map((r) => (r.id === "brooklyn" ? { ...r, homeHigh: null } : r)),
+    }),
+    // A business district back in the finder with its caveat dropped.
+    "finder-backfill": (ctx) => ({
+      ...ctx,
+      finderRows: () => base.finderRows().map((r) => (r.id === "sandton" ? { ...r, caveat: null } : r)),
+    }),
+    // J1: the district page's old sentence, "left out of rankings and the finder", on a findable district.
+    "j1-district-placement": (ctx) => ({
+      ...ctx,
+      finderPlacement: () => "The area is left out of rankings and the finder.",
+    }),
+    // The finder says nothing when Families leaves Sandton out.
+    "finder-why": (ctx) => ({ ...ctx, whyLeftOut: () => [] }),
+    // J2: Hamburg (0 murders) ranks "6 of 11 on murder" among its peers again.
+    "j2-analysis-murder": (ctx) => ({
+      ...ctx,
+      analysisView: (s) => {
+        const v = base.analysisView(s);
+        return s.id !== "hamburg" || !v
+          ? v
+          : { ...v, standing: { ...v.standing, murder: { rank: 6, of: 11 } } };
+      },
+    }),
+    // The nit: "sergeant" back on the whole-word list.
+    "agent-ranks": (ctx) => ({
+      ...ctx,
+      agentProblem: (r) => (/sergeant/i.test(JSON.stringify(r)) ? "refused" : base.agentProblem(r)),
+    }),
   };
 
   it("today, over the built data, every gate passes", () => {
