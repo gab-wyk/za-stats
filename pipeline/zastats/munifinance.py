@@ -31,7 +31,7 @@ from typing import Any
 import pandas as pd
 
 BASE = "https://municipaldata.treasury.gov.za/api/cubes"
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 
 BILLED = ("1800", "0300", "0400", "0500", "0600")
 RECEIVED = ("0120", "0130")

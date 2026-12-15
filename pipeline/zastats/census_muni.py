@@ -17,7 +17,7 @@ from typing import Any
 import pandas as pd
 
 URL = "https://census.statssa.gov.za/assets/documents/2022/Census_2022_Municipal_factsheet-Web.pdf"
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 
 # Sections of the factsheet: 0-based page range and the measures in each row, in order.
 SECTIONS: list[dict[str, Any]] = [

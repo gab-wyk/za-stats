@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const base = process.env.BASE_PATH ?? "/zonal-stats-2";
+const base = process.env.BASE_PATH ?? "/za-stats";
 // Override when several checkouts run their suites side by side.
 const port = Number(process.env.E2E_PORT ?? 4321);
 

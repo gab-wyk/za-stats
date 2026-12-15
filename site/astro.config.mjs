@@ -4,7 +4,7 @@ import { defineConfig } from "astro/config";
 // GitHub Pages serves this repository at https://<owner>.github.io/<repo>/.
 // Override with SITE_URL / BASE_PATH for a custom domain.
 const site = process.env.SITE_URL ?? "https://gab-wyk.github.io";
-const base = process.env.BASE_PATH ?? "/zonal-stats-2";
+const base = process.env.BASE_PATH ?? "/za-stats";
 // Optional cookie-free analytics (see layouts/Base.astro): its script host must be allowed below.
 const analyticsSrc = process.env.PUBLIC_ANALYTICS_DOMAIN
   ? new URL(process.env.PUBLIC_ANALYTICS_SRC ?? "https://plausible.io/js/script.js").origin

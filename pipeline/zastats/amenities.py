@@ -29,7 +29,7 @@ import pandas as pd
 
 GEOFABRIK_URL = "https://download.geofabrik.de/africa/south-africa-latest.osm.pbf"
 NEAR_KM = 1.0
-USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 
 # category key -> (label, list of (tag, values))
 CATEGORIES: dict[str, tuple[str, list[tuple[str, tuple[str, ...]]]]] = {
