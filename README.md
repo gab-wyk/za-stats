@@ -52,8 +52,17 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 | `area-data.yml`    | Yearly, or by hand        | Precinct boundaries and Census 2022 population, OpenStreetMap amenities and municipal data, as a pull request listing failed steps |
 | `ci.yml`           | Every PR                  | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile  |
 | `deploy.yml`       | After CI passes on `main` | Re-runs pytest and the data checks, builds the data and the site, and deploys to GitHub Pages                                      |
+| `visits.yml`       | Every hour                | Copies the site's cookie-free visit counts from GoatCounter to the `visit-stats` branch (`visits/README.md` is the report)         |
 
 New data never goes live without a reviewed merge and a green CI run. Every workflow runs with `pipefail`, and Python packages are pinned in `pipeline/constraints.txt`.
+
+### Visit counts
+
+Pages count visits with [GoatCounter](https://www.goatcounter.com) (open source, free for non-commercial sites): no cookies, no IP addresses stored, nothing that identifies a visitor. The counting script is GoatCounter's `count.v5.js`, served from this site (`site/public/stats/count.js`, unmodified, ISC licence), so the only outside host is the count endpoint. Every hour `visits.yml` reads the counts through GoatCounter's API (`pipeline/scripts/visits_report.py`) and commits them to the **`visit-stats`** branch: `visits/README.md` (today, 7 and 30 days, last 24 hours, top pages, referrers, countries), plus `hourly.csv`, `daily.csv`, the 30-day CSVs and `summary.json`. It commits only when a count changed, and never triggers CI or a deploy. Counting is off until these are set:
+
+1. Sign up at goatcounter.com with site code `za-stats` (so the dashboard is `https://za-stats.goatcounter.com`). In its user settings, set the time zone to Africa/Johannesburg.
+2. In GoatCounter, **User → API → New API token** with only **Read statistics** ticked.
+3. In this repository, **Settings → Secrets and variables → Actions**: variable `PUBLIC_GOATCOUNTER_CODE` = `za-stats`, and secret `GOATCOUNTER_TOKEN` = the token. The next deploy adds the counter to every page and the privacy page explains it; the next hourly run starts the report (or run "Visit counts" by hand).
 
 ### Repository settings these workflows need
 

@@ -42,10 +42,10 @@ const imageAlt =
   Astro.props.ogImageAlt ?? "za-stats: crime, schools and services for every area in South Africa";
 // The latest month of crime figures: honest about what the data covers, unlike a build date.
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
-// Optional, cookie-free page-view counts (Plausible or a compatible host); off unless configured.
-const analyticsDomain = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
-const analyticsSrc =
-  (import.meta.env.PUBLIC_ANALYTICS_SRC as string | undefined) ?? "https://plausible.io/js/script.js";
+// Optional, cookie-free visit counts (GoatCounter); off unless PUBLIC_GOATCOUNTER_CODE is set. The script is
+// GoatCounter's count.v5.js, served from this site; astro.config.mjs validates the code and allows its host.
+const goatcounterCode = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefined) ?? "").trim();
+const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.com/count` : null;
 
 const nav = [
   { href: url("finder/"), label: "Area finder" },
@@ -83,7 +83,7 @@ const isHome = current === url("");
     <meta name="twitter:description" content={metaDescription} />
     <meta name="twitter:image" content={image} />
     <meta name="twitter:image:alt" content={imageAlt} />
-    {analyticsDomain && <script is:inline defer data-domain={analyticsDomain} src={analyticsSrc} />}
+    {countEndpoint && <script is:inline async data-goatcounter={countEndpoint} src={url("stats/count.js")} />}
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
     )}

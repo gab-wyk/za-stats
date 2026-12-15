@@ -8,12 +8,12 @@ import { requireResponsibleParty, signupTarget, SIGNUP_LISTS } from "../lib/sign
 const env = { ...process.env, ...import.meta.env };
 const party = requireResponsibleParty(env);
 const target = signupTarget(env);
-const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
+const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefined) ?? "").trim();
 ---
 
 <Base
   title="Privacy"
-  description="What za-stats does with your data: no cookies, no account, no tracking. What stays in your browser, which outside services your browser talks to, and your rights under POPIA."
+  description="What za-stats does with your data: no cookies, no account, no tracking across sites. What stays in your browser, which outside services your browser talks to, and your rights under POPIA."
 >
   <article style="max-width:46rem">
     <h1>Privacy</h1>
@@ -85,9 +85,15 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
         .
       </li>
       {analytics && (
-        <li>
-          <strong>Page-view counts</strong> are kept with a cookie-free analytics service that stores no
-          personal data and does not follow you across sites.
+        <li id="visit-counts">
+          <strong>Visit counts.</strong> Each page tells <a href="https://www.goatcounter.com">GoatCounter</a>{" "}
+          (an open-source, cookie-free counter) which page was opened, the site that linked to it, your
+          browser and screen width, and the country your connection comes from. GoatCounter sets no cookie,
+          stores no IP address and does not follow you across sites; to tell a new visit from a repeat it
+          keeps a short-lived hash that it discards after 8 hours. Only totals per page, day and hour are
+          copied to this site's public code repository. See GoatCounter's{" "}
+          <a href="https://www.goatcounter.com/help/privacy">privacy policy</a>. Browsers that block trackers
+          simply aren't counted.
         </li>
       )}
     </ul>

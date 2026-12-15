@@ -5,3 +5,5 @@ node_modules
 playwright-report
 test-results
 public/tiles
+# GoatCounter count.v5.js, kept byte-identical to the published file (SRI hash)
+public/stats

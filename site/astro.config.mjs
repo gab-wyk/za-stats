@@ -5,15 +5,19 @@ import { defineConfig } from "astro/config";
 // Override with SITE_URL / BASE_PATH for a custom domain.
 const site = process.env.SITE_URL ?? "https://gab-wyk.github.io";
 const base = process.env.BASE_PATH ?? "/za-stats";
-// Optional cookie-free analytics (see layouts/Base.astro): its script host must be allowed below.
-const analyticsSrc = process.env.PUBLIC_ANALYTICS_DOMAIN
-  ? new URL(process.env.PUBLIC_ANALYTICS_SRC ?? "https://plausible.io/js/script.js").origin
-  : null;
+// Optional cookie-free visit counts with GoatCounter (see layouts/Base.astro). The counting script is
+// served from this site (public/stats/count.js), so only the count endpoint is an outside host.
+const goatcounterCode = (process.env.PUBLIC_GOATCOUNTER_CODE ?? "").trim();
+if (goatcounterCode && !/^[a-z0-9-]{2,50}$/.test(goatcounterCode))
+  throw new Error(
+    `PUBLIC_GOATCOUNTER_CODE must be a GoatCounter site code like "za-stats", got "${goatcounterCode}"`,
+  );
+const countHost = goatcounterCode ? `https://${goatcounterCode}.goatcounter.com` : null;
 const outside = [
   "https://tiles.openfreemap.org",
   "https://nominatim.openstreetmap.org",
   "https://s3.amazonaws.com",
-  ...(analyticsSrc ? [analyticsSrc] : []),
+  ...(countHost ? [countHost] : []),
 ];
 
 export default defineConfig({
@@ -27,7 +31,7 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        "img-src 'self' data: blob:",
+        `img-src 'self' data: blob:${countHost ? ` ${countHost}` : ""}`,
         "font-src 'self'",
         `connect-src 'self' ${outside.join(" ")}`,
         "worker-src 'self' blob:",
@@ -36,7 +40,7 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self' https: mailto:",
       ],
-      scriptDirective: { resources: ["'self'", ...(analyticsSrc ? [analyticsSrc] : [])] },
+      scriptDirective: { resources: ["'self'"] },
       // Components set colours in style attributes, so those stay allowed.
       styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: "attribute" }] },
     },
