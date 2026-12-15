@@ -137,3 +137,35 @@ test("reports with the longer F9 notes still print on exactly two A4 pages, bran
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), "pack").toBe(2);
 });
+
+test("Final pass: the finder says why Sandton is not in Families; its page says it is in the finder", async ({
+  page,
+}) => {
+  await page.goto(`./finder/?in=${encodeURIComponent("metro:Johannesburg District")}&for=families`);
+  await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
+  await expect(page.locator("#finder-why")).toBeVisible();
+  await expect(page.locator("#finder-why")).toContainText(
+    /Sandton is left out of Families because home burglary is [\d,]+× the SA rate\./,
+  );
+  // No reason is given for an area the list shows.
+  for (const name of await page.locator("#finder-results li strong").allInnerTexts())
+    await expect(page.locator("#finder-why")).not.toContainText(`${name} is left out`);
+  await page.goto("./area/sandton/");
+  const note = page.locator("[data-visitor]");
+  await expect(note).toContainText("It is in the area finder with this note");
+  await expect(note).not.toContainText("left out of rankings and the finder");
+});
+
+test("J2: Hamburg's analysis section gives no murder rank, ratio or smoothed rate from 0 to 4 cases", async ({
+  page,
+}) => {
+  await page.goto("./area/hamburg/");
+  const section = page.locator("section.analysis");
+  await expect(section).not.toContainText(/\d+ of \d+ on murder/);
+  const exp = section.locator(".exp-row", { has: page.locator("span", { hasText: /^Murder$/ }) });
+  await expect(exp).toContainText("0 cases: too few cases to compare reliably");
+  await expect(exp).not.toContainText("×");
+  const vr = section.locator("tr", { has: page.locator("a", { hasText: /^Van Reenen$/ }) });
+  await expect(vr).toContainText("too few cases to compare reliably");
+  await expect(vr).not.toContainText("55,4");
+});
