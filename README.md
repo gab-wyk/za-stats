@@ -60,8 +60,12 @@ New data never goes live without a reviewed merge and a green CI run. Every work
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**, for `deploy.yml`.
 2. **Settings → Actions → General → Workflow permissions: tick “Allow GitHub Actions to create and approve pull requests”**, so `data-refresh.yml`, `nightlights.yml` and `area-data.yml` can open their pull requests.
 3. **Settings → Secrets and variables → Actions → Secrets: add `BOT_TOKEN`**, a fine-grained personal access token (or GitHub App token) for this repository with Contents and Pull requests read/write. Pull requests opened with the default token do not trigger CI, so without it the data pull requests are never tested.
-4. **Settings → Secrets and variables → Actions → Variables: add `PUBLIC_SIGNUP_URL`**, the sign-up form endpoint, which `deploy.yml` passes to the site build.
-5. **Variables: add `PUBLIC_RESPONSIBLE_PARTY` and `PUBLIC_RESPONSIBLE_CONTACT`**: the person or organisation responsible for sign-up data under POPIA, and a postal or email address for them. The privacy page names them. Until `PUBLIC_SIGNUP_URL` (or `PUBLIC_SIGNUP_EMAIL`) is set the site renders no sign-up box at all and collects nothing, so it deploys without these. Once a sign-up target is set, the build **fails** unless both are set too (`src/lib/signup.ts`), and `scripts/check-release.mjs` fails on any sign-up box without a named party or any `.invalid` address.
+
+### Hosting
+
+The site is free to use and hosted free on GitHub Pages at **https://gab-wyk.github.io/zonal-stats-2/**. No custom domain, paid plan or sign-up service is needed: every merge to `main` that passes CI deploys there. The site collects no contact details, so no POPIA responsible party is needed either.
+
+Optional, later: a custom domain works with no code change (set it under Settings → Pages; `deploy.yml` passes the Pages origin and base path to the build). Sign-up boxes stay hidden unless the repository variable `PUBLIC_SIGNUP_URL` (or `PUBLIC_SIGNUP_EMAIL`) is set, and then the build **fails** unless `PUBLIC_RESPONSIBLE_PARTY` and `PUBLIC_RESPONSIBLE_CONTACT` are set too (`src/lib/signup.ts`, `scripts/check-release.mjs`).
 
 ## Run it locally
 

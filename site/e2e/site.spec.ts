@@ -268,7 +268,7 @@ test("rankings and agents pages render", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cape Town: areas ranked");
   await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeVisible();
   await page.goto("./agents/");
-  await expect(page.getByRole("heading", { name: "Free in beta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free to use" })).toBeVisible();
   await expect(page.getByText(/R249|Coming soon/)).toHaveCount(0);
 });
 
