@@ -9,7 +9,8 @@
 //   - the finder has no "All of South Africa" option and the rankings no national lowest-crime list;
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
-//   - no "from ;" and no "up 0%" / "down 0%" sentence on any page.
+//   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
+//   - no bare murder ratio beside 0 to 4 cases ("murder 0 cases (1,0×)"): it reads "province-weighted estimate".
 //   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
 //   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
 //     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
@@ -57,6 +58,7 @@ if (existsSync(workflows)) {
 let pages = 0;
 let invalid = 0;
 let signups = 0;
+let estimates = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -78,6 +80,10 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
+  // F9 (judge Sprint 2): a murder ratio beside 0 to 4 cases is the province's as much as the area's, so it is
+  // labelled "province-weighted estimate", never a bare "murder 0 cases (1,0×)".
+  if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
+  if (/murder [0-4] cases? \(province-weighted estimate [\d ,]+×\)/.test(body)) estimates++;
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -86,6 +92,10 @@ if (!existsSync(root)) {
   process.exit(1);
 }
 walk(root);
+if (pages > 100 && estimates < 50)
+  fail(
+    `only ${estimates} pages label a murder estimate beside 0 to 4 cases: is the F9 check reading the text?`,
+  );
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------

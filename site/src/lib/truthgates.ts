@@ -81,7 +81,7 @@ export function defaultCtx(): GateCtx {
 
 export interface TruthGate {
   id: string;
-  sprint: 1 | 2;
+  sprint: 1 | 2 | 3;
   name: string;
   /** The failures, each naming the area and what it says; empty when the gate holds. */
   check(ctx: GateCtx): string[];
@@ -333,7 +333,8 @@ export const TRUTH_GATES: TruthGate[] = [
           const named = new Map((r!.ratios ?? []).map((x) => [x.label, scale.ratioText(x.ratio)]));
           for (const m of note.replace(/^Recorded: /, "").split(", ")) {
             const hit =
-              /^(.+) ([\d\s,]+×)( the SA rate)?$/.exec(m) ?? /^(.+?) [\d\s]+ cases? \(([\d\s,]+×)\)$/.exec(m);
+              /^(.+) ([\d\s,]+×)( the SA rate)?$/.exec(m) ??
+              /^(.+?) [\d\s]+ cases? \((?:province-weighted estimate )?([\d\s,]+×)\)$/.exec(m);
             if (hit && named.get(hit[1]!) !== hit[2]) out.push(`${id}: ${m}`);
           }
         }
@@ -757,12 +758,15 @@ export const TRUTH_GATES: TruthGate[] = [
           if (!r || r.band !== 2) continue;
           about++;
           const t = tile(ctx, id, key);
-          // Read from the note a reader sees: "murder 2,1×", "murder 6 cases (1,8×)", "assault 3,6×".
+          // Read from the note a reader sees: "murder 2,1×", "murder 6 cases (1,8×)", "assault 3,6×",
+          // "murder 3 cases (province-weighted estimate 1,5×)".
           const items = (t.note ?? "")
             .replace(/^Recorded: /, "")
             .replace(/ the SA rate$/, "")
             .split(", ")
-            .map((m) => /^(.+?) (?:[\d\s]+ cases? \()?([\d\s,]+)×\)?$/.exec(m))
+            .map((m) =>
+              /^(.+?) (?:[\d\s]+ cases? \((?:province-weighted estimate )?)?([\d\s,]+)×\)?$/.exec(m),
+            )
             .filter((m): m is RegExpExecArray => Boolean(m))
             .map((m) => ({ label: m[1]!, ratio: Number(m[2]!.replace(/\s/g, "").replace(",", ".")) }));
           const high = items.filter((x) => (x.label === "murder" && x.ratio >= 1.5) || x.ratio >= 2);
@@ -771,7 +775,7 @@ export const TRUTH_GATES: TruthGate[] = [
               out.push(`${id} ${key}: "${t.word}" with nothing to lead with`);
             continue;
           }
-          const lead = /^About the SA rate, but (.+) ([\d\s,]+×)$/.exec(t.word);
+          const lead = /^About the SA rate, but (.+?) (?:est\. )?([\d\s,]+×)$/.exec(t.word);
           if (!lead || !high.some((x) => x.label === lead[1]))
             out.push(`${id} ${key}: "${t.word}" beside ${t.note}`);
           // Murder at 1,5× or more is the one an About word must lead with.
@@ -780,7 +784,11 @@ export const TRUTH_GATES: TruthGate[] = [
         }
       // One unit for murder on every tile: a ratio, with the count first where there are few cases.
       for (const [id, c] of rated(ctx))
-        if (!/^Recorded: murder (?:[\d\s]+ cases? \()?[\d\s,]+×/.test(c.violent!.note ?? ""))
+        if (
+          !/^Recorded: murder (?:[\d\s]+ cases? \((?:province-weighted estimate )?)?[\d\s,]+×/.test(
+            c.violent!.note ?? "",
+          )
+        )
           out.push(`${id}: murder without a ratio, ${c.violent!.note}`);
       if (ctx.meta.latest_year === "2025/26") {
         // The Red Team's cases: Steenberg (murder 2,1×) and Punzana (1,8×) lead with murder; Beacon Bay
@@ -845,11 +853,49 @@ export const TRUTH_GATES: TruthGate[] = [
       ];
     },
   },
+
+  // Sprint 3 (Sprint 2 judge follow-ups F7-F9, the finder back-fill) -----------------------------------------
+  {
+    id: "f9-murder-estimate",
+    sprint: 3,
+    name: "F9: a murder ratio beside 0 to 4 cases is labelled a province-weighted estimate (tile, word, verdict, FAQ)",
+    check: (ctx) => {
+      const out: string[] = [];
+      let few = 0;
+      for (const [id, c] of rated(ctx)) {
+        const s = ctx.stations.get(id)!;
+        const count = s.categories.find((x) => x.key === "murder")?.count ?? null;
+        const t = tile(ctx, id, "violent");
+        // Every text a reader sees on the page, the report and the embed for this area.
+        const text = [t.word, t.note ?? "", ctx.verdict(s, c), faqText(ctx, id)].join(" ");
+        // A small count beside a bare ratio reads "no murders, at the SA rate" (the judge's Hamburg case).
+        const bare = /murder [0-4] cases? \([\d\s,]+×\)/.exec(text);
+        if (bare) out.push(`${id}: "${bare[0]}"`);
+        if (count === null || count >= scale.MURDER_EST_BELOW) {
+          if (/province-weighted estimate|murder est\.|murder is an estimated/.test(text))
+            out.push(`${id}: ${count} murders labelled an estimate`);
+          continue;
+        }
+        few++;
+        if (
+          !new RegExp(`^Recorded: murder ${count} cases? \\(province-weighted estimate [\\d\\s,]+×\\)`).test(
+            t.note ?? "",
+          )
+        )
+          out.push(`${id}: ${count} murders, note "${t.note}"`);
+        if (/, but murder /.test(t.word) && !/, but murder est\. [\d\s,]+×$/.test(t.word))
+          out.push(`${id}: word "${t.word}" on ${count} murders`);
+        if (/but murder is (?!an estimated)/.test(ctx.verdict(s, c)))
+          out.push(`${id}: verdict leads with an unlabelled estimate`);
+      }
+      return [...out, ...atLeast(few, 50, "areas with 0 to 4 murders")];
+    },
+  },
 ];
 
 export interface GateResult {
   id: string;
-  sprint: 1 | 2;
+  sprint: 1 | 2 | 3;
   name: string;
   ok: boolean;
   /** The first few failures, for the build log and branding.json. */

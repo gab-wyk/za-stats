@@ -1,5 +1,5 @@
 /**
- * Sprint 1 and Sprint 2 merge gates (phase-1 judge ruling; Sprint 1 judge follow-ups), checked over the real
+ * Sprint 1, 2 and 3 merge gates (phase-1 judge ruling; Sprint 1 judge follow-ups), checked over the real
  * generated data. The gates themselves live in src/lib/truthgates.ts, once: this file runs each as its own
  * test, and lib/branding.ts runs the same functions at build time to decide agent branding (Red Team Sprint 2,
  * B1). tests/killswitch.test.ts proves each one can fail. Skipped when the data has not been built (CI builds
@@ -20,7 +20,7 @@ it("has the built data when run in CI", () => {
 describe.skipIf(!HAVE)("truth gates (lib/truthgates.ts), over the built data", async () => {
   const { TRUTH_GATES, defaultCtx } = await import("../src/lib/truthgates");
   const ctx = defaultCtx();
-  for (const sprint of [1, 2] as const)
+  for (const sprint of [1, 2, 3] as const)
     describe(`Sprint ${sprint}`, () => {
       for (const g of TRUTH_GATES.filter((x) => x.sprint === sprint))
         it(`${g.id}: ${g.name}`, () => {

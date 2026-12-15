@@ -241,6 +241,12 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
       ...ctx,
       pilots: ctx.pilots.map((p) => (p.slug === "bryanston" ? { ...p, also: ["sandton"] } : p)),
     }),
+    // The judge's case: Hamburg back to "Recorded: murder 0 cases (1,0×)".
+    "f9-murder-estimate": (ctx) =>
+      card(ctx, "hamburg", (c) => ({
+        ...c,
+        violent: { ...c.violent, note: c.violent.note.replace(/province-weighted estimate /, "") },
+      })),
   };
 
   it("today, over the built data, every gate passes", () => {

@@ -4,7 +4,7 @@
  * (with its numbers), then at most two of the area's strongest other facts. Pure; unit-tested.
  */
 import { num } from "./format";
-import { MIN_CASES_FOR_RATIO, NONRES_NOTE, ratioText, type CrimeRatio, type Tone } from "./scale";
+import { estimated, MIN_CASES_FOR_RATIO, NONRES_NOTE, ratioText, type CrimeRatio, type Tone } from "./scale";
 import type { DataStatus, Nonresidential } from "./types";
 
 interface Word {
@@ -63,7 +63,11 @@ function safetySentence(f: VerdictFacts): string {
   if (!v) return "";
   // "about the SA rate per resident, but murder is 2,1× the SA rate": the figure the word may not hide.
   const word = v.headline ? v.word.replace(/, but .*$/, "") : v.word;
-  const but = v.headline ? `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate` : "";
+  const but = !v.headline
+    ? ""
+    : estimated(v.headline)
+      ? `, but murder is an estimated ${ratioText(v.headline.ratio)} the SA rate (from ${v.headline.count} ${v.headline.count === 1 ? "case" : "cases"}, so the estimate leans on the province's rate)`
+      : `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate`;
   const head = `Recorded violent crime in ${f.name} is ${lc(word)} per resident${but}`;
   const r = f.property?.ratios ?? [];
   const b = r.find((x) => x.key === "burglary-residential");
