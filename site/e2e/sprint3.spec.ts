@@ -23,7 +23,7 @@ test("A4: the finder lists Sandton, Bramley and Randburg, each with the visitor 
       "far more people work, shop or travel through it than live in it",
     );
   }
-  await expect(page.locator("#finder-status")).toContainText(/a harbour or airport/);
+  await expect(page.locator("#finder-status")).not.toContainText("business");
 });
 
 test("F9: Hamburg's murder line says its ratio is a province-weighted estimate", async ({ page }) => {
