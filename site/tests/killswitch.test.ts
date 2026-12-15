@@ -285,6 +285,11 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
           : { ...v, standing: { ...v.standing, murder: { rank: 6, of: 11 } } };
       },
     }),
+    // The nit: "sergeant" back on the whole-word list.
+    "agent-ranks": (ctx) => ({
+      ...ctx,
+      agentProblem: (r) => (/sergeant/i.test(JSON.stringify(r)) ? "refused" : base.agentProblem(r)),
+    }),
   };
 
   it("today, over the built data, every gate passes", () => {

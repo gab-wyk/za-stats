@@ -46,8 +46,6 @@ const BLOCKED_WORDS = new Set([
   "policeman",
   "polisie",
   "cpf",
-  "commander",
-  "sergeant",
   "reservist",
   // Government.
   "government",
@@ -86,6 +84,54 @@ const BLOCKED_WORDS = new Set([
   "kuphephile",
   "iphephile",
 ]);
+/**
+ * Police ranks are also real surnames and words in agency names (Thabo Sergeant, John Constable, Major
+ * Properties), so they print on their own. Only beside a police word in the name or agency ("Sandton Station
+ * Commander", "Sergeant Botha, Crime Intelligence") do they claim to speak for the police (judge round 3, nit).
+ */
+const RANKS = new Set([
+  "constable",
+  "sergeant",
+  "sgt",
+  "warrant",
+  "lieutenant",
+  "lt",
+  "captain",
+  "capt",
+  "major",
+  "colonel",
+  "col",
+  "brigadier",
+  "general",
+  "commissioner",
+  "commander",
+  "inspector",
+  "superintendent",
+  "detective",
+]);
+const POLICE_CONTEXT = new Set([
+  "station",
+  "precinct",
+  "crime",
+  "intelligence",
+  "cid",
+  "dpci",
+  "hawks",
+  "squad",
+  "jmpd",
+  "tmpd",
+  "empd",
+  "officer",
+  "constable",
+  "detective",
+]);
+/** A rank word beside a police word (or a second rank: "Detective Constable"). */
+function rankClaim(words: string[]): boolean {
+  const ranks = words.filter((w) => RANKS.has(w));
+  if (!ranks.length) return false;
+  return words.some((w) => POLICE_CONTEXT.has(w) && !(ranks.length === 1 && ranks[0] === w));
+}
+
 /** Run-together claims, matched as one word or as neighbouring words read together ("Zero Crime", "Low-risk"). */
 const COMPOUNDS = new Set([
   "safehomes",
@@ -126,6 +172,7 @@ const COMPOUNDS = new Set([
   "krimvry",
   "misdaadvry",
   "southafricanpolice",
+  "stationcommander",
   "sapolis",
 ]);
 const LOOKALIKE: Record<string, string> = {
@@ -251,6 +298,7 @@ function claims(words: string[]): boolean {
 export function agentProblem(raw: unknown): string | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
+  const both: string[] = [];
   for (const field of ["name", "agency"] as const) {
     const v = typeof r[field] === "string" ? fold(r[field] as string) : "";
     if (!v.trim()) continue;
@@ -264,7 +312,8 @@ export function agentProblem(raw: unknown): string | null {
       .replace(/\b([a-z])[\s.\-_]+(?=[a-z]\b)/g, "$1")
       .split(/[^a-z]+/)
       .filter(Boolean);
-    if (numbers.includes("10111") || claims(words))
+    both.push(...words);
+    if (numbers.includes("10111") || claims(words) || rankClaim(both))
       return "Your name and agency only: no mention of za-stats or the police, and no claims such as safe, verified or certified.";
     if (NOT_LATIN.test(v))
       return "Please type your name and agency in Latin letters (a to z, with accents if you need them).";

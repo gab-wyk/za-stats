@@ -30,6 +30,7 @@ import {
   SHOWN,
   whyLeftOut,
 } from "./finder";
+import { agentProblem } from "./agent";
 import { analysisView } from "./analysisview";
 import { groups, rankLists } from "./rankings";
 import { areaTopics, FEW_MURDERS_KF } from "./topics";
@@ -69,6 +70,7 @@ export interface GateCtx {
   analysisView: typeof analysisView;
   finderPlacement: typeof finderPlacement;
   whyLeftOut: typeof whyLeftOut;
+  agentProblem: typeof agentProblem;
 }
 
 /** The real data and the real text functions. */
@@ -96,6 +98,7 @@ export function defaultCtx(): GateCtx {
     analysisView,
     finderPlacement,
     whyLeftOut,
+    agentProblem,
   };
 }
 
@@ -1147,6 +1150,30 @@ export const TRUTH_GATES: TruthGate[] = [
         ...atLeast(peers, 100, "similar areas with 0 to 4 murders"),
         ...atLeast(ranked, 100, "areas with a murder rank (5 or more)"),
       ];
+    },
+  },
+  {
+    id: "agent-ranks",
+    sprint: 3,
+    name: "agent screen: police ranks that are real surnames print (Thabo Sergeant, John Constable, Lerato Major); a rank beside a police word is refused (Sandton Station Commander)",
+    check: (ctx) => {
+      const out: string[] = [];
+      for (const ok of [
+        { name: "Thabo Sergeant" },
+        { name: "John Constable" },
+        { name: "Lerato Major", agency: "Major Properties" },
+        { name: "Commander Botha" },
+        { name: "Safeer Patel", agency: "Patel & Khan Properties" },
+      ])
+        if (ctx.agentProblem(ok)) out.push(`refuses ${JSON.stringify(ok)}`);
+      for (const bad of [
+        { name: "Sandton Station Commander" },
+        { name: "Sergeant Botha", agency: "Crime Intelligence" },
+        { name: "Captain Dlamini", agency: "Randburg Precinct" },
+        { name: "Thandi", agency: "SAPS Sandton" },
+      ])
+        if (!ctx.agentProblem(bad)) out.push(`prints ${JSON.stringify(bad)}`);
+      return out;
     },
   },
 ];

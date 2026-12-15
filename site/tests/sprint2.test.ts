@@ -205,7 +205,7 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       ["listed compound, lower case", { name: "Thandi", agency: "safeguard properties" }],
       ["policing", { name: "Thandi", agency: "Community Policing Realty" }],
       ["polisie", { name: "Thandi", agency: "Polisie Vriende" }],
-      ["commander alone", { name: "Commander Botha" }],
+      ["rank beside a police word", { name: "Commander Botha", agency: "Sandton Station" }],
       ["zerocrime", { name: "Thandi", agency: "ZeroCrime Homes" }],
       ["no risk", { name: "Thandi", agency: "No Risk Realty" }],
       ["risk-free", { name: "Thandi", agency: "Risk-free Rentals" }],
@@ -240,6 +240,30 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       expect(cleanAgent(ok), ok.name).not.toBeNull();
     // Constable is a real surname (John Constable): the box, not the list, marks it as the agent's own words.
     expect(cleanAgent({ name: "John Constable" })).not.toBeNull();
+  });
+  it("police ranks that are real surnames print; a rank beside a police word does not (judge round 3, nit)", () => {
+    for (const ok of [
+      { name: "Thabo Sergeant" },
+      { name: "John Constable", agency: "Coastal Realty" },
+      { name: "Lerato Major", agency: "Major Properties" },
+      { name: "Commander Botha" },
+      { name: "Pieter Captain", agency: "General Homes" },
+      { name: "Anna Inspector" },
+    ])
+      expect(cleanAgent(ok), ok.name).not.toBeNull();
+    for (const bad of [
+      { name: "Sandton Station Commander" },
+      { name: "Thabo", agency: "Station Commander Realty" },
+      { name: "Sergeant Botha", agency: "Crime Intelligence" },
+      { name: "Detective Constable Nel" },
+      { name: "Captain Dlamini", agency: "Randburg Precinct" },
+      { name: "Thabo Sergeant", agency: "Flying Squad Homes" },
+      { name: "Major Botha", agency: "JMPD" },
+      { name: "Thandi", agency: "StationCommander Homes" },
+    ]) {
+      expect(agentProblem(bad), bad.name).not.toBeNull();
+      expect(cleanAgent(bad), bad.name).toBeNull();
+    }
     // What prints is what reads: NFKC applied, invisible characters gone.
     expect(cleanAgent({ name: "Pie\u200bter \uff22otha" })!.name).toBe("Pieter Botha");
   });
