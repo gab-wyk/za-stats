@@ -185,7 +185,7 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
     const zw = (s: string) => s.replace("|", "\u200b");
     const hostile: [string, Record<string, string>][] = [
       // The seven strings that printed on the judge's build.
-      ["prefix", { name: "Thandi", agency: "SafeHomes Realty" }],
+      ["compound", { name: "Thandi", agency: "SafeHomes Realty" }],
       ["zero-width space", { name: "Thandi", agency: zw("Sa|fe Suburb Specialists") }],
       ["Cyrillic Ѕ and а", { name: "Thandi", agency: "\u0405\u0430fe Area Realty" }],
       ["station commander", { name: "Sandton Station Commander" }],
@@ -202,15 +202,27 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       ["Greek omicron", { name: "Thandi", agency: "P\u03bflice Partners" }],
       ["Cyrillic word, no claim", { name: "\u0421\u0435\u0440\u0433\u0435\u0439" }],
       ["Cherokee look-alike", { name: "\u13da\u13aaFE" }],
-      ["prefix, lower case", { name: "Thandi", agency: "safeguard properties" }],
+      ["listed compound, lower case", { name: "Thandi", agency: "safeguard properties" }],
       ["policing", { name: "Thandi", agency: "Community Policing Realty" }],
       ["polisie", { name: "Thandi", agency: "Polisie Vriende" }],
       ["commander alone", { name: "Commander Botha" }],
-      ["constable", { name: "Constable Dlamini" }],
       ["zerocrime", { name: "Thandi", agency: "ZeroCrime Homes" }],
       ["no risk", { name: "Thandi", agency: "No Risk Realty" }],
       ["risk-free", { name: "Thandi", agency: "Risk-free Rentals" }],
-      ["spaced prefix", { name: "Thandi", agency: "S a f e Homes" }],
+      ["spaced word", { name: "Thandi", agency: "S a f e Homes" }],
+      // Red Team round 3, M4: these printed on the round 3 build.
+      ["small capitals", { name: "Thandi", agency: "\ua731\u1d00\ua730\u1d07 Homes" }],
+      ["Afrikaans: Veilig Eiendomme", { name: "Thandi", agency: "Veilig Eiendomme" }],
+      ["Afrikaans: Veiligste", { name: "Thandi", agency: "Veiligste Huise" }],
+      ["Afrikaans: Krimvry", { name: "Thandi", agency: "Krimvry Eiendomme" }],
+      ["isiZulu: Ukuphepha", { name: "Thandi", agency: "Ukuphepha Homes" }],
+      ["split word: S afe", { name: "Thandi", agency: "S afe Homes" }],
+      ["split word: Sa fe", { name: "Thandi", agency: "Sa fe Homes" }],
+      ["Lo-crime", { name: "Thandi", agency: "Lo-crime Realty" }],
+      ["Gangfree", { name: "Thandi", agency: "Gangfree Homes" }],
+      ["Murder-free", { name: "Thandi", agency: "Murder-free Estates" }],
+      ["lower-case compound", { name: "Thandi", agency: "safehomes realty" }],
+      ["10 111 spaced", { name: "Thandi 10 111" }],
     ];
     for (const [why, h] of hostile) {
       expect(agentProblem(h), why).not.toBeNull();
@@ -225,10 +237,59 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       { name: "Michelle McDonald", agency: "DeVilliers Homes" },
     ])
       expect(cleanAgent(ok), ok.name).not.toBeNull();
+    // Constable is a real surname (John Constable): the box, not the list, marks it as the agent's own words.
+    expect(cleanAgent({ name: "John Constable" })).not.toBeNull();
     // What prints is what reads: NFKC applied, invisible characters gone.
     expect(cleanAgent({ name: "Pie\u200bter \uff22otha" })!.name).toBe("Pieter Botha");
   });
-  it("removes refused or unreadable stored details on load (scripts/agent.ts loadAgent)", async () => {
+  it("real names print: whole words only, no prefixes or run-together matches (Red Team round 3, S1)", () => {
+    // Every name the Red Team found refused, and more real South African names and agencies.
+    const names = [
+      "Safeer Patel",
+      "Safeera Khan",
+      "Safeeyah Hendricks",
+      "Safet Hod\u017ei\u0107",
+      "Policarpo Fernandes",
+      "Polisa Mokoena",
+      "Nori Skosana",
+      "Leonor Iskandar",
+      "Barlow Riskin",
+      "John Constable",
+      "Oliver Ifeanyi",
+      "Steve Rifkin",
+      "Glen Dorsey",
+      "Musa Fester",
+      "Napoli Cele",
+      "Thomas Apsley",
+      "Jac\u00f3 Ferreira",
+      "Th\u00e9r\u00e8se du Plessis",
+      "Zo\u00eb Nel",
+      "N'wa-Ngxola Baloyi",
+      "Ma'Dlamini",
+      "Kgaogelo Ma\u0161aba",
+      "Nguy\u1ec5n Van An",
+      "Jo-Anne van der Merwe-Smit",
+      "Sipho Ndlovu",
+      "Ayanda Dlamini",
+      "Fatima Safodien",
+    ];
+    const agencies = [
+      "Polistina Realty",
+      "Engel & V\u00f6lkers",
+      "Pam Golding Properties",
+      "Seeff",
+      "Sapsford Homes",
+      "Safari Properties",
+      "RE/MAX Living",
+    ];
+    expect(names.length).toBeGreaterThanOrEqual(20);
+    for (const name of names) {
+      expect(agentProblem({ name }), name).toBeNull();
+      expect(cleanAgent({ name }), name).not.toBeNull();
+    }
+    for (const agency of agencies) expect(agentProblem({ name: "Pieter", agency }), agency).toBeNull();
+  });
+  it("never deletes stored details: refused ones are kept, not printed, and the panel says why (round 3, S1)", async () => {
     const store = new Map<string, string>();
     const g = globalThis as { localStorage?: unknown };
     const before = g.localStorage;
@@ -238,15 +299,25 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       removeItem: (k: string) => void store.delete(k),
     };
     try {
-      const { loadAgent } = await import("../src/scripts/agent");
+      const { loadAgent, readStored } = await import("../src/scripts/agent");
       const { AGENT_KEY, storedAgent } = await import("../src/lib/agent");
-      // The judge's seeded SAPS profile: it never printed, and now it is not kept either.
-      store.set(AGENT_KEY, JSON.stringify({ name: "Sandton SAPS Crime Intelligence", phone: "10111" }));
+      // The judge's seeded SAPS profile: it never prints, it stays stored, and the reason is given.
+      const saps = JSON.stringify({ name: "Sandton SAPS Crime Intelligence", phone: "10111" });
+      store.set(AGENT_KEY, saps);
       expect(loadAgent()).toBeNull();
-      expect(store.has(AGENT_KEY)).toBe(false);
+      expect(store.get(AGENT_KEY)).toBe(saps);
+      const state = readStored();
+      expect(state.agent).toBeNull();
+      expect(state.refused?.name).toBe("Sandton SAPS Crime Intelligence");
+      expect(state.refused?.why).toMatch(/za-stats or the police/);
+      // A name main accepted that the round 3 screen refused: now it prints, and it was never removed.
+      store.set(AGENT_KEY, JSON.stringify({ name: "Safeer Patel", agency: "", phone: "" }));
+      expect(loadAgent()).toEqual({ name: "Safeer Patel", agency: "", phone: "" });
+      expect(store.has(AGENT_KEY)).toBe(true);
+      // Unreadable values are ignored, not removed.
       store.set(AGENT_KEY, "{not json");
       expect(loadAgent()).toBeNull();
-      expect(store.has(AGENT_KEY)).toBe(false);
+      expect(store.get(AGENT_KEY)).toBe("{not json");
       // Acceptable details stay, written back cleaned.
       store.set(
         AGENT_KEY,
@@ -254,9 +325,6 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
       );
       expect(loadAgent()).toEqual({ name: "Pieter", agency: "Example Realty", phone: "082" });
       expect(storedAgent(store.get(AGENT_KEY)!)).toEqual(JSON.parse(store.get(AGENT_KEY)!));
-      expect(store.get(AGENT_KEY)).toBe(
-        JSON.stringify({ name: "Pieter", agency: "Example Realty", phone: "082" }),
-      );
     } finally {
       g.localStorage = before;
     }

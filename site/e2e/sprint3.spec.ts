@@ -1,7 +1,7 @@
 /**
  * Round 3 acceptance, in a real browser: lived-in business districts back in the area finder with their visitor
  * caveat (judge Sprint 2, next step), the murder estimate beside few cases labelled (F9), and refused agent
- * details neither printed nor kept (F8 and follow-up 4).
+ * details never printed, and never deleted unseen (F8; Red Team round 3, S1).
  */
 import { expect, test } from "@playwright/test";
 
@@ -33,26 +33,40 @@ test("F9: Hamburg's murder line says its ratio is a province-weighted estimate",
   expect(body).toMatch(/murder \d cases? \(province-weighted estimate [\d\s,]+×\)/);
 });
 
-test("F8: refused agent details are removed on load, and a typed one prints nothing", async ({ page }) => {
-  await page.addInitScript(() => {
+test("F8: refused stored details are kept but not printed, with a message; real names print", async ({
+  page,
+}) => {
+  const saps = JSON.stringify({ name: "Sandton SAPS Crime Intelligence", agency: "", phone: "10111" });
+  await page.addInitScript((v) => {
     if (!sessionStorage.getItem("seeded")) {
       sessionStorage.setItem("seeded", "1");
-      localStorage.setItem(
-        "zastats-agent",
-        JSON.stringify({ name: "Sandton SAPS Crime Intelligence", agency: "", phone: "10111" }),
-      );
+      localStorage.setItem("zastats-agent", v);
     }
-  });
+  }, saps);
   await page.goto("./area/douglasdale/report/");
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("zastats-agent"))).toBeNull();
   const panel = page.locator("[data-agent-panel]");
-  if ((await panel.count()) === 0) return; // branding off: nothing to type into
-  await panel.locator("summary").click();
-  await panel.locator('[data-agent-field="name"]').fill("Thandi Nkosi");
+  if ((await panel.count()) === 0) return; // branding off: nothing prints, nothing to type into
+  // Never a silent deletion (Red Team round 3, S1): kept in storage, not printed, and the panel says why.
+  await expect(panel.locator("[data-agent-error]")).toContainText(
+    "still kept in this browser, but are not printed",
+  );
+  await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toBe(saps);
+  // A real name that the round 3 prefix screen refused now prints.
+  await panel.locator('[data-agent-field="name"]').fill("Safeer Patel");
+  await panel.locator('[data-agent-field="agency"]').fill("");
+  await expect(panel.locator("[data-agent-error]")).toBeHidden();
+  await expect(page.locator("[data-agent-line] [data-agent-text]").first()).toHaveText("“Safeer Patel”");
+  // A typed claim prints nothing and is not saved; what was saved before stays.
   await panel.locator('[data-agent-field="agency"]').fill("SafeHomes Realty");
   await expect(panel.locator("[data-agent-error]")).toBeVisible();
   await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).not.toContain("SafeHomes");
+  await panel.locator('[data-agent-field="agency"]').fill("Veilig Eiendomme");
+  await expect(panel.locator("[data-agent-error]")).toBeVisible();
+  await panel.locator('[data-agent-field="agency"]').fill("\ua731\u1d00\ua730\u1d07 Homes");
+  await expect(panel.locator("[data-agent-error]")).toBeVisible();
+  await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
 });
 
 const pdfPages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;

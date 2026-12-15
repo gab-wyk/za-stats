@@ -703,12 +703,10 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
 <script>
   import { fitPages, fitReport } from "../../../scripts/reportscale";
-  import { initAgentPanel, loadAgent } from "../../../scripts/agent";
+  import { initAgentPanel } from "../../../scripts/agent";
 
   const sheets = document.querySelector<HTMLElement>(".rp");
   fitReport(sheets);
-  // Details stored earlier that the screen now refuses are removed on load, branded or not.
-  loadAgent();
   // Branding exists on the page only while every truth gate passes (lib/branding.ts).
   if (sheets && document.querySelector("[data-agent-line]")) initAgentPanel(() => fitPages(sheets));
   document.getElementById("print")?.addEventListener("click", () => window.print());

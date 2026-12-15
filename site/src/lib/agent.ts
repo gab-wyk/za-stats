@@ -25,62 +25,109 @@ export const ZA_LINE = `Prepared using za-stats. ${NOT_ENDORSED}`;
 /**
  * Free text an agent may not print under the za-stats masthead (Red Team Sprint 2, S2): our name, the police's,
  * and claims about the area or the agent. Matched on a folded copy (`fold`: Unicode NFKC, invisible format
- * characters removed, accents dropped, look-alike letters, digits and punctuation mapped), so "Z.A-St4ts",
- * "S A P S", "Verifíed", "Ｓａｆｅ" (full width) and "Sa\u200bfe" (zero-width space) are caught too. Letters from
- * any script but Latin are refused outright (judge Sprint 2, F8: "Ѕаfe" in Cyrillic printed).
+ * characters removed, accents dropped, look-alike letters, small capitals, digits and punctuation mapped), so
+ * "Z.A-St4ts", "S A P S", "Verifíed", "Ｓａｆｅ" (full width), "ꜱᴀꜰᴇ" (small capitals) and "Sa\u200bfe" (zero-width
+ * space) are caught too. Letters from any script but Latin are refused outright (judge Sprint 2, F8).
+ *
+ * Matching is by WHOLE WORD only (Red Team round 3, S1): a word, or two or three neighbouring words read
+ * together ("Sa fe", "za stats", "crime free"), must equal a listed term. No prefixes and no substrings, so real
+ * names that happen to begin with or contain a term's letters print: Safeer, Safet, Policarpo, Polisa,
+ * Nori Skosana, Barlow Riskin, Glen Dorsey, Oliver Ifeanyi. Compounds such as "SafeHomes" are refused only
+ * because they are on the explicit COMPOUNDS list (or split at their capital: "Safe Homes").
  */
-const BLOCKED_SQUASHED = [
+const BLOCKED_WORDS = new Set([
+  // za-stats itself.
   "zastats",
   "zastat",
-  "police",
-  "polisie",
+  // The police.
   "saps",
-  "southafricanpolice",
-  "crimeintel",
-  "crimestop",
-  "10111",
-  "verif",
-  "certif",
-  "accredit",
-  "endorse",
-  "approved",
-  "official",
-  "guarantee",
+  "police",
+  "policing",
+  "policeman",
+  "polisie",
+  "cpf",
+  "commander",
+  "sergeant",
+  "reservist",
+  // Government.
   "government",
+  "gov",
+  "official",
+  "officially",
+  // Verification and endorsement.
+  "verified",
+  "verify",
+  "verification",
+  "unverified",
+  "certified",
+  "certify",
+  "certification",
+  "accredited",
+  "accreditation",
+  "endorsed",
+  "endorse",
+  "endorsement",
+  "approved",
+  "guaranteed",
+  "guarantee",
+  "rated",
+  "rating",
+  // Safety claims: English, Afrikaans (veilig: safe) and isiZulu (phepha: safe).
+  "safe",
+  "safer",
+  "safest",
+  "safety",
+  "secure",
+  "veilig",
+  "veiliger",
+  "veiligste",
+  "veiligheid",
+  "ukuphepha",
+  "kuphephile",
+  "iphephile",
+]);
+/** Run-together claims, matched as one word or as neighbouring words read together ("Zero Crime", "Low-risk"). */
+const COMPOUNDS = new Set([
+  "safehomes",
+  "safehome",
+  "safehouse",
+  "safehouses",
+  "safeproperties",
+  "safeproperty",
+  "saferealty",
+  "safeestates",
+  "safeestate",
+  "safesuburbs",
+  "safesuburb",
+  "safeareas",
+  "safearea",
+  "safezone",
+  "safeliving",
+  "safeguard",
+  "safeneighbourhoods",
+  "veiligeiendomme",
+  "veilighuise",
+  "veiligwoon",
   "crimefree",
   "lowcrime",
+  "locrime",
   "nocrime",
   "zerocrime",
   "crimeless",
+  "crimeintel",
+  "crimeintelligence",
+  "crimestop",
   "lowrisk",
   "norisk",
   "zerorisk",
   "riskfree",
-  "safest",
-  "safety",
-  "secure",
-  "commander",
-  "constable",
-  "sergeant",
-] as const;
-/** Short words checked as whole words only, so "Thomas Apsley" or "Sapsford" stay printable. */
-const BLOCKED_WORDS = new Set([
-  "saps",
-  "safe",
-  "safer",
-  "cpf",
-  "gov",
-  "rating",
-  "rated",
-  "polis",
-  "cop",
-  "cops",
+  "murderfree",
+  "gangfree",
+  "krimvry",
+  "misdaadvry",
+  "southafricanpolice",
+  "sapolis",
 ]);
-/**
- * Word beginnings that are refused whatever follows (judge Sprint 2, F8: "SafeHomes Realty", "Policing
- * Partners"). "safe" catches SafeHomes and Safeguard; "polic" policing and policeman; "polis" polisie.
- */
-const BLOCKED_PREFIXES = ["safe", "polic", "polis"] as const;
 const LOOKALIKE: Record<string, string> = {
   "0": "o",
   "1": "i",
@@ -107,6 +154,32 @@ const LOOKALIKE: Record<string, string> = {
   ɡ: "g",
   ɩ: "i",
   ʋ: "u",
+  // Latin small capitals ("ꜱᴀꜰᴇ" reads SAFE; NFKC leaves them as they are).
+  ᴀ: "a",
+  ʙ: "b",
+  ᴄ: "c",
+  ᴅ: "d",
+  ᴇ: "e",
+  ꜰ: "f",
+  ɢ: "g",
+  ʜ: "h",
+  ɪ: "i",
+  ᴊ: "j",
+  ᴋ: "k",
+  ʟ: "l",
+  ᴍ: "m",
+  ɴ: "n",
+  ᴏ: "o",
+  ᴘ: "p",
+  ꞯ: "q",
+  ʀ: "r",
+  ꜱ: "s",
+  ᴛ: "t",
+  ᴜ: "u",
+  ᴠ: "v",
+  ᴡ: "w",
+  ʏ: "y",
+  ᴢ: "z",
   // Cyrillic and Greek letters that look like Latin ones. These are refused anyway (LATIN_ONLY); mapping them
   // too means the reason a reader sees names the claim, and a later change to the script rule still blocks them.
   а: "a",
@@ -161,6 +234,19 @@ function fold(v: string): string {
     .toLowerCase();
 }
 
+/** A listed term as a whole word, or as two or three neighbouring words read together ("Sa fe", "za stats"). */
+function claims(words: string[]): boolean {
+  for (const [i, w] of words.entries()) {
+    if (BLOCKED_WORDS.has(w) || COMPOUNDS.has(w)) return true;
+    for (const n of [2, 3]) {
+      if (i + n > words.length) break;
+      const joined = words.slice(i, i + n).join("");
+      if (joined.length >= 4 && (BLOCKED_WORDS.has(joined) || COMPOUNDS.has(joined))) return true;
+    }
+  }
+  return false;
+}
+
 /** Why a typed name or agency cannot be printed, or null if it can. */
 export function agentProblem(raw: unknown): string | null {
   if (!raw || typeof raw !== "object") return null;
@@ -170,20 +256,15 @@ export function agentProblem(raw: unknown): string | null {
     if (!v.trim()) continue;
     if (/https?:|www\.|\.(co\.za|com|org|net|za)\b|@/.test(v))
       return "No web or email addresses: the page already carries za-stats' address.";
-    // Digits kept for "10111"; look-alikes mapped for the words.
-    const digits = v.replace(/[^0-9]/g, "");
+    // "10111" as a number of its own, spaced or dotted ("10 111") or not.
+    const numbers: string[] = v.replace(/(\d)[\s.\-]+(?=\d)/g, "$1").match(/\d+/g) ?? [];
     const letters = [...v].map((c) => LOOKALIKE[c] ?? c).join("");
-    const squashed = letters.replace(/[^a-z]/g, "");
-    // Single letters spaced or dotted out ("S. A. P. S.") are joined into one word first.
+    // Single letters spaced or dotted out ("S. A. P. S.", "S a f e") are joined into one word first.
     const words = letters
       .replace(/\b([a-z])[\s.\-_]+(?=[a-z]\b)/g, "$1")
       .split(/[^a-z]+/)
       .filter(Boolean);
-    if (
-      digits.includes("10111") ||
-      BLOCKED_SQUASHED.some((b) => b.length > 4 && squashed.includes(b)) ||
-      words.some((w) => BLOCKED_WORDS.has(w) || BLOCKED_PREFIXES.some((p) => w.startsWith(p)))
-    )
+    if (numbers.includes("10111") || claims(words))
       return "Your name and agency only: no mention of za-stats or the police, and no claims such as safe, verified or certified.";
     if (NOT_LATIN.test(v))
       return "Please type your name and agency in Latin letters (a to z, with accents if you need them).";
