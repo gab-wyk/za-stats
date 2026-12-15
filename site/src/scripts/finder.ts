@@ -1,5 +1,14 @@
 /** The area finder page. State lives in the URL; DOM is built with textContent only. */
-import { FACTORS, PRESETS, rank, type Factor, type FinderRow, type Weights } from "../lib/finder";
+import {
+  FACTORS,
+  PRESETS,
+  presetRank,
+  SHOWN,
+  whyLeftOut,
+  type Factor,
+  type FinderRow,
+  type Weights,
+} from "../lib/finder";
 import { areaUrl } from "../lib/paths";
 import {
   amenityWord,
@@ -109,17 +118,8 @@ export async function initFinder(): Promise<void> {
     );
     const presetKey = presetButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.preset;
     const preset = PRESETS.find((p) => p.key === presetKey);
-    const ranked0 = rank(pool, w, undefined, preset?.floors);
-    // When schools matter to a preset, an area with no school rating can't top the list on the
-    // other figures: it follows the areas whose schools are rated.
-    const all =
-      preset && (preset.weights.schools ?? 0) > 0
-        ? [
-            ...ranked0.filter((x) => x.r.schools !== null && x.r.schools !== undefined),
-            ...ranked0.filter((x) => x.r.schools === null || x.r.schools === undefined),
-          ]
-        : ranked0;
-    const ranked = all.slice(0, 20);
+    const all = presetRank(pool, w, preset);
+    const ranked = all.slice(0, SHOWN);
     const any = Object.values(w).some(Boolean);
     const left = pool.length - pool.filter((x) => x.ok !== false).length;
     status.classList.remove("error");
@@ -204,6 +204,16 @@ export async function initFinder(): Promise<void> {
         return li;
       }),
     );
+    // "Why isn't Sandton here?": each business district this preset leaves out, with its reason (judge R3).
+    const why = document.getElementById("finder-why");
+    if (why) {
+      const lines = preset && any && r !== "" ? whyLeftOut(pool, preset, all) : [];
+      why.hidden = lines.length === 0;
+      why.replaceChildren(
+        ...(lines.length ? [el("strong", undefined, "Why isn't it here? ")] : []),
+        ...lines.map((l) => el("span", "finder-why-line", `${l.text} `)),
+      );
+    }
     initSaveButtons(out);
     if (push) {
       try {

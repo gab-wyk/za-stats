@@ -268,6 +268,13 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
       ...ctx,
       finderRows: () => base.finderRows().map((r) => (r.id === "sandton" ? { ...r, caveat: null } : r)),
     }),
+    // J1: the district page's old sentence, "left out of rankings and the finder", on a findable district.
+    "j1-district-placement": (ctx) => ({
+      ...ctx,
+      finderPlacement: () => "The area is left out of rankings and the finder.",
+    }),
+    // The finder says nothing when Families leaves Sandton out.
+    "finder-why": (ctx) => ({ ...ctx, whyLeftOut: () => [] }),
     // J2: Hamburg (0 murders) ranks "6 of 11 on murder" among its peers again.
     "j2-analysis-murder": (ctx) => ({
       ...ctx,

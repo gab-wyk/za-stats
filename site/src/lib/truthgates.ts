@@ -19,7 +19,17 @@ import { firstWithData } from "./format";
 import { carNoteText, glanceTiles, visitorText } from "./glance";
 import { PILOT_BANNED, pilotH1 } from "./pilots";
 import { checkPresets } from "./presets";
-import { PRESETS, rank } from "./finder";
+import {
+  finderPlacement,
+  homeHighText,
+  METROS,
+  PRESETS,
+  presetRank,
+  rank,
+  rankableRow,
+  SHOWN,
+  whyLeftOut,
+} from "./finder";
 import { analysisView } from "./analysisview";
 import { groups, rankLists } from "./rankings";
 import { areaTopics, FEW_MURDERS_KF } from "./topics";
@@ -57,6 +67,8 @@ export interface GateCtx {
   finderRows: typeof finderRows;
   areaTopics: typeof areaTopics;
   analysisView: typeof analysisView;
+  finderPlacement: typeof finderPlacement;
+  whyLeftOut: typeof whyLeftOut;
 }
 
 /** The real data and the real text functions. */
@@ -82,6 +94,8 @@ export function defaultCtx(): GateCtx {
     finderRows,
     areaTopics,
     analysisView,
+    finderPlacement,
+    whyLeftOut,
   };
 }
 
@@ -995,6 +1009,87 @@ export const TRUTH_GATES: TruthGate[] = [
     },
   },
   // Final pass (judge round 3 follow-ups J1, J2, the finder's "why", the rank-word nit) ------------------------
+  {
+    id: "j1-district-placement",
+    sprint: 3,
+    name: "J1: a business district's page says what the finder does with it: in the finder when it is, out of presets only when a crime residents bear at home is 2× the SA rate (matches FinderRow.ok and the presets' own rankings)",
+    check: (ctx) => {
+      const out: string[] = [];
+      const rows = ctx.finderRows();
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      // Where each area is listed by any preset, in its own metro or province, as the finder ranks them.
+      const inPreset = new Set<string>();
+      const places = [
+        ...METROS.map((m) => rows.filter((r) => r.district === m.district)),
+        ...[...new Set(rows.map((r) => r.province))].map((p) => rows.filter((r) => r.province === p)),
+      ];
+      for (const pool of places)
+        for (const p of PRESETS) for (const x of presetRank(pool, p.weights, p)) inPreset.add(x.r.id);
+      let checked = 0;
+      for (const [id, c] of ctx.cards) {
+        if (!c.status.nonres || !c.visitor) continue;
+        const r = byId.get(id);
+        const text = ctx.finderPlacement(r);
+        checked++;
+        const saysOut = /left out of the crime rankings and the area finder/.test(text);
+        if (Boolean(r?.ok) === saysOut) out.push(`${id}: finder ok ${r?.ok}, page says "${text}"`);
+        if (r?.ok && !/is in the area finder/.test(text))
+          out.push(`${id}: in the finder, page says "${text}"`);
+        const saysNoPreset = /out of the crime rankings and of the finder's presets/.test(text);
+        if (r?.ok && Boolean(r.homeHigh) !== saysNoPreset)
+          out.push(`${id}: home crime ${r.homeHigh}, page says "${text}"`);
+        if (r?.homeHigh && saysNoPreset && !text.includes(homeHighText(r.homeHigh)))
+          out.push(`${id}: page does not name ${r.homeHigh}`);
+        if (saysNoPreset && inPreset.has(id)) out.push(`${id}: page says no preset, but a preset lists it`);
+        if (/left out of rankings and the finder/.test(text)) out.push(`${id}: the old sentence, "${text}"`);
+      }
+      // Pretoria Central is in "Best for retirees"; Sandton is out of every preset for its home burglary.
+      if (ctx.meta.latest_year === "2025/26") {
+        if (!/can appear in its presets/.test(ctx.finderPlacement(byId.get("pretoria-central"))))
+          out.push(`pretoria-central: "${ctx.finderPlacement(byId.get("pretoria-central"))}"`);
+        if (!/because home burglary is 2,4× the SA rate/.test(ctx.finderPlacement(byId.get("sandton"))))
+          out.push(`sandton: "${ctx.finderPlacement(byId.get("sandton"))}"`);
+      }
+      return [...out, ...atLeast(checked, 10, "business-district pages")];
+    },
+  },
+  {
+    id: "finder-why",
+    sprint: 3,
+    name: 'finder: when a preset leaves out a business district of the chosen city, a line under the results says why ("Sandton is left out of Families because home burglary is 2,4× the SA rate")',
+    check: (ctx) => {
+      const out: string[] = [];
+      const rows = ctx.finderRows();
+      let lines = 0;
+      for (const m of METROS) {
+        const pool = rows.filter((r) => r.district === m.district);
+        for (const p of PRESETS) {
+          const all = presetRank(pool, p.weights, p);
+          const shown = new Set(all.slice(0, SHOWN).map((x) => x.r.id));
+          const why = new Map(ctx.whyLeftOut(pool, p, all).map((l) => [l.id, l.text]));
+          for (const r of pool) {
+            const missing = (r.nonres ?? null) !== null && rankableRow(r) && !shown.has(r.id);
+            const t = why.get(r.id);
+            if (missing && !t) out.push(`${m.slug} ${p.key}: ${r.id} is left out with no reason given`);
+            if (!missing && t) out.push(`${m.slug} ${p.key}: a reason for ${r.id}, which is listed: "${t}"`);
+            if (!t) continue;
+            lines++;
+            if (!t.startsWith(r.name)) out.push(`${m.slug} ${p.key}: "${t}" does not name ${r.name}`);
+            if (r.homeHigh && !all.some((x) => x.r.id === r.id) && !t.includes(homeHighText(r.homeHigh)))
+              out.push(`${m.slug} ${p.key}: ${r.id} left out for ${r.homeHigh}, line says "${t}"`);
+          }
+        }
+      }
+      if (ctx.meta.latest_year === "2025/26") {
+        const jhb = rows.filter((r) => r.district === "Johannesburg District");
+        const fam = PRESETS.find((p) => p.key === "families")!;
+        const t = ctx.whyLeftOut(jhb, fam, presetRank(jhb, fam.weights, fam)).find((l) => l.id === "sandton");
+        if (t?.text !== "Sandton is left out of Families because home burglary is 2,4× the SA rate.")
+          out.push(`johannesburg families sandton: "${t?.text}"`);
+      }
+      return [...out, ...atLeast(lines, 10, "why-not lines")];
+    },
+  },
   {
     id: "j2-analysis-murder",
     sprint: 3,

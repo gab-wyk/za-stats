@@ -15,6 +15,8 @@
 //     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row;
 //     J2 (judge round 3): in "What the numbers say" too: no peer rank "6 of 11 on murder", no "0,00×" in
 //     actual against expected, no smoothed murder rate for this area or a similar area with 0 to 4 murders;
+//   - J1 (judge round 3): no business-district page says "left out of rankings and the finder"; the finder
+//     page carries the "why isn't it here?" line.
 //   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
 //   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
 //     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
@@ -70,6 +72,7 @@ let fewRows = 0;
 let fewPeerCells = 0;
 let fewExpected = 0;
 let fewNoRank = 0;
+let placements = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -140,6 +143,10 @@ function check(p, html) {
     if (/\d+ of \d+ on murder/.test(body)) fail(`${p}: a peer murder rank from 0 to 4 murders`);
     else fewNoRank++;
   }
+  // J1: business-district pages say what the finder does with them.
+  if (/\/area\//.test(p) && /left out of rankings and the finder/.test(body))
+    fail(`${p}: "left out of rankings and the finder"`);
+  if (/data-placement/.test(html)) placements++;
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -164,6 +171,10 @@ else
   console.log(
     `J2: ${fewPeerCells} peer murder cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} peer sentences give 0 to 4 murders as a count`,
   );
+if (pages > 100 && placements < 10)
+  fail(`J1: only ${placements} business-district pages say where the finder puts them`);
+const finderPage = read("finder/index.html");
+if (finderPage !== null && !/id="finder-why"/.test(finderPage)) fail('finder: no "why isn\'t it here?" line');
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------

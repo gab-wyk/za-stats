@@ -3,7 +3,7 @@
  * build (persona rankings) and the browser (the finder page).
  */
 
-import { MIN_RANKED_RESIDENTS } from "./scale";
+import { MIN_RANKED_RESIDENTS, ratioText } from "./scale";
 import type { DataStatus, Nonresidential } from "./types";
 
 /** One area as the finder sees it. Readings are 0-100 percentiles; null = no figure. */
@@ -324,4 +324,89 @@ export function rank(rows: FinderRow[], w: Weights, minResidents = MIN_RESIDENTS
     .filter((x): x is { r: FinderRow; d: Match } => x.d !== null)
     .map((x) => ({ r: x.r, m: x.d.m, missing: x.d.missing, of: x.d.of }))
     .sort((a, b) => b.m - a.m || (b.r.population ?? 0) - (a.r.population ?? 0));
+}
+
+/**
+ * A preset's ranking as the finder shows it: when schools matter to the preset, an area with no school rating
+ * can't top the list on the other figures, so it follows the areas whose schools are rated.
+ */
+export function presetRank(pool: FinderRow[], w: Weights, preset?: Preset) {
+  const ranked = rank(pool, w, undefined, preset?.floors);
+  if (!preset || !(preset.weights.schools ?? 0)) return ranked;
+  const has = (x: (typeof ranked)[number]) => x.r.schools !== null && x.r.schools !== undefined;
+  return [...ranked.filter(has), ...ranked.filter((x) => !has(x))];
+}
+
+/** How many results the finder lists. */
+export const SHOWN = 20;
+
+const lc = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/** "Home burglary 2,4×" -> "home burglary is 2,4× the SA rate". */
+export const homeHighText = (h: string) => {
+  const m = /^(.*) ([\d\s,]+×)$/.exec(h);
+  return m ? `${lc(m[1]!)} is ${m[2]} the SA rate` : lc(h);
+};
+
+/** The first minimum of a preset an area fails, in words a home seeker can check; null when it meets them all. */
+export function floorMiss(r: FinderRow, f: Floors | undefined): string | null {
+  if (!f) return null;
+  if ((r.nonres ?? null) !== null && r.homeHigh) return homeHighText(r.homeHigh);
+  if (f.violentBandMax !== undefined) {
+    if (r.vband === null || r.vband === undefined) return "it has no violent-crime rating";
+    if (r.vband > f.violentBandMax) return `recorded violent crime is ${lc(r.vword ?? "above the SA rate")}`;
+  }
+  if (f.burglaryMax !== undefined) {
+    if (r.burglary === null || r.burglary === undefined) return "it has no home-burglary figure";
+    if (r.burglary >= f.burglaryMax)
+      return `home burglary is ${ratioText(r.burglary)} the SA rate, not below it`;
+  }
+  if (f.amenitiesMin !== undefined && (r.amenities === null || r.amenities < f.amenitiesMin))
+    return "few everyday places are mapped in it";
+  if (f.servicesMin !== undefined && (r.services ?? null) !== null && r.services! < f.servicesMin)
+    return "basic services in its municipality are among the poorest measured";
+  if (f.hospitalKmMax !== undefined) {
+    if (r.hospital === null || r.hospital === undefined) return "no hospital is mapped near it";
+    if (r.hospital > f.hospitalKmMax) return `the nearest hospital is ${Math.round(r.hospital)} km away`;
+  }
+  return null;
+}
+
+/**
+ * "Why isn't Sandton here?" (judge round 3, A4): each business district of the chosen place that a preset's
+ * shown results leave out, with the reason. Business districts are the well-known names a home seeker looks
+ * for; every other area left out is covered by the preset's own description.
+ */
+export function whyLeftOut(
+  pool: FinderRow[],
+  preset: Preset,
+  all: { r: FinderRow }[],
+  shown = SHOWN,
+): { id: string; text: string }[] {
+  const at = new Map(all.map((x, i) => [x.r.id, i]));
+  return pool
+    .filter((r) => (r.nonres ?? null) !== null && rankableRow(r))
+    .flatMap((r) => {
+      const i = at.get(r.id);
+      if (i !== undefined && i < shown) return [];
+      const miss = floorMiss(r, preset.floors);
+      const text =
+        i !== undefined
+          ? `${r.name} meets the ${preset.label} minimums but is number ${i + 1} of ${all.length}; only the top ${shown} are listed.`
+          : miss
+            ? `${r.name} is left out of ${preset.label} because ${miss}.`
+            : `${r.name} is left out of ${preset.label} because it has no recorded-crime figure to match on.`;
+      return [{ id: r.id, text }];
+    });
+}
+
+/**
+ * The area page's sentence under a business district's visitor note (judge round 3, J1): what the finder does
+ * with it, from its own finder row.
+ */
+export function finderPlacement(r: FinderRow | undefined): string {
+  if (!r?.ok) return "The area is left out of the crime rankings and the area finder.";
+  if (r.homeHigh)
+    return `It is in the area finder with this note, but out of the crime rankings and of the finder's presets and "Best for" lists, because ${homeHighText(r.homeHigh)}: a crime residents bear at home, which this note does not discount.`;
+  return `It is in the area finder with this note, and can appear in its presets and "Best for" lists; it is out of the crime rankings.`;
 }
