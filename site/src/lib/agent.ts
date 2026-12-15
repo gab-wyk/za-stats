@@ -24,8 +24,10 @@ export const ZA_LINE = `Prepared using za-stats. ${NOT_ENDORSED}`;
 
 /**
  * Free text an agent may not print under the za-stats masthead (Red Team Sprint 2, S2): our name, the police's,
- * and claims about the area or the agent. Matched on a folded copy (accents, case, look-alike digits and
- * punctuation removed), so "Z.A-St4ts", "S A P S" and "Verifíed" are caught too.
+ * and claims about the area or the agent. Matched on a folded copy (`fold`: Unicode NFKC, invisible format
+ * characters removed, accents dropped, look-alike letters, digits and punctuation mapped), so "Z.A-St4ts",
+ * "S A P S", "Verifíed", "Ｓａｆｅ" (full width) and "Sa\u200bfe" (zero-width space) are caught too. Letters from
+ * any script but Latin are refused outright (judge Sprint 2, F8: "Ѕаfe" in Cyrillic printed).
  */
 const BLOCKED_SQUASHED = [
   "zastats",
@@ -48,12 +50,37 @@ const BLOCKED_SQUASHED = [
   "crimefree",
   "lowcrime",
   "nocrime",
+  "zerocrime",
+  "crimeless",
+  "lowrisk",
+  "norisk",
+  "zerorisk",
+  "riskfree",
   "safest",
   "safety",
   "secure",
+  "commander",
+  "constable",
+  "sergeant",
 ] as const;
 /** Short words checked as whole words only, so "Thomas Apsley" or "Sapsford" stay printable. */
-const BLOCKED_WORDS = new Set(["saps", "safe", "safer", "cpf", "gov", "rating", "rated"]);
+const BLOCKED_WORDS = new Set([
+  "saps",
+  "safe",
+  "safer",
+  "cpf",
+  "gov",
+  "rating",
+  "rated",
+  "polis",
+  "cop",
+  "cops",
+]);
+/**
+ * Word beginnings that are refused whatever follows (judge Sprint 2, F8: "SafeHomes Realty", "Policing
+ * Partners"). "safe" catches SafeHomes and Safeguard; "polic" policing and policeman; "polis" polisie.
+ */
+const BLOCKED_PREFIXES = ["safe", "polic", "polis"] as const;
 const LOOKALIKE: Record<string, string> = {
   "0": "o",
   "1": "i",
@@ -63,12 +90,74 @@ const LOOKALIKE: Record<string, string> = {
   "7": "t",
   $: "s",
   "@": "a",
+  "|": "l",
+  "!": "i",
+  // Latin letters that are not plain a-z but read as them.
+  ı: "i",
+  ł: "l",
+  ø: "o",
+  đ: "d",
+  ħ: "h",
+  ß: "ss",
+  æ: "ae",
+  œ: "oe",
+  ſ: "s",
+  ʃ: "s",
+  ɑ: "a",
+  ɡ: "g",
+  ɩ: "i",
+  ʋ: "u",
+  // Cyrillic and Greek letters that look like Latin ones. These are refused anyway (LATIN_ONLY); mapping them
+  // too means the reason a reader sees names the claim, and a later change to the script rule still blocks them.
+  а: "a",
+  в: "b",
+  е: "e",
+  ё: "e",
+  ѕ: "s",
+  і: "i",
+  ї: "i",
+  ј: "j",
+  к: "k",
+  м: "m",
+  н: "h",
+  о: "o",
+  р: "p",
+  с: "c",
+  т: "t",
+  у: "y",
+  х: "x",
+  ԁ: "d",
+  ӏ: "l",
+  ԛ: "q",
+  ԝ: "w",
+  α: "a",
+  β: "b",
+  ε: "e",
+  η: "n",
+  ι: "i",
+  κ: "k",
+  ν: "v",
+  ο: "o",
+  ρ: "p",
+  τ: "t",
+  υ: "u",
+  χ: "x",
+  ω: "w",
 };
+/** Invisible format characters (zero-width space and joiners, soft hyphen, word joiner, BOM, bidi marks...). */
+const FORMAT = /[\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\ufe00-\ufe0f\uffa0]/gu;
+/** A letter from a script other than Latin (Cyrillic "Ѕ", Greek "ο", Cherokee "Ꮪ"...). */
+const NOT_LATIN = /[^\P{L}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 
+/** The text as it reads: NFKC, with no invisible characters. */
+const visible = (v: string) => v.normalize("NFKC").replace(FORMAT, "");
+
+/** For matching only: words split where lower case meets upper ("SafeHomes"), accents and case dropped. */
 function fold(v: string): string {
-  return v
+  return visible(v)
+    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\p{M}/gu, "")
     .toLowerCase();
 }
 
@@ -93,9 +182,11 @@ export function agentProblem(raw: unknown): string | null {
     if (
       digits.includes("10111") ||
       BLOCKED_SQUASHED.some((b) => b.length > 4 && squashed.includes(b)) ||
-      words.some((w) => BLOCKED_WORDS.has(w))
+      words.some((w) => BLOCKED_WORDS.has(w) || BLOCKED_PREFIXES.some((p) => w.startsWith(p)))
     )
       return "Your name and agency only: no mention of za-stats or the police, and no claims such as safe, verified or certified.";
+    if (NOT_LATIN.test(v))
+      return "Please type your name and agency in Latin letters (a to z, with accents if you need them).";
   }
   return null;
 }
@@ -106,7 +197,7 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g;
 
 function clip(v: unknown, max: number): string {
   return typeof v === "string"
-    ? v.replace(CONTROL, " ").replace(/\s+/g, " ").trim().slice(0, max).trim()
+    ? visible(v.replace(CONTROL, " ")).replace(/\s+/g, " ").trim().slice(0, max).trim()
     : "";
 }
 
@@ -127,6 +218,16 @@ export function cleanAgent(raw: unknown): Agent | null {
       .replace(/[^\d+() -]/g, "")
       .trim(),
   };
+}
+
+/** A stored value (the raw localStorage string), cleaned; null when it is unreadable or refused. */
+export function storedAgent(raw: string | null): Agent | null {
+  if (raw === null) return null;
+  try {
+    return cleanAgent(JSON.parse(raw));
+  } catch {
+    return null;
+  }
 }
 
 /** The agent's own words, each in quotes: "“Pieter Botha”, “Example Realty”, 082 555 0101". */

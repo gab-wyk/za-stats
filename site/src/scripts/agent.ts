@@ -3,11 +3,21 @@
  * write the locked "Prepared by ..." line into every [data-agent-line] on the page with textContent.
  * No network: this file makes no request of any kind.
  */
-import { AGENT_KEY, agentProblem, agentWho, cleanAgent, type Agent } from "../lib/agent";
+import { AGENT_KEY, agentProblem, agentWho, cleanAgent, storedAgent, type Agent } from "../lib/agent";
 
+/**
+ * The stored details, cleaned. Whatever is stored and would not print as stored (refused by the screen, or
+ * not parseable) is removed from this browser at once, and cleaned details are written back cleaned, so the
+ * code keeps the promise "nothing refused is kept" for details stored earlier or by another version too.
+ */
 export function loadAgent(): Agent | null {
   try {
-    return cleanAgent(JSON.parse(localStorage.getItem(AGENT_KEY) ?? "null"));
+    const raw = localStorage.getItem(AGENT_KEY);
+    if (raw === null) return null;
+    const a = storedAgent(raw);
+    if (!a) localStorage.removeItem(AGENT_KEY);
+    else if (JSON.stringify(a) !== raw) localStorage.setItem(AGENT_KEY, JSON.stringify(a));
+    return a;
   } catch {
     return null;
   }

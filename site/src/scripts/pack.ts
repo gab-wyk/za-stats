@@ -8,7 +8,7 @@ import { num } from "../lib/format";
 import type { AreaCard } from "../lib/glance";
 import { url } from "../lib/paths";
 import { ratioText } from "../lib/scale";
-import { initAgentPanel } from "./agent";
+import { initAgentPanel, loadAgent } from "./agent";
 import { fitPages, fitReport } from "./reportscale";
 
 const MAX = 3;
@@ -44,6 +44,8 @@ export async function initPack(): Promise<void> {
   const ids = packIds(window.location.search);
   document.getElementById("print")?.addEventListener("click", () => window.print());
   const refit = () => sheets && fitPages(sheets);
+  // Details stored earlier that the screen now refuses are removed on load, branded or not.
+  loadAgent();
   if (document.querySelector("[data-agent-line]")) initAgentPanel(refit);
 
   if (!ids.length) {

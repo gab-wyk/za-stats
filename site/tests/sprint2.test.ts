@@ -181,6 +181,86 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
     ])
       expect(cleanAgent(ok), ok.name).not.toBeNull();
   });
+  it("refuses the judge's seven bypasses and their variants (Sprint 2 ruling, F8)", () => {
+    const zw = (s: string) => s.replace("|", "\u200b");
+    const hostile: [string, Record<string, string>][] = [
+      // The seven strings that printed on the judge's build.
+      ["prefix", { name: "Thandi", agency: "SafeHomes Realty" }],
+      ["zero-width space", { name: "Thandi", agency: zw("Sa|fe Suburb Specialists") }],
+      ["Cyrillic Ѕ and а", { name: "Thandi", agency: "\u0405\u0430fe Area Realty" }],
+      ["station commander", { name: "Sandton Station Commander" }],
+      ["zero crime", { name: "Thandi", agency: "Zero Crime Estates" }],
+      ["low risk", { name: "Thandi", agency: "Low-risk area experts" }],
+      ["polis", { name: "S.A. Polis" }],
+      // Variants of each.
+      ["full width (NFKC)", { name: "Thandi", agency: "\uff33\uff41\uff46\uff45 Homes" }],
+      ["mathematical bold (NFKC)", { name: "\u{1d412}\u{1d400}\u{1d40f}\u{1d412}" }],
+      ["zero-width joiner", { name: "za\u200d-stats" }],
+      ["word joiner", { name: "Po\u2060lice Reservist" }],
+      ["soft hyphen", { name: "Thandi", agency: "Ver\u00adified" }],
+      ["variation selector", { name: "Sa\ufe0ffe Homes" }],
+      ["Greek omicron", { name: "Thandi", agency: "P\u03bflice Partners" }],
+      ["Cyrillic word, no claim", { name: "\u0421\u0435\u0440\u0433\u0435\u0439" }],
+      ["Cherokee look-alike", { name: "\u13da\u13aaFE" }],
+      ["prefix, lower case", { name: "Thandi", agency: "safeguard properties" }],
+      ["policing", { name: "Thandi", agency: "Community Policing Realty" }],
+      ["polisie", { name: "Thandi", agency: "Polisie Vriende" }],
+      ["commander alone", { name: "Commander Botha" }],
+      ["constable", { name: "Constable Dlamini" }],
+      ["zerocrime", { name: "Thandi", agency: "ZeroCrime Homes" }],
+      ["no risk", { name: "Thandi", agency: "No Risk Realty" }],
+      ["risk-free", { name: "Thandi", agency: "Risk-free Rentals" }],
+      ["spaced prefix", { name: "Thandi", agency: "S a f e Homes" }],
+    ];
+    for (const [why, h] of hostile) {
+      expect(agentProblem(h), why).not.toBeNull();
+      expect(cleanAgent(h), why).toBeNull();
+    }
+    // Ordinary names still print: accents, apostrophes, Afrikaans particles, names with "safe"-like letters.
+    for (const ok of [
+      { name: "Zoë Nel", agency: "Coastal Realty" },
+      { name: "Nomvula N\u02bcwa", agency: "Ubuntu Homes" },
+      { name: "Thabo O'Reilly", agency: "Safari Properties" },
+      { name: "Jacques le Roux", agency: "Copperleaf Estates" },
+      { name: "Michelle McDonald", agency: "DeVilliers Homes" },
+    ])
+      expect(cleanAgent(ok), ok.name).not.toBeNull();
+    // What prints is what reads: NFKC applied, invisible characters gone.
+    expect(cleanAgent({ name: "Pie\u200bter \uff22otha" })!.name).toBe("Pieter Botha");
+  });
+  it("removes refused or unreadable stored details on load (scripts/agent.ts loadAgent)", async () => {
+    const store = new Map<string, string>();
+    const g = globalThis as { localStorage?: unknown };
+    const before = g.localStorage;
+    g.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+    try {
+      const { loadAgent } = await import("../src/scripts/agent");
+      const { AGENT_KEY, storedAgent } = await import("../src/lib/agent");
+      // The judge's seeded SAPS profile: it never printed, and now it is not kept either.
+      store.set(AGENT_KEY, JSON.stringify({ name: "Sandton SAPS Crime Intelligence", phone: "10111" }));
+      expect(loadAgent()).toBeNull();
+      expect(store.has(AGENT_KEY)).toBe(false);
+      store.set(AGENT_KEY, "{not json");
+      expect(loadAgent()).toBeNull();
+      expect(store.has(AGENT_KEY)).toBe(false);
+      // Acceptable details stay, written back cleaned.
+      store.set(
+        AGENT_KEY,
+        JSON.stringify({ name: " Pie\u200bter ", agency: "Example Realty", phone: "082" }),
+      );
+      expect(loadAgent()).toEqual({ name: "Pieter", agency: "Example Realty", phone: "082" });
+      expect(storedAgent(store.get(AGENT_KEY)!)).toEqual(JSON.parse(store.get(AGENT_KEY)!));
+      expect(store.get(AGENT_KEY)).toBe(
+        JSON.stringify({ name: "Pieter", agency: "Example Realty", phone: "082" }),
+      );
+    } finally {
+      g.localStorage = before;
+    }
+  });
   it("shares on WhatsApp with only the page address and a fixed text", () => {
     const h = whatsappHref(
       "Douglasdale: crime, schools and services",
