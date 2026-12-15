@@ -403,8 +403,9 @@ if (existsSync(areaDir))
     if (r) checkAgent(`area/${id}/report`, r);
   }
 if (/R249|per month|\/month|Pro plan/i.test(text(agents))) fail("agents: pricing is still shown");
-if (agents && !/Free in beta: what would you pay for\?/.test(text(agents)))
-  fail('agents: no "Free in beta: what would you pay for?"');
+if (agents && !/Free to use .*no paid plan/.test(text(agents)))
+  fail('agents: no "Free to use ... no paid plan"');
+if (/what would you pay|in beta/i.test(text(agents))) fail("agents: still asks what people would pay");
 
 const privacy = read("privacy/index.html") ?? "";
 const envTarget = Boolean(process.env.PUBLIC_SIGNUP_URL?.trim() || process.env.PUBLIC_SIGNUP_EMAIL?.trim());

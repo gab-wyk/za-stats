@@ -1,19 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
-import Signup from "../components/Signup.astro";
 import { getMeta } from "../lib/data";
 import { num } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
-import { signupTarget, SIGNUP_LISTS } from "../lib/signup";
 import { branding, GATE_COUNT } from "../lib/branding";
 import { AGENT_LABEL, ZA_LINE } from "../lib/agent";
 
 const meta = getMeta();
 const brand = branding();
-// No sign-up box, and no button pointing at one, until the owner sets a sign-up target (lib/signup.ts).
-const collecting = Boolean(signupTarget({ ...process.env, ...import.meta.env }));
 const description =
-  "za-stats for estate agents and property professionals: two-page area reports, an area widget for your listings and side-by-side comparisons and a free branded agent pack, free in beta.";
+  "za-stats for estate agents and property professionals: two-page area reports, an area widget for your listings and side-by-side comparisons and a free branded agent pack. All free, with no account.";
 ---
 
 <Base title="For estate agents" description={description}>
@@ -29,11 +25,9 @@ const description =
         <a class="btn primary" href={`${areaUrl("sea-point")}report/`}>
           See a sample report
         </a>{" "}
-        {collecting && (
-          <a class="btn" href="#waitlist">
-            Hear when the free agent pack opens
-          </a>
-        )}
+        <a class="btn" href="#pack">
+          The free agent pack
+        </a>
       </p>
     </div>
   </section>
@@ -97,14 +91,11 @@ const description =
     </p>
   </div>
 
-  <h2 id="beta">Free in beta: what would you pay for?</h2>
+  <h2 id="free">Free to use</h2>
   <div class="card">
     <p>
-      Everything on za-stats is free while it is in beta: every area profile, report, ranking, comparison, the
-      widget and the agent pack. Nothing is for sale, and there is no paid plan.
-      {collecting
-        ? " What would you pay for, if anything? Tell us below."
-        : " What would you pay for, if anything? There is no way to tell us on the site yet: it collects no contact details until the person responsible for them is named on the privacy page."}
+      Everything on za-stats is free: every area profile, report, ranking, comparison, the widget and the
+      agent pack. There is no account to make, no paid plan and nothing for sale.
     </p>
   </div>
 
@@ -129,15 +120,4 @@ const description =
       homes are insured. No figure here says whether a home or street is safe.
     </li>
   </ul>
-
-  {collecting && (
-    <div id="waitlist">
-      <Signup
-        list="agents"
-        title="The free agent pack"
-        blurb={SIGNUP_LISTS.agents.purpose}
-        button="Email me when it opens"
-      />
-    </div>
-  )}
 </Base>
