@@ -300,6 +300,7 @@
   "station.analysis.rates[].rate",
   "station.analysis.score_rate",
   "station.analysis.trends",
+  "station.analysis.trends[].fragile",
   "station.analysis.trends[].from",
   "station.analysis.trends[].key",
   "station.analysis.trends[].label",

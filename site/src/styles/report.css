@@ -78,21 +78,38 @@
   color: var(--soft);
   margin-left: 2mm;
 }
-/* Sample agent branding (?sample=agent on the agents page link): a made-up agency. */
-.rp-agent {
+/* Agent branding (Sprint 2): the agent's own words, boxed and labelled as unverified, then za-stats' fixed
+   line on its own row, above the foot of each sheet. Filled in by scripts/agent.ts. */
+.rp .rp-agent-line {
+  margin-top: auto;
   font-size: 7.5pt;
   line-height: 1.35;
-  color: var(--ink-2);
-  border-left: 2px solid var(--ink);
-  padding-left: 2mm;
-}
-.rp-agent b {
-  font-family: var(--serif);
-  font-size: 10pt;
   color: var(--ink);
 }
-.rp-agent span {
+.rp-agent-line[hidden] {
+  display: none;
+}
+.rp-agent-box {
+  display: inline-block;
+  border: 1px dashed var(--soft);
+  padding: 0.3mm 1.6mm;
+}
+.rp-agent-label {
+  font-size: 6.5pt;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--soft);
+}
+.rp-agent-who {
+  font-style: italic;
+}
+.rp-agent-za {
+  display: block;
+  margin-top: 0.6mm;
+  color: var(--soft);
+}
+.rp .rp-agent-line:not([hidden]) + .rp-foot {
+  margin-top: 0;
 }
 .rp-foot {
   margin-top: auto;
@@ -100,6 +117,7 @@
   padding-top: 1.6mm;
   display: flex;
   justify-content: space-between;
+  gap: 4mm;
   font-size: 7.5pt;
   color: var(--soft);
 }

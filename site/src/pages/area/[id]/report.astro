@@ -11,12 +11,15 @@ import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data"
 import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
-import { glanceTiles, visitorText } from "../../../lib/glance";
+import { carNoteText, glanceTiles, visitorText } from "../../../lib/glance";
 import { districtLabel } from "../../../lib/scale";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
-import { highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
+import { healthOutside, highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
 import { areaUrl } from "../../../lib/paths";
+import AgentPanel from "../../../components/AgentPanel.astro";
+import { AGENT_LABEL, whatsappHref, ZA_LINE } from "../../../lib/agent";
+import { branding } from "../../../lib/branding";
 import "../../../styles/report.css";
 import "../../../styles/report-screen.css";
 
@@ -41,6 +44,8 @@ const partialBefore =
 const pageUrl = new URL(areaUrl(id), Astro.site).href;
 const shortUrl = pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
+// The free agent pack (Sprint 2): only while every truth gate passes (lib/branding.ts).
+const branded = branding().on;
 const verdictText = verdict(s, card);
 // Caveats sit beside the verdict, or under the map when there is one, where the sheet has room.
 const notes = [
@@ -48,6 +53,7 @@ const notes = [
   card.visitor && !(card.visitor.kind === "nonres" && verdictText.includes("far more people work"))
     ? visitorText(s.name, card.visitor)
     : "",
+  card.carNote ? carNoteText(s.name, card.carNote) : "",
   card.mixed && !verdictText.includes("streets differ")
     ? "One set of figures covers a town or city centre and many suburbs: streets differ more than these ratings show."
     : "",
@@ -167,9 +173,11 @@ const amenities = (meta.area?.amenities?.categories ?? [])
   .filter((c) => c.key !== "schools")
   .map((c) => {
     const x = s.amenities?.counts.find((k) => k.key === c.key);
-    return { label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };
+    return { key: c.key, label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };
   })
   .filter(() => Boolean(s.amenities));
+// F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped just outside the area's boundary.
+const clinicLine = healthOutside(s);
 const { good, watch } = highlights(card, allFigs, 3, amenityKinds(s));
 const asks = questions(watch);
 
@@ -255,10 +263,20 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       Prints on two A4 pages. To keep a PDF, choose “Save as PDF” in the print dialog. In WhatsApp or
       Facebook, open this page in your browser first.
     </span>
+    <a
+      class="btn"
+      href={whatsappHref(`${s.name}: crime, schools and services`, pageUrl)}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-whatsapp
+    >
+      Share on WhatsApp
+    </a>
     <button type="button" class="btn primary" id="print">
       Print / Save as PDF
     </button>
   </div>
+  {branded && <AgentPanel />}
 
   <div class="rp" role="region" aria-label={`${s.name} area report, two A4 pages`} tabindex="0">
     <!-- ================================ page 1 ================================ -->
@@ -435,6 +453,16 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         </ol>
       </section>
 
+      {branded && (
+        <p class="rp-agent-line" data-agent-line hidden>
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {shortUrl} · Issued {issued}
+          </span>
+        </p>
+      )}
       <footer class="rp-foot">
         <span>
           Full profile, maps and methods: <b>{shortUrl}</b>
@@ -602,11 +630,17 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                       <li>
                         <span>{a.label}</span>
                         <b class="num">{num(a.inside)}</b>
-                        <span class="num muted">+{num(a.near)}</span>
+                        <span class="num muted">{num(a.near)}</span>
                       </li>
                     ))}
+                    {clinicLine && (
+                      <li class="rp-amen-key" data-clinic-outside>
+                        {clinicLine}
+                      </li>
+                    )}
                     <li class="rp-amen-key muted">
-                      In the area, + within {num(meta.area?.amenities?.near_km ?? 0)} km outside it
+                      Mapped inside the area; in grey, how many of those are within{" "}
+                      {num(meta.area?.amenities?.near_km ?? 0)} km of its police station
                     </li>
                   </ul>
                 )}
@@ -636,6 +670,16 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         ))}
       </div>
 
+      {branded && (
+        <p class="rp-agent-line" data-agent-line hidden>
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {shortUrl} · Issued {issued}
+          </span>
+        </p>
+      )}
       <footer class="rp-foot rp-sources">
         <p>
           <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA, own processing); ©
@@ -658,8 +702,12 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 </Base>
 
 <script>
-  import { fitReport } from "../../../scripts/reportscale";
+  import { fitPages, fitReport } from "../../../scripts/reportscale";
+  import { initAgentPanel } from "../../../scripts/agent";
 
-  fitReport(document.querySelector<HTMLElement>(".rp"));
+  const sheets = document.querySelector<HTMLElement>(".rp");
+  fitReport(sheets);
+  // Branding exists on the page only while every truth gate passes (lib/branding.ts).
+  if (sheets && document.querySelector("[data-agent-line]")) initAgentPanel(() => fitPages(sheets));
   document.getElementById("print")?.addEventListener("click", () => window.print());
 </script>

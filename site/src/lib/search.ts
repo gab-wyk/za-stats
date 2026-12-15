@@ -167,3 +167,26 @@ export function searchAreas<T extends Searchable>(rows: readonly T[], query: str
     .slice(0, limit)
     .map((s) => s.row);
 }
+
+/** A suburb pilot page (lib/pilots.ts PilotLink), as the search box sees it. */
+export interface SuburbPage {
+  slug: string;
+  name: string;
+  precinct: string;
+}
+
+/**
+ * The suburb pilot page a query names: an exact name first ("Bryanston"), else a name it starts (4+ letters).
+ * Search shows it above the areas, and Enter on an exact name goes there (A2: "Bryanston" lands on its page).
+ */
+export function suburbPageFor(
+  pages: readonly SuburbPage[],
+  query: string,
+): { page: SuburbPage; exact: boolean } | undefined {
+  const q = norm(query);
+  if (q.length < 2) return undefined;
+  const exact = pages.find((p) => norm(p.name) === q);
+  if (exact) return { page: exact, exact: true };
+  const start = q.length >= 4 ? pages.find((p) => norm(p.name).startsWith(q)) : undefined;
+  return start ? { page: start, exact: false } : undefined;
+}

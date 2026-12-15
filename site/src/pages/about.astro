@@ -223,6 +223,17 @@ const jsonLd = {
     </p>
     <p>The note names which test it met, for example the crime and its ratio.</p>
 
+    <h3 id="car-note">The theft-from-cars note</h3>
+    <p>
+      Some town centres miss the visitor rule because murder, rape or assault is too high for its contrast
+      test, yet theft from cars there is clearly swollen by cars parked by people who live elsewhere (Point in
+      Durban, for example). Those areas get a narrower note, "Theft from cars", by a fixed rule: theft from
+      cars is recorded at {VISITOR_RATIO}× the SA rate per resident or more, on at least {MIN_CASES_FOR_RATIO}{" "}
+      cases; it is the highest ratio of the seven rated crimes; and the visitor rule does not apply. The note
+      speaks of theft from cars only. It never changes a rating, and it says that murder, rape and serious
+      assault are not discounted, with their highest ratio.
+    </p>
+
     <h2 id="not-rated">Areas that are not rated</h2>
     <ul>
       <li>
@@ -342,6 +353,50 @@ const jsonLd = {
         </p>
       </>
     )}
+
+    <h2 id="suburb-pilot">Suburb pages (a pilot)</h2>
+    <p>
+      SAPS publishes crime for police areas only, but people look up suburbs. A pilot of at most 50 suburb
+      pages, at most one per police area, gives a suburb its own page: its heading says whose figures they are
+      ("Bryanston: crime for the Randburg police area"), and its first sentence says they cover the whole
+      police area. What is the suburb's own, all measured from its mapped centre: where it sits in the police
+      area, the police stations nearest to it, its nearest high schools with each school's own published
+      result, and its nearest clinic, pharmacy, food shop, library and park. The suburbs are chosen by a fixed
+      rule, not by hand:
+    </p>
+    <ol>
+      <li>
+        a suburb mapped in OpenStreetMap inside a police area's boundary, whose name is not a survey
+        extension, phase or section;
+      </li>
+      <li>
+        a name that is not a police area's name, nor part of one, nor a spelling of one (search already finds
+        those);
+      </li>
+      <li>
+        a name used for no other place more than 5 km away, so a search for it means one place (Parktown is in
+        Johannesburg and Pretoria: no page). A suburb mapped in two neighbouring police areas gets one page
+        that names both;
+      </li>
+      <li>
+        well known: at least four distinct schools or mapped places within 3 km carry its name. Places are
+        counted, not listings: one school in both the Department of Basic Education list and OpenStreetMap, or
+        spelt in English and Afrikaans ("Lephoi P/S" and "Lephoi Primary School"), counts once, and an
+        entrance or gate is not a place;
+      </li>
+      <li>a police area with figures and enough residents to rate;</li>
+      <li>
+        clear placement: laid over the official police-area boundaries, the ground the suburb's mapped places
+        cover must have its largest share in the page's police area, or there is no page. Every police area
+        with 5% or more of it is named on the page with its share;
+      </li>
+      <li>at least one high school within 5 km and three kinds of everyday place within 3 km, or no page;</li>
+      <li>the best-known suburb of each police area, then the best known overall, up to 50.</li>
+    </ol>
+    <p>
+      A suburb's schools are never rated: where half or fewer of the high schools near it have a public matric
+      result, the page says so and compares no pass rate. Nothing on a suburb page calls a place safe.
+    </p>
 
     <h2 id="areas">What counts as an area</h2>
     <p>

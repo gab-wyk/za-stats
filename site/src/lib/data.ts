@@ -48,3 +48,16 @@ export function tierOf(key: string | null) {
 export function inlineJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 }
+
+let pilots: import("./pilots").Pilot[] | undefined;
+/** The suburb pilot pages (pipeline zastats/pilots.py); empty before the pipeline writes pilots.json. */
+export function getPilots(): import("./pilots").Pilot[] {
+  if (!pilots) {
+    try {
+      pilots = read<import("./pilots").Pilot[]>("pilots.json");
+    } catch {
+      pilots = [];
+    }
+  }
+  return pilots;
+}

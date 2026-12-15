@@ -12,6 +12,8 @@ interface Word {
   tone: Tone;
   /** Each crime in the reading against the SA rate (lib/scale.ts); the property sentence names each one. */
   ratios?: CrimeRatio[] | undefined;
+  /** The figure an "About the SA rate" word leads with (lib/scale.ts aboutHeadline); `word` already ends with it. */
+  headline?: CrimeRatio | null | undefined;
 }
 
 export interface VerdictFacts {
@@ -59,7 +61,10 @@ function against(c: CrimeRatio): string {
 function safetySentence(f: VerdictFacts): string {
   const v = f.violent;
   if (!v) return "";
-  const head = `Recorded violent crime in ${f.name} is ${lc(v.word)} per resident`;
+  // "about the SA rate per resident, but murder is 2,1× the SA rate": the figure the word may not hide.
+  const word = v.headline ? v.word.replace(/, but .*$/, "") : v.word;
+  const but = v.headline ? `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate` : "";
+  const head = `Recorded violent crime in ${f.name} is ${lc(word)} per resident${but}`;
   const r = f.property?.ratios ?? [];
   const b = r.find((x) => x.key === "burglary-residential");
   const c = r.find((x) => x.key === "theft-from-motor-vehicle");
@@ -83,12 +88,18 @@ function standoutSentence(f: VerdictFacts): string {
       : "";
   if (ratio >= 1.5)
     return `${cap(s.crime)} stands out at ${per(s.rate)} per 100 000 residents${cases}, ${num(ratio, ratio < 10 ? 1 : 0)} times the national rate.`;
+  // F6: a count is set against a count, a rate against a rate, never a count against a rate.
+  const expect = f.population ? (s.national * f.population) / 1e5 : null;
+  const atNational =
+    expect !== null
+      ? `the national rate of ${per(s.national)} per 100 000 residents would mean about ${num(expect, expect < 10 ? 1 : 0)} for its ${num(Math.round(f.population! / 100) * 100)} residents`
+      : null;
   if (ratio <= 0.5)
     return s.count === 0
-      ? `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}; the national rate is ${per(s.national)} per 100 000 residents.`
-      : s.count !== undefined && s.count < 10
-        ? // Too few cases for a rate worth quoting: the smoothed rate would not match the count beside it.
-          `${cap(s.crime)} is rare in ${f.name}: ${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""}, against ${per(s.national)} per 100 000 residents nationally.`
+      ? `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}${atNational ? `; ${atNational}` : ""}.`
+      : s.count !== undefined && s.count < 10 && atNational
+        ? // Too few cases for a rate worth quoting: the count against the count the national rate implies.
+          `${cap(s.crime)} is rare in ${f.name}: ${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""}, where ${atNational}.`
         : `${cap(s.crime)} is rare in ${f.name}: ${per(s.rate)} per 100 000 residents${cases}, against ${per(s.national)} nationally.`;
   return "";
 }
@@ -128,12 +139,12 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
     if (pct >= 85 && kinds.length)
       out.push({
         // The number is every kind together: never "185 health facilities" when most are bus stops.
-        text: `Everyday places are close at hand: ${num(total)} are mapped in and around ${f.name}, among them ${what}.`,
+        text: `Everyday places are close at hand: ${num(total)} are mapped in ${f.name}, among them ${what}.`,
         strength: pct - 55,
       });
     else if (pct < 15)
       out.push({
-        text: `Only ${num(total)} everyday places (${what}) are mapped in and around ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
+        text: `Only ${num(total)} everyday places (${what}) are mapped in ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
         strength: 45 - pct,
       });
   }

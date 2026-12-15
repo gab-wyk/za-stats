@@ -16,8 +16,12 @@ import {
   amenityTone,
   amenityWord,
   bandTone,
+  aboutHeadline,
   bandWord,
   consistentBand,
+  headlineWord,
+  propertyShown,
+  violentShown,
   crimeShare,
   lightWord,
   MIN_RATED_SCHOOLS,
@@ -29,6 +33,8 @@ import {
   statusOf,
   violentNote,
   visitorReason,
+  carNote,
+  type CarNote,
   xsaBand,
   type AreaStatus,
   type Band,
@@ -58,6 +64,10 @@ export interface Reading {
   note?: string;
   /** Crime only: the national position, "Worse than 93% of areas". */
   share?: string;
+  /** Crime only: the band's own word, "About the SA rate", before any headline figure. */
+  bandWord?: string;
+  /** Crime only: the figure an "About" reading leads with (lib/scale.ts aboutHeadline), in `word` too. */
+  headline?: CrimeRatio | null;
 }
 
 export interface Scorecard {
@@ -74,6 +84,8 @@ export interface Scorecard {
   visitorCaveat: boolean;
   /** Why the visitor caveat shows (lib/scale.ts visitorReason), null when it doesn't. */
   visitor: VisitorReason | null;
+  /** The theft-from-cars note for town centres that miss the caveat (lib/scale.ts carNote). */
+  carNote: CarNote | null;
   /** One area holding a city centre and many suburbs: one figure for very different streets. */
   mixed: boolean;
 }
@@ -239,10 +251,13 @@ export function getScorecards(): Map<string, Scorecard> {
     if (vp !== undefined) {
       const band = consistentBand(xsaBand(violentRaw.get(id)!, murderAboveSA(s)), vRatios, "violent");
       const note = violentNote(vRatios);
+      const headline = aboutHeadline(band, violentShown(vRatios));
       violent = {
         pct: vp,
         band,
-        word: bandWord(band),
+        word: headlineWord(bandWord(band), headline),
+        bandWord: bandWord(band),
+        headline,
         tone: bandTone(band),
         ratios: vRatios,
         note,
@@ -254,10 +269,13 @@ export function getScorecards(): Map<string, Scorecard> {
     if (pp !== undefined) {
       const band = consistentBand(xsaBand(propertyRaw.get(id)!), pRatios, "property");
       const note = propertyNote(pRatios);
+      const headline = aboutHeadline(band, propertyShown(pRatios));
       property = {
         pct: pp,
         band,
-        word: bandWord(band),
+        word: headlineWord(bandWord(band), headline),
+        bandWord: bandWord(band),
+        headline,
         tone: bandTone(band),
         ratios: pRatios,
         note,
@@ -265,14 +283,14 @@ export function getScorecards(): Map<string, Scorecard> {
         detail: `Recorded home burglary and theft from cars per resident, against the SA rate. ${note}. Nationally: ${crimeShare(pp).toLowerCase()}. Many break-ins go unreported where few homes are insured.`,
       };
     }
-    const visitor = rated
-      ? visitorReason({
-          nonres: st.nonres,
-          ratios: [...vRatios, ...pRatios],
-          lightPct: lights,
-          densityPct: s.area?.density_pct ?? null,
-        })
-      : null;
+    const facts = {
+      nonres: st.nonres,
+      ratios: [...vRatios, ...pRatios],
+      lightPct: lights,
+      densityPct: s.area?.density_pct ?? null,
+    };
+    const visitor = rated ? visitorReason(facts) : null;
+    const car = rated ? carNote(facts) : null;
 
     cache.set(id, {
       status: st,
@@ -301,6 +319,7 @@ export function getScorecards(): Map<string, Scorecard> {
       schools: rated || st.status === "no_data" ? schoolsReading(s) : null,
       visitorCaveat: visitor !== null,
       visitor,
+      carNote: car,
       mixed: rated && isMixed(s),
     });
   }
@@ -446,6 +465,7 @@ export function getScorecard(id: string): Scorecard {
       schools: null,
       visitorCaveat: false,
       visitor: null,
+      carNote: null,
       mixed: false,
     }
   );
@@ -518,6 +538,10 @@ export function shownTrend(s: Station) {
   return t;
 }
 
+/** F4: said beside a rising or falling label whose test sits within 0.01 of its cut-off. */
+export const FRAGILE_TEXT =
+  "The test only just passes, so this label could change with the next year of figures: quote the yearly rate, not the word.";
+
 function directionReading(s: Station): Reading | null {
   const t = shownTrend(s);
   const restart = t ? null : trendRestart(s);
@@ -565,6 +589,8 @@ function directionReading(s: Station): Reading | null {
       ? `${changeWord(m.change)} in ${w ? `${w.now} against ${w.before}` : "the last 12 months against the 12 before"}`
       : "";
   const span = `${t.from} to ${t.to}${t.since_change ? ` (from ${t.since_change.year}, after a boundary change)` : ""}`;
+  // F4: a label within 0.01 of the test's cut-off could flip with one more year of figures; say so.
+  const fragile = t.fragile && (t.label === "falling" || t.label === "rising") ? ` ${FRAGILE_TEXT}` : "";
   const recentBad = Boolean(m?.notable && (m.change ?? 0) > 0);
   const recentGood = Boolean(m?.notable && (m.change ?? 0) < 0);
   if (t?.label === "falling") {
@@ -572,7 +598,7 @@ function directionReading(s: Station): Reading | null {
       pct: 25,
       word: recentBad ? "Mixed" : "Improving",
       tone: recentBad ? "fair" : "good",
-      detail: `Recorded serious crime fell about ${yr} from ${span}${recent ? `; ${recent}` : ""}.`,
+      detail: `Recorded serious crime fell about ${yr} from ${span}${recent ? `; ${recent}` : ""}.${fragile}`,
     };
   }
   if (t?.label === "rising") {
@@ -580,7 +606,7 @@ function directionReading(s: Station): Reading | null {
       pct: 75,
       word: recentGood ? "Mixed" : "Worsening",
       tone: recentGood ? "fair" : "poor",
-      detail: `Recorded serious crime rose about ${yr} from ${span}${recent ? `; ${recent}` : ""}.`,
+      detail: `Recorded serious crime rose about ${yr} from ${span}${recent ? `; ${recent}` : ""}.${fragile}`,
     };
   }
   if (recentBad)
@@ -717,7 +743,8 @@ export function verdictFacts(s: Station, c: Scorecard): VerdictFacts {
           pct: c.convenience.pct,
           total: (s.amenities?.counts ?? [])
             .filter((x) => x.key !== "schools")
-            .reduce((a, x) => a + x.in_area + x.near, 0),
+            // "near" counts a subset of in_area (those within 1 km of the station): adding it counted them twice.
+            .reduce((a, x) => a + x.in_area, 0),
           hospitalKm: s.access?.find((a) => a.key === "hospital")?.km ?? null,
           kinds: amenityKinds(s),
         }

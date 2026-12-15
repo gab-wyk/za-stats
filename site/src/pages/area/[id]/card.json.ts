@@ -1,6 +1,6 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { categoryLabel, getIndex, getStation } from "../../../lib/data";
-import { glanceTiles, visitorText, type AreaCard } from "../../../lib/glance";
+import { carNoteText, glanceTiles, visitorText, type AreaCard } from "../../../lib/glance";
 import { shortLabel } from "../../../lib/labels";
 import { districtLabel } from "../../../lib/scale";
 import { getScorecard, verdict } from "../../../lib/scores";
@@ -23,6 +23,7 @@ export const GET: APIRoute = ({ params }) => {
     verdict: verdict(s, c),
     caveat: c.visitorCaveat,
     caveatText: c.visitor ? visitorText(s.name, c.visitor) : null,
+    carNote: c.carNote ? carNoteText(s.name, c.carNote) : null,
     mixed: c.mixed,
     tiles: glanceTiles(s, c),
     trend: c.direction

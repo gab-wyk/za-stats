@@ -9,6 +9,7 @@ import { measureOf, shareBelow, spreadOf } from "./dist";
 import type { KeyNum } from "./living";
 import { polylabel } from "./polylabel";
 import { getScorecards, type Scorecard } from "./scores";
+import { num } from "./format";
 import { betterShare, displayName } from "./scale";
 import type { Station } from "./types";
 
@@ -343,4 +344,26 @@ function inside([x, y]: [number, number], r: Ring): boolean {
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
   }
   return c;
+}
+
+/**
+ * F1 (Sprint 1 judge): OpenStreetMap counts clinics and hospitals inside the area's boundary, while the
+ * nearest mapped clinic is measured from the area's centre and may sit just across the boundary (Bramley:
+ * "Clinics and hospitals 0" beside "Masakhane Clinic, 0,8 km"). Where none is mapped inside but a clinic is
+ * mapped nearby, one line says so, so the two figures never read as a contradiction. Null otherwise.
+ */
+/** The clinic step's own "near" radius (pipeline clinics.py NEAR_KM). */
+export const HEALTH_NOTE_KM = 5;
+
+export function healthOutside(s: Station): string | null {
+  const health = s.amenities?.counts.find((c) => c.key === "health");
+  const c = s.living?.clinics;
+  if (!s.amenities || (health?.in_area ?? 0) > 0 || !c?.nearest || c.nearest_km === null) return null;
+  // Further away nothing on the sheet suggests a clinic is close, so nothing needs reconciling.
+  if (c.nearest_km > HEALTH_NOTE_KM) return null;
+  const km = c.nearest_km < 1 ? "under 1 km" : `${num(c.nearest_km, 1)} km`;
+  // clinics.count: clinics inside the boundary on the clinic step's wider tags (healthcare=clinic too).
+  if ((c.count ?? 0) > 0)
+    return `${num(c.count)} ${c.count === 1 ? "clinic is" : "clinics are"} mapped inside the area under a tag this count leaves out; the nearest, ${c.nearest}, is ${km} from the centre.`;
+  return `No clinic or hospital is mapped inside the boundary; the nearest mapped clinic, ${c.nearest}, is ${km} from the centre, outside the area.`;
 }

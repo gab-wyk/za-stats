@@ -19,12 +19,14 @@ import { schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
 import { getScorecard, provinceRateSeries, regionOf, verdict } from "../../lib/scores";
 import { SIGNUP_LISTS } from "../../lib/signup";
-import { visitorText } from "../../lib/glance";
+import { carNoteText, visitorText } from "../../lib/glance";
 import { districtLabel } from "../../lib/scale";
 import { areaTopics, RATIO_KEYS } from "../../lib/topics";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
-import { categoryLabel, getIndex, getMeta, getStation } from "../../lib/data";
-import { monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
+import { categoryLabel, getIndex, getMeta, getPilots, getStation } from "../../lib/data";
+import { pilotPath } from "../../lib/pilots";
+import { whatsappHref } from "../../lib/agent";
+import { firstWithData, monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
 import { nearest } from "../../lib/geo";
 import { AMENITY_COLORS } from "../../lib/amenities";
 import { provinceUrl, areaUrl, url } from "../../lib/paths";
@@ -99,6 +101,8 @@ const placesNear = ownPlaces.length === 0 && s.places.length > 0;
 const placeNames = (placesNear ? s.places : ownPlaces)
   .map((p) => p.name)
   .filter((n) => n.toLowerCase() !== s.name.toLowerCase());
+// The suburb pilot: pages for suburbs in this area, or whose name straddles into it (lib/pilots.ts).
+const suburbPages = getPilots().filter((p) => p.station_id === s.id || p.also.includes(s.id));
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
@@ -228,6 +232,17 @@ const jsonLd = {
         {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
       </p>
     )}
+    {suburbPages.length > 0 && (
+      <p class="small area-suburbs" data-suburb-links>
+        Suburb {suburbPages.length === 1 ? "page" : "pages"}:{" "}
+        {suburbPages.map((p, i) => (
+          <>
+            {i > 0 && ", "}
+            <a href={url(pilotPath(p.slug))}>{p.name}</a>
+          </>
+        ))}
+      </p>
+    )}
     <p class="area-verdict">{verdictText}</p>
     {hasOutline(s.id) && (
       <figure class="locator" aria-hidden="true">
@@ -285,12 +300,27 @@ const jsonLd = {
     <button type="button" class="btn" data-share data-text={shareText} hidden>
       Share
     </button>
+    <a
+      class="btn"
+      href={whatsappHref(`${s.name}: crime, schools and services`, new URL(areaUrl(s.id), Astro.site).href)}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-whatsapp
+    >
+      WhatsApp
+    </a>
   </div>
   {card.visitor && (
     <p class="caveat" data-visitor>
       <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}
       {st.nonres ? " The area is left out of rankings and the finder." : ""}{" "}
       <a href={`${url("about/")}#visitors`}>The rule</a>
+    </p>
+  )}
+  {card.carNote && (
+    <p class="caveat" data-car-note>
+      <strong>Theft from cars.</strong> {carNoteText(s.name, card.carNote)}{" "}
+      <a href={`${url("about/")}#car-note`}>The rule</a>
     </p>
   )}
   {card.mixed && (
@@ -395,12 +425,14 @@ const jsonLd = {
                   </tr>
                 </thead>
                 <tbody>
-                  {meta.years.map((y, i) => (
-                    <tr>
-                      <td>{y}</td>
-                      <td class="r num">{num(s.series[i])}</td>
-                    </tr>
-                  ))}
+                  {meta.years.map((y, i) =>
+                    i < firstWithData(s.series) ? null : (
+                      <tr>
+                        <td>{y}</td>
+                        <td class="r num">{num(s.series[i])}</td>
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               </table>
             </div>
@@ -681,8 +713,8 @@ const jsonLd = {
           {s.amenities ? (
             <>
               <p class="small muted">
-                Mapped in OpenStreetMap: inside the area, and within {areaMeta?.amenities?.near_km} km of its
-                main centre.
+                Mapped in OpenStreetMap inside the area; on the right, how many of those are within{" "}
+                {areaMeta?.amenities?.near_km} km of its police station.
               </p>
               <ul class="amen-list">
                 {amenityRows.map((r) => (
@@ -691,7 +723,7 @@ const jsonLd = {
                     {r.label}
                     <b class="num">{num(r.counts?.in_area ?? 0)}</b>
                     <span class="small muted num" style="min-width:4.5rem;text-align:right">
-                      {num(r.counts?.near ?? 0)} nearby
+                      {num(r.counts?.near ?? 0)} central
                     </span>
                   </li>
                 ))}

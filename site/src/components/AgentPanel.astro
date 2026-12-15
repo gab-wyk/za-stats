@@ -1,0 +1,87 @@
+---
+/**
+ * The agent's details for branded printing (Sprint 2, 4R). Not a form: the inputs have no name and sit in no
+ * <form>, so the browser can never submit them. They are kept only in this browser (scripts/agent.ts).
+ */
+import { AGENT_LABEL, AGENT_LIMITS, ZA_LINE } from "../lib/agent";
+import { url } from "../lib/paths";
+---
+
+<details class="agent-panel no-print" data-agent-panel>
+  <summary>Add your name for printing (free, for agents)</summary>
+  <p class="small">
+    Your name, agency and phone go at the foot of every printed page, in quotes in a box labelled "
+    {AGENT_LABEL}", with za-stats' fixed line under it: "{ZA_LINE}" The za-stats address and the issue date
+    stay on the page. Use only your own name and agency: names that mention za-stats or the police, or claim
+    the area or you are safe, verified or certified, are not printed.
+  </p>
+  <div class="agent-fields">
+    <label>
+      <span>Your name</span>
+      <input
+        type="text"
+        data-agent-field="name"
+        maxlength={AGENT_LIMITS.name}
+        autocomplete="name"
+        spellcheck="false"
+      />
+    </label>
+    <label>
+      <span>Agency</span>
+      <input
+        type="text"
+        data-agent-field="agency"
+        maxlength={AGENT_LIMITS.agency}
+        autocomplete="organization"
+        spellcheck="false"
+      />
+    </label>
+    <label>
+      <span>Phone</span>
+      <input type="tel" data-agent-field="phone" maxlength={AGENT_LIMITS.phone} autocomplete="tel" />
+    </label>
+    <button type="button" class="btn" data-agent-clear>
+      Clear
+    </button>
+  </div>
+  <p class="small agent-error" data-agent-error role="alert" hidden></p>
+  <p class="small muted">
+    Kept only in this browser (its local storage). Nothing is sent to za-stats or anyone else, and za-stats
+    never sees it. <a href={`${url("privacy/")}#agents`}>Privacy</a>
+  </p>
+</details>
+
+<style>
+  .agent-panel {
+    max-width: 210mm;
+    margin: 0 auto 1rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--page);
+  }
+  .agent-panel summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .agent-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: end;
+    margin: 0.6rem 0;
+  }
+  .agent-fields label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+    gap: 0.2rem;
+  }
+  .agent-fields input {
+    min-width: 12rem;
+  }
+  .agent-error {
+    color: var(--poor, #b3261e);
+    font-weight: 600;
+  }
+</style>

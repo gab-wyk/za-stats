@@ -101,20 +101,38 @@ export const MIN_CASES_FOR_RATIO = 10;
 const few = (c: CrimeRatio) => c.count !== null && c.count < MIN_CASES_FOR_RATIO;
 const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
 /**
- * "murder 1,2×", or "murder 3 cases" when too few for a ratio. Murder at or above the SA rate is never
- * hidden behind a small count: its smoothed ratio is the one the murder guard uses, so it is shown with
- * the count, "murder 1,7× (6 cases)".
+ * "murder 1,2×", or "home burglary 3 cases" when too few for a ratio. Murder always carries its ratio, so every
+ * murder line on every tile is in the same unit and two areas can be set side by side (Red Team Sprint 2, S3:
+ * Beacon Bay read "murder 8 cases" beside Punzana's "murder 1,8×"); with few cases it leads with the count, as
+ * the ruling's A1 asks, "murder 8 cases (0,6×)". It is the smoothed ratio the murder guard uses.
  */
 const one = (c: CrimeRatio) =>
   !few(c)
     ? `${c.label} ${ratioText(c.ratio)}`
-    : c.key === "murder" && c.ratio >= 1
-      ? `${c.label} ${ratioText(c.ratio)} (${cases(c.count!)})`
+    : c.key === "murder"
+      ? `${c.label} ${cases(c.count!)} (${ratioText(c.ratio)})`
       : `${c.label} ${cases(c.count!)}`;
+/** Whether a tile note prints this crime's ratio (murder always; others only on enough cases). */
+const ratioShown = (c: CrimeRatio) => !few(c) || c.key === "murder";
 /** "Recorded: a, b the SA rate"; "the SA rate" only follows a ratio. */
 function note(list: CrimeRatio[]): string {
   if (!list.length) return "";
   return `Recorded: ${list.map(one).join(", ")}${/×$/.test(one(list.at(-1)!)) ? " the SA rate" : ""}`;
+}
+
+/** The crimes the violent tile names: the murder line always, then the one that drives the reading most. */
+export function violentShown(ratios: CrimeRatio[]): CrimeRatio[] {
+  const murder = ratios.find((r) => r.key === "murder");
+  const driver = ratios
+    .filter((r) => r.key !== "murder" && (r.count === null || r.count >= MIN_CASES_FOR_RATIO))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  return [murder, driver].filter((x): x is CrimeRatio => Boolean(x));
+}
+
+/** The crimes the break-ins tile names: home burglary, then theft from cars. */
+export function propertyShown(ratios: CrimeRatio[]): CrimeRatio[] {
+  const order = ["burglary-residential", "theft-from-motor-vehicle"];
+  return order.map((k) => ratios.find((r) => r.key === k)).filter((x): x is CrimeRatio => Boolean(x));
 }
 
 /**
@@ -122,18 +140,38 @@ function note(list: CrimeRatio[]): string {
  * (the largest ratio among the others): "Recorded: murder 0.7×, carjacking 8.3× the SA rate".
  */
 export function violentNote(ratios: CrimeRatio[]): string {
-  const murder = ratios.find((r) => r.key === "murder");
-  const driver = ratios
-    .filter((r) => r.key !== "murder" && (r.count === null || r.count >= MIN_CASES_FOR_RATIO))
-    .sort((a, b) => b.ratio - a.ratio)[0];
-  return note([murder, driver].filter((x): x is CrimeRatio => Boolean(x)));
+  return note(violentShown(ratios));
 }
 
 /** The tile note for break-ins: each crime on its own, "Recorded: home burglary 1.9×, theft from cars 35× the SA rate". */
 export function propertyNote(ratios: CrimeRatio[]): string {
-  const order = ["burglary-residential", "theft-from-motor-vehicle"];
-  return note(order.map((k) => ratios.find((r) => r.key === k)).filter((x): x is CrimeRatio => Boolean(x)));
+  return note(propertyShown(ratios));
 }
+
+/** "About the SA rate" may not stand alone beside murder at this many times the SA rate ... */
+export const ABOUT_MURDER = 1.5;
+/** ... or beside any crime it shows at this many times. */
+export const ABOUT_ANY = 2;
+
+/**
+ * What an "About the SA rate" reading must lead with (Red Team Sprint 2, S3: Steenberg read "About the SA rate"
+ * beside murder 2,1×). Murder at ABOUT_MURDER× or more, else the highest shown crime at ABOUT_ANY× or more;
+ * null for any other band or when neither holds. The word then reads "About the SA rate, but murder 2,1×".
+ */
+export function aboutHeadline(band: Band, shown: CrimeRatio[]): CrimeRatio | null {
+  if (band !== 2) return null;
+  // Judged on the figure as printed ("1,5×" from 1.46), so the word and the note a reader sees agree.
+  const printed = (r: CrimeRatio) => (r.ratio >= 10 ? Math.round(r.ratio) : Math.round(r.ratio * 10) / 10);
+  const withRatio = shown.filter(ratioShown);
+  const murder = withRatio.find((r) => r.key === "murder" && printed(r) >= ABOUT_MURDER);
+  if (murder) return murder;
+  const top = [...withRatio].sort((a, b) => b.ratio - a.ratio)[0];
+  return top && printed(top) >= ABOUT_ANY ? top : null;
+}
+
+/** "About the SA rate, but murder 2,1×": the band word with the figure it may not hide. */
+export const headlineWord = (word: string, h: CrimeRatio | null | undefined): string =>
+  h ? `${word}, but ${h.label} ${ratioText(h.ratio)}` : word;
 
 // ---- the visitor caveat -----------------------------------------------------------------------
 
@@ -203,6 +241,33 @@ export function visitorReason(f: VisitorFacts): VisitorReason | null {
   if (top) return { kind: "ratio", crime: top, resident };
   if ((f.lightPct ?? 0) >= 80 && (f.densityPct ?? 100) < 60 && resident < 2) return { kind: "light" };
   return null;
+}
+
+/**
+ * F2 (Sprint 1 judge): the theft-from-cars note, for town centres that miss the visitor caveat. Where theft
+ * from cars is recorded at 5x the SA rate per resident or more (10+ cases) and is the area's highest ratio of
+ * the seven rated crimes, but the visitor caveat does not apply (usually because murder, rape or assault is
+ * too high for the 4x contrast: Point, Durban: theft from cars 9.9x, murder 2.5x), one note says that cars
+ * parked by people who do not live there are counted too. It is about theft from cars only: it never touches
+ * the ratings, never names another crime as overstated, and says the other crimes are not discounted.
+ * Pure; unit-tested; published on the about page.
+ */
+export interface CarNote {
+  ratio: number;
+  /** The highest of murder, rape and serious assault against the SA rate. */
+  resident: number;
+}
+export function carNote(f: VisitorFacts): CarNote | null {
+  if (visitorReason(f)) return null;
+  const car = f.ratios.find((r) => r.key === "theft-from-motor-vehicle");
+  if (!car || car.ratio < VISITOR_RATIO || (car.count !== null && car.count < MIN_CASES_FOR_RATIO))
+    return null;
+  if (f.ratios.some((r) => r.key !== car.key && r.ratio > car.ratio)) return null;
+  const resident = Math.max(
+    0,
+    ...f.ratios.filter((r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key)).map((r) => r.ratio),
+  );
+  return { ratio: car.ratio, resident };
 }
 
 // ---- schools ----------------------------------------------------------------------------------

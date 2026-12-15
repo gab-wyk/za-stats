@@ -1,0 +1,176 @@
+---
+/**
+ * A suburb pilot page (Sprint 2): one of at most 50, chosen by the pipeline's fixed rule
+ * (pipeline/zastats/pilots.py; published on /about/#suburb-pilot). The crime figures are the precinct's, and
+ * the first sentence says so. What is specific to the suburb, all measured from its own mapped point: where it
+ * sits in the precinct, the nearest police stations, high schools with their own published results, and the
+ * nearest everyday places. Self-canonical and indexable: see docs/DECISIONS.md, "Suburb pilot".
+ */
+import Base from "../../layouts/Base.astro";
+import Scorecard from "../../components/Scorecard.astro";
+import { getIndex, getMeta, getPilots, getStation } from "../../lib/data";
+import { num } from "../../lib/format";
+import { carNoteText, visitorText } from "../../lib/glance";
+import { areaUrl, url } from "../../lib/paths";
+import { pilotH1, pilotLead, pilotSchoolsLine, pilotSpans, pilotWhere, type Pilot } from "../../lib/pilots";
+import { districtLabel } from "../../lib/scale";
+import { getScorecard } from "../../lib/scores";
+
+export function getStaticPaths() {
+  return getPilots().map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+
+const { p } = Astro.props as { p: Pilot };
+const s = getStation(p.station_id);
+const card = getScorecard(s.id);
+const meta = getMeta();
+const index = getIndex();
+const nameOf = (id: string) => index.find((r) => r.id === id)?.name ?? id;
+const h1 = pilotH1(p, s.name);
+const lead = pilotLead(p, s.name);
+const km = (x: number) => (x < 1 ? "under 1 km" : `${num(x, 1)} km`);
+const nscYear = meta.area?.schools?.nsc_year ?? "";
+const total = getPilots().length;
+const spans = pilotSpans(p, nameOf);
+const description = `${lead} With ${p.name}'s nearest high schools, clinic, shops and police stations.`;
+---
+
+<Base title={h1} description={description}>
+  <header class="area-top">
+    <nav aria-label="Breadcrumb" class="small muted crumbs">
+      <a href={areaUrl(s.id)}>{s.name}</a> › {p.name} · {districtLabel(s.district)}, {s.province}
+    </nav>
+    <h1>{h1}</h1>
+    <p class="area-verdict" data-pilot-lead>
+      {lead} {spans && <span data-pilot-spans>{spans}</span>}
+      {spans && (
+        <span class="small">
+          {" "}
+          {p.spans!.slice(1).map((x, i) => (
+            <>
+              {i > 0 && " · "}
+              <a href={areaUrl(x.id)}>{nameOf(x.id)}</a>
+            </>
+          ))}
+        </span>
+      )}
+      {!spans && p.also.length > 0 && (
+        <>
+          OpenStreetMap also maps {p.name} in the{" "}
+          {p.also.map((id, i) => (
+            <>
+              {i > 0 && " and "}
+              <a href={areaUrl(id)}>{nameOf(id)}</a>
+            </>
+          ))}{" "}
+          police area next door, so part of {p.name} may be counted there.
+        </>
+      )}
+    </p>
+    <p>{pilotWhere(p, s.name)}</p>
+  </header>
+
+  <section aria-labelledby="h-crime">
+    <h2 id="h-crime">Recorded crime in the {s.name} police area</h2>
+    {card.visitor && (
+      <p class="caveat" data-visitor>
+        <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}{" "}
+        <a href={`${url("about/")}#visitors`}>The rule</a>
+      </p>
+    )}
+    {card.carNote && (
+      <p class="caveat" data-car-note>
+        <strong>Theft from cars.</strong> {carNoteText(s.name, card.carNote)}
+      </p>
+    )}
+    <Scorecard station={s} card={card} explain />
+    {card.direction && (
+      <p class="small">
+        <strong>
+          Crime trend in the {s.name} police area: {card.direction.word}.
+        </strong>{" "}
+        {card.direction.detail}
+      </p>
+    )}
+    <p class="btn-row">
+      <a class="btn primary" href={areaUrl(s.id)}>
+        The full {s.name} area page
+      </a>{" "}
+      <a class="btn" href={`${areaUrl(s.id)}report/`}>
+        Printable {s.name} report
+      </a>
+    </p>
+  </section>
+
+  <section aria-labelledby="h-near">
+    <h2 id="h-near">Near {p.name}'s centre</h2>
+    <p class="small muted">
+      Straight-line distances from {p.name}'s point in OpenStreetMap, not from the police station.
+    </p>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>High schools within 5 km</h3>
+        <p class="small" data-pilot-schools>
+          {pilotSchoolsLine(p)}
+        </p>
+        <ul class="pilot-schools">
+          {p.schools.map((x) => (
+            <li>
+              {x.name} <span class="muted num">{km(x.km)}</span>
+              <span class="small muted">
+                {" "}
+                · {x.sector === "independent" ? "independent" : "public"}
+                {x.nsc_pct !== null
+                  ? ` · ${num(x.nsc_pct, 1)}% passed matric${nscYear ? ` in ${nscYear}` : ""}`
+                  : " · no public NSC result"}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p class="small muted">Department of Basic Education. Each school's own result, not a rating.</p>
+      </div>
+      <div class="card">
+        <h3>Nearest everyday places</h3>
+        <dl class="facts">
+          {p.amenities.map((a) => (
+            <div>
+              <dt>{a.label}</dt>
+              <dd>
+                {a.name} <span class="muted num">{km(a.km)}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p class="small muted">
+          © OpenStreetMap contributors (ODbL). Within 3 km; a gap can mean "not mapped yet".
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-why" class="small muted">
+    <h2 id="h-why">Why {p.name} has a page</h2>
+    <p>
+      This is one of {total} suburb pages in a pilot, chosen by a fixed rule, not by hand: among other things,
+      at least four distinct schools or places near its centre carry its name, the same school listed twice
+      counting once ({p.named_examples.slice(0, 3).join("; ")}). The rule is on the{" "}
+      <a href={`${url("about/")}#suburb-pilot`}>sources and methods page</a>. SAPS publishes crime for police
+      areas only, so no figure on this page is for {p.name} alone.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .pilot-schools {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+  }
+  .pilot-schools li {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--grid);
+  }
+  section {
+    margin-top: 2rem;
+  }
+</style>

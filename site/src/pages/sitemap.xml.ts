@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { getIndex, getMeta } from "../lib/data";
+import { getIndex, getMeta, getPilots } from "../lib/data";
+import { pilotPath } from "../lib/pilots";
 import { slug } from "../lib/format";
 import { groups } from "../lib/rankings";
 import { dataDate, indexable } from "../lib/seo";
@@ -10,7 +11,8 @@ const STATIC = new Set(["about/", "agents/", "privacy/", "licences/"]);
 /** Every top-level page in src/pages, so a new page is never left out of the sitemap. */
 const PAGES = Object.keys(import.meta.glob("./*.astro"))
   .map((k) => k.replace(/^\.\//, "").replace(/\.astro$/, ""))
-  .filter((n) => n !== "404")
+  // 404, and the area pack (a print tool, noindex).
+  .filter((n) => n !== "404" && n !== "pack")
   .map((n) => (n === "index" ? "" : `${n}/`));
 
 export const GET: APIRoute = ({ site }) => {
@@ -26,6 +28,8 @@ export const GET: APIRoute = ({ site }) => {
     // Areas SAPS publishes nothing for are noindex, so they stay out of the sitemap too.
     ...index.filter((r) => indexable(r as { data_status?: string })).map((r) => `area/${r.id}/`),
     ...groups().map((g) => `rankings/${g.slug}/`),
+    // The suburb pilot: self-canonical and indexable, so Search Console can compare it with area pages.
+    ...getPilots().map((p) => pilotPath(p.slug)),
   ];
   const urls = [...new Set(paths)]
     .map(

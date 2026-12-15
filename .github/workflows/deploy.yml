@@ -2,7 +2,10 @@ name: Deploy to GitHub Pages
 
 # Deploys only a commit on main that has passed CI: this workflow starts when the CI workflow
 # finishes, and does nothing unless CI succeeded for a push to main. It re-runs the data checks
-# and tests before building. A manual run deploys the current main after the same checks.
+# and tests before building. A manual run (workflow_dispatch) deploys the current main after the same
+# checks: every truth gate (site/src/lib/truthgates.ts, run by vitest) and the pipeline's own gates run on
+# both paths, so no deploy path skips them. The build runs the same gate functions again to decide agent
+# branding, and check-release fails the deploy if branding is on while any gate fails.
 
 on:
   workflow_run:
@@ -52,6 +55,11 @@ jobs:
       # unset, and scripts/check-release.mjs fails the build if any workflow sets it to "1".
       - run: python -m zastats build
         working-directory: pipeline
+      - name: Sprint 1 and 2 gates over the built data (pipeline)
+        run: pytest -q tests/test_sprint1.py tests/test_sprint2.py
+        working-directory: pipeline
+        env:
+          ZASTATS_REQUIRE_SITE: "1"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,7 +67,11 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - id: pages
         uses: actions/configure-pages@v5
-      - run: npm ci && npm run build
+      - name: Truth gates (Sprint 1 and 2), the kill-switch's own tests, and the unit tests
+        # CI=true on GitHub runners: tests/gates.test.ts fails if the data is missing instead of skipping.
+        run: npm ci && npm test
+        working-directory: site
+      - run: npm run build
         working-directory: site
         env:
           # Sign-up boxes appear only when PUBLIC_SIGNUP_URL or PUBLIC_SIGNUP_EMAIL is set, and then the build

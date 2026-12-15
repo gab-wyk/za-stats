@@ -1,0 +1,174 @@
+---
+/**
+ * The 3-area pack (Sprint 2, 4R): up to three areas side by side on two A4 pages, the same words as each
+ * area page (card.json), for an agent to print and hand over. ?ids=a,b,c holds the areas, as on compare.
+ * With every truth gate passing (lib/branding.ts), the agent's name goes in a locked line on each sheet,
+ * from this browser's local storage only (scripts/agent.ts). Noindex: it is a print tool, not content.
+ */
+import { AGENT_LABEL, ZA_LINE } from "../lib/agent";
+import Base from "../layouts/Base.astro";
+import Logo from "../components/Logo.astro";
+import AgentPanel from "../components/AgentPanel.astro";
+import { getMeta, inlineJson } from "../lib/data";
+import { monthLabel } from "../lib/format";
+import { url } from "../lib/paths";
+import { branding } from "../lib/branding";
+import "../styles/report.css";
+import "../styles/report-screen.css";
+
+const meta = getMeta();
+const branded = branding().on;
+const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
+const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
+const home = new URL(url(""), Astro.site).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const config = { latest: meta.latest_year, site: new URL(url(""), Astro.site).href };
+---
+
+<Base
+  title="Area pack: three areas on two pages"
+  description="Up to three areas side by side on two printable A4 pages, with the same ratings as each area page."
+  noindex
+>
+  <div class="report-tools no-print">
+    <a href={url("compare/")}>← Compare</a>
+    <span class="small muted" id="pack-status">
+      Prints on two A4 pages. Pick the areas on the compare page, then press “Print as a pack”.
+    </span>
+    <a class="btn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" data-whatsapp hidden>
+      Share on WhatsApp
+    </a>
+    <button type="button" class="btn primary" id="print">
+      Print / Save as PDF
+    </button>
+  </div>
+  {branded && <AgentPanel />}
+
+  <div class="rp pack" role="region" aria-label="Area pack, two A4 pages" tabindex="0">
+    <article class="rp-page">
+      <header class="rp-head">
+        <div class="rp-brand">
+          <Logo /> za-stats <span>Area pack</span>
+        </div>
+        <div class="rp-issue">
+          Issued {issued} · Crime data to {dataTo}
+        </div>
+      </header>
+      <div class="rp-title">
+        <h1 id="pack-title">Areas compared</h1>
+        <p class="rp-where">
+          The same ratings as each area page. Crime is recorded per resident, against the SA rate.
+        </p>
+      </div>
+      <div id="pack-one" class="pack-body">
+        <p class="muted">Loading…</p>
+      </div>
+      {branded && (
+        <p class="rp-agent-line" data-agent-line hidden>
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {home} · Issued {issued}
+          </span>
+        </p>
+      )}
+      <footer class="rp-foot">
+        <span id="pack-urls">
+          Full profiles: <b>{home}</b>
+        </span>
+        <span>Page 1 of 2</span>
+      </footer>
+    </article>
+
+    <article class="rp-page">
+      <header class="rp-head">
+        <div class="rp-brand">
+          <Logo /> za-stats <span>Area pack</span>
+        </div>
+        <div class="rp-issue">Issued {issued}</div>
+      </header>
+      <div id="pack-two" class="pack-body"></div>
+      {branded && (
+        <p class="rp-agent-line" data-agent-line hidden>
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {home} · Issued {issued}
+          </span>
+        </p>
+      )}
+      <footer class="rp-foot rp-sources">
+        <p>
+          <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA, own processing);
+          Department of Basic Education; © OpenStreetMap contributors (ODbL); Auditor-General. Methods at{" "}
+          {home}/about/.
+        </p>
+        <p>
+          Figures describe each whole police-precinct area, not one street. Informational only, not security,
+          financial or legal advice.
+        </p>
+        <div class="rp-foot-line">
+          <span>za-stats · {home}</span>
+          <span>Page 2 of 2</span>
+        </div>
+      </footer>
+    </article>
+  </div>
+
+  <script type="application/json" id="pack-config" set:html={inlineJson(config)} />
+</Base>
+
+<script>
+  import { initPack } from "../scripts/pack";
+  initPack();
+</script>
+
+<style is:global>
+  .pack-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3mm;
+  }
+  .pack-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    table-layout: fixed;
+  }
+  .pack-table th,
+  .pack-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 1.2mm 1.5mm;
+    border-bottom: 1px solid var(--rule-soft, #ddd);
+  }
+  .pack-table thead th {
+    font-family: var(--serif);
+    font-size: 11pt;
+    border-bottom: 2px solid var(--ink);
+  }
+  .pack-table tbody th {
+    width: 24mm;
+    font-weight: 600;
+    color: var(--soft);
+  }
+  .pack-table .pw {
+    display: block;
+    font-weight: 700;
+  }
+  .pack-table .pd {
+    display: block;
+    color: var(--ink-2, #444);
+  }
+  .pack-verdicts p {
+    font-size: 8.5pt;
+    margin: 0 0 2mm;
+  }
+  .pack-h2 {
+    font-family: var(--serif);
+    font-size: 11pt;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 1mm;
+  }
+</style>

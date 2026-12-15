@@ -5,12 +5,15 @@ import { getMeta } from "../lib/data";
 import { num } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
 import { signupTarget, SIGNUP_LISTS } from "../lib/signup";
+import { branding, GATE_COUNT } from "../lib/branding";
+import { AGENT_LABEL, ZA_LINE } from "../lib/agent";
 
 const meta = getMeta();
+const brand = branding();
 // No sign-up box, and no button pointing at one, until the owner sets a sign-up target (lib/signup.ts).
 const collecting = Boolean(signupTarget({ ...process.env, ...import.meta.env }));
 const description =
-  "za-stats for estate agents and property professionals: two-page area reports, an area widget for your listings and side-by-side comparisons, free in beta.";
+  "za-stats for estate agents and property professionals: two-page area reports, an area widget for your listings and side-by-side comparisons and a free branded agent pack, free in beta.";
 ---
 
 <Base title="For estate agents" description={description}>
@@ -57,12 +60,50 @@ const description =
     </div>
   </div>
 
-  <h2 id="beta">Free in beta</h2>
+  <h2 id="pack">The free agent pack</h2>
+  <div class="card" data-agent-pack={brand.on ? "on" : "paused"}>
+    {brand.on ? (
+      <>
+        <p>
+          Put your name, agency and phone on any area report, or on a pack of up to three areas side by side
+          (pick them on <a href={url("compare/")}>compare</a>, then press “Print as a pack”). Both print on
+          two A4 pages. Each page carries your details in quotes, in a box labelled “{AGENT_LABEL}”, and under
+          it a fixed line: “{ZA_LINE}”, with the za-stats address and the issue date. Names that mention
+          za-stats or the police, or claim safe, verified or certified, are not printed. Share an area with a
+          buyer on WhatsApp in one tap.
+        </p>
+        <p class="small muted">
+          Your details stay in your browser: they are never sent to za-stats or anyone else, and you can clear
+          them at any time. Branding switches itself off if any of the site's {GATE_COUNT} published truth
+          checks fails (<a href={url("branding.json")}>today's checks</a>): the same checks that stop a
+          release, run again on every build, so your name never sits under a figure one of them has caught.
+        </p>
+      </>
+    ) : (
+      <p>
+        Branded printing is paused: one of the site's truth checks is failing (
+        <a href={url("branding.json")}>see which</a>), and we will not put your name under it. Reports and
+        packs still print with za-stats branding.
+      </p>
+    )}
+    <p class="btn-row">
+      <a class="btn" href={`${areaUrl("douglasdale")}report/`}>
+        Try it on a report
+      </a>{" "}
+      <a class="btn" href={url("pack/?ids=douglasdale,sandton,randburg")}>
+        A 3-area pack
+      </a>
+    </p>
+  </div>
+
+  <h2 id="beta">Free in beta: what would you pay for?</h2>
   <div class="card">
     <p>
-      Everything on za-stats is free while it is in beta: every area profile, report, ranking, comparison and
-      the widget, all with za-stats branding. Nothing is for sale. What would you pay for, if anything? Tell
-      us below.
+      Everything on za-stats is free while it is in beta: every area profile, report, ranking, comparison, the
+      widget and the agent pack. Nothing is for sale, and there is no paid plan.
+      {collecting
+        ? " What would you pay for, if anything? Tell us below."
+        : " What would you pay for, if anything? There is no way to tell us on the site yet: it collects no contact details until the person responsible for them is named on the privacy page."}
     </p>
   </div>
 

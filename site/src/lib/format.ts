@@ -86,3 +86,13 @@ export function logPosition(ratio: number | null | undefined, limit = 4): number
   const span = Math.log2(limit);
   return Math.max(0, Math.min(100, ((Math.log2(ratio) + span) / (2 * span)) * 100));
 }
+
+/**
+ * Index of the first year with a figure in any of the series (0 when all are empty). Charts and their
+ * captions start there, not at the first year of the table: the headline total leaves out commercial crime,
+ * which SAPS split out only from 2015/16, so "2008/09 to 2025/26" over seven empty years misstates the span.
+ */
+export function firstWithData(...series: (number | null | undefined)[][]): number {
+  const firsts = series.map((xs) => xs.findIndex((v) => v !== null && v !== undefined)).filter((i) => i >= 0);
+  return firsts.length ? Math.min(...firsts) : 0;
+}

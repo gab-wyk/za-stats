@@ -97,6 +97,19 @@ def fix_coords(lat: Any, lon: Any) -> tuple[float | None, float | None]:
     return None, None
 
 
+# The DBE masterlist arrives with Afrikaans letters mis-decoded: the byte for "Ê" (0xCA) or "Ë" (0xCB) read as
+# Shift-JIS half-width katakana, after which title-casing capitalised the next letter ("PrimﾊRe Skool").
+MOJIBAKE = {"\uff8a": "ê", "\uff8b": "ë"}
+_MOJIBAKE = re.compile("([\uff8a\uff8b])([A-Z]?)")
+
+
+def fix_mojibake(name: Any) -> Any:
+    """'Rusthof PrimﾊRe Skool' -> 'Rusthof Primêre Skool', 'HoﾋRskool' -> 'Hoërskool'. Other values unchanged."""
+    if not isinstance(name, str):
+        return name
+    return _MOJIBAKE.sub(lambda m: MOJIBAKE[m.group(1)] + m.group(2).lower(), name)
+
+
 def parse_masterlist(raw: pd.DataFrame) -> pd.DataFrame:
     """Open schools with clean columns. ``raw`` is the sheet read with ``header=None``."""
     head = next(
@@ -118,7 +131,7 @@ def parse_masterlist(raw: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(
         {
             "emis": pd.to_numeric(df[emis], errors="coerce"),
-            "name": df[name].astype(str).str.split().str.join(" ").str.title() if name else "",
+            "name": df[name].astype(str).str.split().str.join(" ").str.title().map(fix_mojibake) if name else "",
             "sector": df[sector].astype(str).str.strip().str.lower() if sector else "public",
             "phase": df[phase].map(phase_of) if phase else "other",
             "quintile": pd.to_numeric(df[quint].astype(str).str.extract(r"(\d)")[0], errors="coerce")

@@ -39,7 +39,7 @@ export function areaFaq(
     const bits: string[] = [];
     if (c.violent)
       bits.push(
-        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${c.violent.word.charAt(0).toLowerCase()}${c.violent.word.slice(1)}. ${c.violent.note}. Per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
+        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${c.violent.word.charAt(0).toLowerCase()}${c.violent.word.slice(1).replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 the SA rate")}. ${c.violent.note}. Per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
       );
     if (c.property)
       bits.push(
@@ -65,7 +65,7 @@ export function areaFaq(
     const health = get("health");
     const transport = get("transport");
     life.push(
-      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num((food?.in_area ?? 0) + (food?.near ?? 0))} food shops, ${num((health?.in_area ?? 0) + (health?.near ?? 0))} health facilities (clinics, hospitals, doctors) and ${num((transport?.in_area ?? 0) + (transport?.near ?? 0))} transport stops in and around it.`,
+      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num(food?.in_area ?? 0)} food shops, ${num(health?.in_area ?? 0)} health facilities (clinics, hospitals, doctors) and ${num(transport?.in_area ?? 0)} transport stops inside it.`,
     );
   }
   if (life.length) out.push({ q: `What is it like to live in ${s.name}?`, a: life.join(" ") });

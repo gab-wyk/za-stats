@@ -11,7 +11,7 @@ import Scorecard from "../../../components/Scorecard.astro";
 import { getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel } from "../../../lib/format";
 import { getScorecard, verdict } from "../../../lib/scores";
-import { visitorText } from "../../../lib/glance";
+import { carNoteText, visitorText } from "../../../lib/glance";
 import { areaUrl } from "../../../lib/paths";
 
 export function getStaticPaths() {
@@ -48,6 +48,11 @@ const full = new URL(areaUrl(id), Astro.site).href;
       {card.visitor && (
         <p class="small caveat" data-visitor>
           <strong>Visitors and commuters.</strong> {visitorText(station.name, card.visitor)}
+        </p>
+      )}
+      {card.carNote && (
+        <p class="small caveat" data-car-note>
+          <strong>Theft from cars.</strong> {carNoteText(station.name, card.carNote)}
         </p>
       )}
       <Scorecard station={station} card={card} compact />

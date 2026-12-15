@@ -1,6 +1,13 @@
 /** Home page search. All DOM is built with textContent: no HTML strings, nothing to inject. */
 import { containingArea, nearest } from "../lib/geo";
-import { inUmbrella, matchedPlace, searchAreas, umbrellaFor } from "../lib/search";
+import {
+  inUmbrella,
+  matchedPlace,
+  searchAreas,
+  suburbPageFor,
+  umbrellaFor,
+  type SuburbPage,
+} from "../lib/search";
 import { areaUrl, url } from "../lib/paths";
 import type { FinderRow } from "../lib/finder";
 import { bandTone, bandWord, districtLabel } from "../lib/scale";
@@ -86,7 +93,31 @@ function resultItem(row: Row, extra?: string): HTMLLIElement {
   return li;
 }
 
+/** The suburb pilot pages inlined in the page (pages/index.astro), or none. */
+function suburbPages(): SuburbPage[] {
+  try {
+    return JSON.parse(document.getElementById("suburb-pages")?.textContent ?? "[]") as SuburbPage[];
+  } catch {
+    return [];
+  }
+}
+
+function suburbItem(p: SuburbPage): HTMLLIElement {
+  const li = el("li", "result-row");
+  const a = el("a", "result");
+  a.href = url(`suburb/${p.slug}/`);
+  const left = el("div");
+  left.append(
+    el("div", undefined, p.name),
+    el("div", "where", `Suburb page · crime for the ${p.precinct} police area`),
+  );
+  a.append(left);
+  li.append(a);
+  return li;
+}
+
 export function initSearch(): void {
+  const pages = suburbPages();
   const form = document.getElementById("search-form") as HTMLFormElement | null;
   const input = document.getElementById("q") as HTMLInputElement | null;
   const list = document.getElementById("results") as HTMLUListElement | null;
@@ -158,17 +189,19 @@ export function initSearch(): void {
       li.append(f, document.createTextNode(". The biggest areas:"));
       group.push(li);
     }
+    const sub = suburbPageFor(pages, q);
     show([
       ...group,
+      ...(sub ? [suburbItem(sub.page)] : []),
       ...hits.map((r) => {
         const place = matchedPlace(r, q);
         return resultItem(r, place ? `Takes in ${place} · ${districtLabel(r.district)}` : undefined);
       }),
     ]);
-    if (hits.length) {
+    if (hits.length || sub) {
       say("");
       sayLater(
-        `${hits.length} ${hits.length === 1 ? "area" : "areas"} found. Press the down arrow to choose, or Enter for the first.`,
+        `${hits.length + (sub ? 1 : 0)} ${hits.length + (sub ? 1 : 0) === 1 ? "result" : "results"} found. Press the down arrow to choose, or Enter for the first.`,
       );
     } else {
       window.clearTimeout(sayTimer);
@@ -215,6 +248,12 @@ export function initSearch(): void {
     }
     const first = searchAreas(rows, q, 1)[0];
     const named = (n: string) => n.toLowerCase() === q.toLowerCase();
+    // A suburb with its own pilot page, named exactly: that page, unless an area has the very same name.
+    const sub = suburbPageFor(pages, q);
+    if (sub?.exact && !(first && named(first.name))) {
+      window.location.assign(url(`suburb/${sub.page.slug}/`));
+      return;
+    }
     const exact = first && (named(first.name) || (first.places ?? []).some(named));
     // A city name: its ranking, not the city-centre precinct that happens to share the name.
     const u = umbrellaFor(q);

@@ -43,8 +43,8 @@ jobs:
         # The same sources as the deployed site. Ookla speed tests (CC BY-NC-SA) stay off: ZASTATS_NONCOMMERCIAL
         # is never set to "1" in any workflow (scripts/check-release.mjs fails the build if it is).
         run: python -m zastats build
-      - name: Sprint 1 gates over the built data
-        run: pytest -q tests/test_sprint1.py
+      - name: Sprint 1 and 2 gates over the built data
+        run: pytest -q tests/test_sprint1.py tests/test_sprint2.py
         env:
           ZASTATS_REQUIRE_SITE: "1"
       - uses: actions/upload-artifact@v4

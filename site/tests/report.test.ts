@@ -20,6 +20,7 @@ const card = (over: Partial<Scorecard>): Scorecard => ({
   schools: null,
   visitorCaveat: false,
   visitor: null,
+  carNote: null,
   mixed: false,
   ...over,
 });

@@ -161,6 +161,7 @@ MIN_TREND_POINTS = 6
 PERMUTATIONS = 999
 LOCAL_PERMUTATIONS = 9999
 ALPHA = 0.05  # false-discovery rate for trends and hotspots
+FRAGILE_MARGIN = 0.01  # a trend label this close to ALPHA is marked fragile (Sprint 1 judge, F4)
 MONTH_COVERAGE = 0.98  # months reported by fewer stations than this share are left out of windows
 EXPECTED_FDR = 0.10  # false-discovery rate for "well above/below expected"
 EXPECTED_BAND = 0.10  # one-sided tail used only when no q-value is available
@@ -600,6 +601,15 @@ def trend_label(t: dict[str, Any] | None) -> str | None:
     return "no-clear-trend"
 
 
+def trend_fragile(t: dict[str, Any] | None) -> bool:
+    """A label whose adjusted p-value sits within ``FRAGILE_MARGIN`` of ``ALPHA``, either side: one more year
+    of figures could flip it (Rondebosch: q = 0.045, "falling"). Marked so a refresh flip is not news."""
+    if t is None or t["p"] is None:
+        return False
+    p = t["q"] if t.get("q") is not None else t["p"]
+    return abs(p - ALPHA) <= FRAGILE_MARGIN
+
+
 def opened(series: list[float | None]) -> int | None:
     """Index of the first year with any recorded crime, when earlier years exist and are empty."""
     first = next((i for i, v in enumerate(series) if v is not None and not math.isnan(v) and v > 0), None)
@@ -959,6 +969,7 @@ def analyse(
     for sid in ids:
         for t in trends[sid].values():
             t["label"] = trend_label(t)
+            t["fragile"] = trend_fragile(t)
 
     # Momentum: last 12 months vs the 12 before.
     tot_m = months[months["category"] == config.TOTAL]
@@ -1170,6 +1181,7 @@ def analyse(
                     "slope_pct": t["slope_pct"],
                     "p": t["p"],
                     "q": t.get("q"),
+                    "fragile": bool(t.get("fragile")),
                     "count": int(c),
                 }
             )

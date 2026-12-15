@@ -26,7 +26,7 @@ from typing import Any
 
 import pandas as pd
 
-from . import analysis, config, flags
+from . import analysis, config, flags, pilots
 from .saps import fiscal_year_of
 
 TREND_WINDOW = 5
@@ -89,6 +89,15 @@ def load_canonical(src: Path = config.CANONICAL_DIR) -> dict[str, Any]:
     }
 
 
+def _schools(df: pd.DataFrame | None) -> pd.DataFrame | None:
+    """The canonical schools, with DBE names re-decoded (a canonical file ingested before the fix keeps them)."""
+    if df is None:
+        return None
+    from .schools import fix_mojibake
+
+    return df.assign(name=df["name"].map(fix_mojibake))
+
+
 def load_area_data(src: Path) -> dict[str, Any]:
     """Optional area-profile tables. Each is None until its pipeline step has run."""
 
@@ -105,7 +114,7 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "amenity_points": pd.read_parquet(pts) if pts.exists() else None,
         "municipal_audit": csv("municipal_audit.csv"),
         "places": with_curated_places(csv("places.csv")),
-        "schools": csv("schools.csv"),
+        "schools": _schools(csv("schools.csv")),
         "access": csv("access.csv"),
         "census_muni": csv("census_muni.csv"),
         "muni_finance": csv("muni_finance.csv"),
@@ -720,7 +729,21 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "sources": canonical["sources"],
     }
     add_neighbours(docs, profile["neighbours"])
+    # The suburb pilot (zastats/pilots.py): at most 50 suburb pages, by a fixed, published rule.
+    suburb_pilots = pilots.select(
+        canonical.get("places"),
+        canonical.get("schools"),
+        canonical.get("amenity_points"),
+        canonical["stations"],
+        canonical["aliases"],
+        rated={
+            sid: d["data_status"] == "ok" and bool((d.get("analysis") or {}).get("rated")) for sid, d in docs.items()
+        },
+        population={sid: (d.get("area") or {}).get("population") for sid, d in docs.items()},
+        geo=canonical.get("areas_geo"),
+    )
     return {
+        "pilots": suburb_pilots,
         "meta": meta_doc,
         "index": index_rows,
         "stations": docs,
@@ -1188,6 +1211,7 @@ def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
 
     dump(out / "meta.json", result["meta"])
     dump(out / "index.json", result["index"])
+    dump(out / "pilots.json", result.get("pilots") or [])
     if result.get("analysis"):
         dump(out / "analysis.json", result["analysis"])
     for sid, doc in result["stations"].items():

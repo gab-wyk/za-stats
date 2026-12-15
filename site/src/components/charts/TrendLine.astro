@@ -4,7 +4,7 @@
  * (Census 2022 residents for every year), or as plain counts for areas too small to rate:
  * one axis, two lines named at their ends, a hover label per year.
  */
-import { num } from "../../lib/format";
+import { firstWithData, num } from "../../lib/format";
 
 interface Props {
   name: string;
@@ -16,7 +16,13 @@ interface Props {
   /** "rate": per 100 000 residents; "count": cases. */
   unit?: "rate" | "count";
 }
-const { name, province, years, series, provinceAvg, unit = "rate" } = Astro.props;
+const props = Astro.props;
+const { name, province, unit = "rate" } = props;
+// F3: the axis and caption start at the first year with a figure (2015/16 for the headline total).
+const from = firstWithData(props.series, props.provinceAvg);
+const years = props.years.slice(from);
+const series = props.series.slice(from);
+const provinceAvg = props.provinceAvg.slice(from);
 const perRes = unit === "rate";
 const W = 100;
 const H = 100;

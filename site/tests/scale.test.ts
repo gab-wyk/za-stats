@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  aboutHeadline,
+  headlineWord,
   betterShare,
   crimeShare,
   bandLevel,
@@ -110,21 +112,45 @@ describe("crime against the SA rate (2R)", () => {
       { key: "rape", label: "rape", ratio: 0.5, count: 30 },
     ]);
     expect(v).toBe("Recorded: murder 0,7×, carjacking 8,3× the SA rate");
-    // Sea Point (acceptance A1): one murder is a count, not a ratio.
+    // Sea Point (acceptance A1): one murder leads with the count; its smoothed ratio follows in brackets, so every
+    // murder line carries the same unit (Red Team Sprint 2, S3: "murder 8 cases" beside "murder 1,8×").
     expect(
       violentNote([
         { key: "murder", label: "murder", ratio: 0.37, count: 1 },
         { key: "robbery-aggravating", label: "armed robbery", ratio: 0.9, count: 80 },
       ]),
-    ).toBe("Recorded: murder 1 case, armed robbery 0,9× the SA rate");
+    ).toBe("Recorded: murder 1 case (0,4×), armed robbery 0,9× the SA rate");
     expect(
       propertyNote([
         { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 35.2, count: 3000 },
         { key: "burglary-residential", label: "home burglary", ratio: 1.9, count: 300 },
       ]),
     ).toBe("Recorded: home burglary 1,9×, theft from cars 35× the SA rate");
+    expect(violentNote([{ key: "murder", label: "murder", ratio: 1.81, count: 6 }])).toBe(
+      "Recorded: murder 6 cases (1,8×)",
+    );
     expect(ratioText(0.04)).toBe("0,0×");
     expect(ratioText(18.56)).toBe("19×");
+  });
+});
+
+describe("F5: 'About the SA rate' never hides a high figure (Red Team Sprint 2, S3)", () => {
+  const c = (key: string, ratio: number, count: number | null = 40) => ({ key, label: key, ratio, count });
+  it("leads with murder at 1,5× or more, else the highest shown crime at 2× or more", () => {
+    // Steenberg: murder 2,1×.
+    const steenberg = aboutHeadline(2, [c("murder", 2.08), c("robbery-aggravating", 1.3)]);
+    expect(steenberg?.key).toBe("murder");
+    expect(headlineWord("About the SA rate", steenberg)).toBe("About the SA rate, but murder 2,1×");
+    // Murder wins over a higher other crime; with few cases murder still counts (its ratio is shown).
+    expect(aboutHeadline(2, [c("murder", 1.6, 4), c("carjacking", 3)])?.key).toBe("murder");
+    expect(aboutHeadline(2, [c("murder", 0.9), c("assault-gbh", 3.6)])?.key).toBe("assault-gbh");
+    // Beacon Bay: murder 0,6×, nothing at 2×: the plain word.
+    expect(aboutHeadline(2, [c("murder", 0.58, 8), c("robbery-aggravating", 1.4)])).toBeNull();
+    // A few-case crime other than murder prints a count, not a ratio, so it cannot be the headline.
+    expect(aboutHeadline(2, [c("murder", 0.9), c("carjacking", 4, 3)])).toBeNull();
+    // Only the About band: "Above" already says it.
+    expect(aboutHeadline(3, [c("murder", 2.5)])).toBeNull();
+    expect(headlineWord("About the SA rate", null)).toBe("About the SA rate");
   });
 });
 

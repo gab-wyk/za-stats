@@ -44,6 +44,13 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
         are never sent to us. Clear them by removing them from the home page or by clearing this site's data
         in your browser.
       </li>
+      <li id="agents">
+        <strong>Your name for printing (agents).</strong> If you add your name, agency or phone to a report or
+        area pack, they are kept in your browser's local storage (under the key <code>zastats-agent</code>)
+        and written onto the page by your browser when you print. They are never sent to us or anyone else:
+        not when you print, not when you share a link. Press “Clear” beside them, or clear this site's data,
+        to remove them.
+      </li>
       <li>Nothing else is stored. There are no cookies, no fingerprinting and no advertising identifiers.</li>
     </ul>
 
@@ -64,6 +71,11 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
         <a href="https://openfreemap.org">OpenFreeMap</a> and terrain tiles from the AWS Open Data terrain
         tiles (Amazon S3), only when you open or scroll to a map. Like any web request, these reveal your IP
         address and the map area shown to those services.
+      </li>
+      <li>
+        <strong>Share on WhatsApp</strong> is a plain link to WhatsApp (<code>wa.me</code>, Meta) carrying the
+        page's address and title. Nothing is sent unless you press it, and it never carries your saved areas
+        or your name for printing.
       </li>
       <li>
         Our pages are hosted on GitHub Pages, which keeps standard server logs (IP address, page, time) under

@@ -42,6 +42,14 @@ if (existsSync(workflows)) {
     const y = readFileSync(join(workflows, f), "utf8");
     if (/ZASTATS_NONCOMMERCIAL\s*:\s*["']?(1|true|yes)["']?/i.test(y))
       fail(`${f}: sets ZASTATS_NONCOMMERCIAL to on (Ookla speed tests are non-commercial only)`);
+    // Every deploy path runs the truth gates (Red Team Sprint 2, B1): a workflow that publishes the site
+    // runs the site tests (tests/gates.test.ts) before it builds, on push and on a manual run alike.
+    if (/upload-pages-artifact/.test(y)) {
+      const tests = y.search(/run:\s*(npm ci && )?npm test\b/);
+      const build = y.search(/run:\s*(npm ci && )?npm run build\b/);
+      if (tests < 0 || build < 0 || tests > build)
+        fail(`${f}: deploys the site without running the truth gates (npm test) before the build`);
+    }
   }
 }
 
@@ -70,6 +78,8 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
+  // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
+  if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
 if (!existsSync(root)) {
   console.error(`check-release: no built site at ${root}`);
@@ -98,6 +108,8 @@ function tiles(html) {
 }
 const areaDir = join(root, "area");
 let areas = 0;
+let clinicNotes = 0;
+const metaYears = JSON.parse(read("data/meta.json") ?? "{}").years ?? [];
 if (existsSync(areaDir)) {
   for (const id of readdirSync(areaDir)) {
     const page = read(`area/${id}/index.html`);
@@ -117,6 +129,24 @@ if (existsSync(areaDir)) {
         if (b && Number(b[1].replace(/ /g, "").replace(",", ".")) >= 1)
           fail(`area/${id} ${where}: break-ins "${t.word}" beside home burglary at or above the SA rate`);
       }
+    }
+    // Sprint 2, F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped nearby.
+    const st = JSON.parse(read(`data/stations/${id}.json`) ?? "null");
+    const health = st?.amenities?.counts?.find((c) => c.key === "health");
+    const near = st?.living?.clinics?.nearest_km;
+    if (report && health && health.in_area === 0 && st.living.clinics.nearest && near !== null && near <= 5) {
+      clinicNotes++;
+      if (!/data-clinic-outside/.test(report))
+        fail(
+          `area/${id}/report: "Clinics and hospitals 0" beside a clinic mapped ${near} km away, unexplained`,
+        );
+    }
+    // F3: the trend chart's caption starts at the first year it draws, never over empty years.
+    const cap = /Serious crime (?:per 100 000 residents|cases) a year, (\d{4}\/\d{2}) to/.exec(text(page));
+    if (cap && st?.series) {
+      const first = metaYears[st.series.findIndex((v) => v !== null)];
+      if (first && cap[1] !== first)
+        fail(`area/${id}: trend caption starts ${cap[1]}, the first figure is ${first}`);
     }
     // The visitor caveat travels with the area: the embed carries it wherever the page does.
     if (/data-visitor/.test(page) && !/data-visitor/.test(embed))
@@ -175,11 +205,117 @@ if (/fell about [\d,]+% a year from 2016\/17|Improving: fell/.test(hd))
 const bramley = text(read("area/bramley/report/index.html") ?? "");
 if (/Clinics, shops and transport stops are close at hand/.test(bramley))
   fail('bramley report: "clinics close at hand" beside no mapped clinics');
+// F1, the judge's case: Bramley's report reconciles "Clinics and hospitals 0" with Masakhane Clinic 0,8 km.
+const bramleyReport = read("area/bramley/report/index.html");
+if (bramleyReport && !/data-clinic-outside/.test(bramleyReport))
+  fail("bramley report: no line reconciling 0 mapped clinics with the nearest clinic (F1)");
 for (const id of ["bramley", "sea-point", "sandton"]) {
   const r = read(`area/${id}/report/index.html`);
   if (r && (/, change<\/th>/.test(r) || !/<th class="r">[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
     fail(`${id} report: a partial-year change column without its comparison window`);
 }
+
+// ---- Sprint 2: the suburb pilot ----------------------------------------------------------------------
+// At most 50 pages, at most one per precinct; H1 "[Suburb]: crime for the [Precinct] police area"; the first
+// sentence names the precinct and says the figures are the whole police area's; no "safe" in title or H1;
+// self-canonical (indexable), and in the sitemap.
+const pilotData = JSON.parse(read("data/pilots.json") ?? "[]");
+const suburbDir = join(root, "suburb");
+const suburbPages = existsSync(suburbDir) ? readdirSync(suburbDir) : [];
+if (suburbPages.length > 50) fail(`suburb pilot: ${suburbPages.length} pages (at most 50)`);
+if (suburbPages.length !== pilotData.length)
+  fail(`suburb pilot: ${suburbPages.length} pages built for ${pilotData.length} in pilots.json`);
+const perPrecinct = new Set();
+const sitemap = read("sitemap.xml") ?? "";
+for (const p of pilotData) {
+  if (perPrecinct.has(p.station_id)) fail(`suburb pilot: two pages in ${p.station_id}`);
+  perPrecinct.add(p.station_id);
+  const html = read(`suburb/${p.slug}/index.html`);
+  if (!html) {
+    fail(`suburb/${p.slug}: not built`);
+    continue;
+  }
+  const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? "";
+  const h1 = text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").trim();
+  // The precinct as its own area page names it (display names: "Johannesburg Central", not "JHB Central").
+  const precinct = text(
+    /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(`area/${p.station_id}/index.html`) ?? "")?.[1] ?? "",
+  ).trim();
+  if (/\bsafe/i.test(title) || /\bsafe/i.test(h1)) fail(`suburb/${p.slug}: "safe" in the title or H1`);
+  if (h1 !== `${p.name}: crime for the ${precinct} police area`)
+    fail(`suburb/${p.slug}: H1 "${h1}" is not "${p.name}: crime for the ${precinct} police area"`);
+  const lead = text(/<p[^>]*data-pilot-lead[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "").trim();
+  const first = lead.split(/(?<=\.) /)[0] ?? "";
+  if (!first.includes(`${precinct} police area`) || !/whole .* police area/.test(first))
+    fail(
+      `suburb/${p.slug}: the first sentence does not name ${precinct} and the whole police area: ${first}`,
+    );
+  // Every police area the suburb spans is named, the page's own first (Red Team Sprint 2, minor 1).
+  for (const sp of (p.spans ?? []).slice(1)) {
+    const other = text(
+      /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(`area/${sp.id}/index.html`) ?? "")?.[1] ?? "",
+    ).trim();
+    if (!lead.includes(`${other} (${Math.round(sp.share * 100)}%)`))
+      fail(`suburb/${p.slug}: spans ${other} but the lead does not name it with its share`);
+  }
+  if (
+    !/<link rel="canonical" href="[^"]*\/suburb\/[^"]+\/"/.test(html) ||
+    /name="robots" content="noindex"/.test(html)
+  )
+    fail(`suburb/${p.slug}: not self-canonical and indexable`);
+  if (!sitemap.includes(`/suburb/${p.slug}/`)) fail(`suburb/${p.slug}: missing from the sitemap`);
+  // Something specific to the suburb, or no page (the Red Team's doorway objection).
+  if (!/data-pilot-schools/.test(html) || (html.match(/<dt[\s>]/g) ?? []).length < 3)
+    fail(`suburb/${p.slug}: no suburb-specific schools and places`);
+}
+
+// ---- Sprint 2: the agent pack -------------------------------------------------------------------------
+// Branding only while every truth gate passes (lib/branding.ts publishes branding.json); the agent's fields
+// can never be submitted (no name, in no form); every WhatsApp link is wa.me with only a page address.
+const brandingState = JSON.parse(read("branding.json") ?? "null");
+if (!brandingState && agents) fail("branding.json: missing (lib/branding.ts did not run)");
+let brandedPages = 0;
+let whatsapp = 0;
+function checkAgent(rel, html) {
+  if (/data-agent-panel/.test(html)) {
+    brandedPages++;
+    if (!brandingState?.on || brandingState.gates.some((g) => !g.ok))
+      fail(`${rel}: carries the agent panel while a truth gate fails (${brandingState?.reason})`);
+    for (const m of html.matchAll(/<input[^>]*data-agent-field[^>]*>/g))
+      if (/\sname=/.test(m[0])) fail(`${rel}: an agent field has a name, so a form could submit it`);
+    for (const f of html.matchAll(/<form[\s\S]*?<\/form>/g))
+      if (/data-agent-field/.test(f[0])) fail(`${rel}: an agent field sits inside a <form>`);
+    if (!/data-agent-line/.test(html)) fail(`${rel}: the agent panel without the locked line`);
+    for (const m of html.matchAll(/<p class="rp-agent-line"[\s\S]*?<\/p>/g)) {
+      if (!/Issued /.test(text(m[0])))
+        fail(`${rel}: the agent line lacks the za-stats address and issue date`);
+      // The agent's words sit under the "unverified" label; za-stats' sentence is on its own row (S2).
+      if (!/Agent(&#39;|'|’)s details \(unverified\):/.test(m[0]) || !/class="rp-agent-za"/.test(m[0]))
+        fail(`${rel}: the agent's details are not set apart as unverified`);
+    }
+  }
+  for (const m of html.matchAll(/href="(https:\/\/wa\.me\/[^"]*)"/g)) {
+    whatsapp++;
+    const href = m[1].replace(/&amp;/g, "&");
+    if (!/^https:\/\/wa\.me\/(\?text=[^&]*)?$/.test(href))
+      fail(`${rel}: WhatsApp link carries more than a text: ${href}`);
+  }
+}
+for (const rel of [
+  "pack/index.html",
+  "agents/index.html",
+  "area/douglasdale/report/index.html",
+  "area/douglasdale/index.html",
+])
+  checkAgent(rel, read(rel) ?? "");
+if (existsSync(areaDir))
+  for (const id of readdirSync(areaDir)) {
+    const r = read(`area/${id}/report/index.html`);
+    if (r) checkAgent(`area/${id}/report`, r);
+  }
+if (/R249|per month|\/month|Pro plan/i.test(text(agents))) fail("agents: pricing is still shown");
+if (agents && !/Free in beta: what would you pay for\?/.test(text(agents)))
+  fail('agents: no "Free in beta: what would you pay for?"');
 
 const privacy = read("privacy/index.html") ?? "";
 const envTarget = Boolean(process.env.PUBLIC_SIGNUP_URL?.trim() || process.env.PUBLIC_SIGNUP_EMAIL?.trim());
@@ -200,5 +336,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages (${areas} areas) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages, branding ${brandingState?.on ? `on in ${brandedPages} pages` : "off"}, ${whatsapp} WhatsApp links) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );

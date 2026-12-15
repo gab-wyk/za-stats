@@ -14,6 +14,7 @@ import {
   ratioText,
   schoolsGate,
   type Tone,
+  type CarNote,
   type VisitorReason,
 } from "./scale";
 import { schoolCounts } from "./scores";
@@ -62,6 +63,14 @@ export function visitorText(name: string, v: VisitorReason): string {
     // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
     return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}: visitors, workers and shoppers add to ${v.crime.label}. It is counted per resident, so ${v.crime.label} reads higher than the risk to residents.`;
   return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
+}
+
+/**
+ * The theft-from-cars note in words (lib/scale.ts carNote): theft from cars only, and it says so. Deliberately
+ * free of the caveat's phrases ("risk to residents", "visitors, workers and shoppers"), which belong to the rule.
+ */
+export function carNoteText(name: string, c: CarNote): string {
+  return `Theft from cars in ${name} is recorded at ${ratioText(c.ratio)} the SA rate per resident. It is counted where a car is broken into, not where its owner lives: if many cars parked here belong to people who come to work or shop, this one figure overstates what happens to residents' own cars. The figures do not show how many do. Nothing else is discounted: the highest of murder, rape and serious assault here is ${ratioText(c.resident)} the SA rate.`;
 }
 
 export function glanceTiles(s: Station, card: Scorecard): Tile[] {
@@ -154,6 +163,8 @@ export interface AreaCard {
   caveat: boolean;
   /** The visitor caveat in words (visitorText), when it applies. */
   caveatText: string | null;
+  /** The theft-from-cars note (carNoteText), when it applies. */
+  carNote?: string | null;
   mixed: boolean;
   tiles: Tile[];
   trend: { word: string; tone: string; detail: string } | null;

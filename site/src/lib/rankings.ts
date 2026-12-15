@@ -119,11 +119,13 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       key: "improving",
       title: "Clearest fall in recorded crime",
       blurb: "Clearest ten-year fall in recorded serious crime (a tested trend, not one good year).",
-      note: "Areas next to a police station that opened in the last ten years are left out: a fall there can be territory handed to the new station.",
+      note: 'Areas next to a police station that opened in the last ten years are left out: a fall there can be territory handed to the new station. "Borderline test": the trend only just passes, so it could change with the next year of figures.',
       rows: take(
         (x) => trend(x.s)?.label === "falling",
         (x) => trend(x.s)?.slope_pct ?? 0,
-        (x) => `${num(Math.abs(trend(x.s)?.slope_pct ?? 0), 1)}% a year`,
+        // F4: a fall whose test only just passes is marked, so a flip next release is not news.
+        (x) =>
+          `${num(Math.abs(trend(x.s)?.slope_pct ?? 0), 1)}% a year${trend(x.s)?.fragile ? " (borderline test)" : ""}`,
       ),
     },
     {

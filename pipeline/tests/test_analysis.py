@@ -196,3 +196,17 @@ def test_smoothed_rates_of_large_areas_stay_close_to_their_own_rate():
     med = group.map(prior["median_rate"])
     lo, hi = np.minimum(raw, med), np.maximum(raw, med)
     assert ((sm >= lo * 0.98) & (sm <= hi * 1.3)).all()
+
+
+def test_trend_fragile_marks_labels_near_the_cut_off():
+    """F4 (Sprint 1 judge): Rondebosch's q = 0.045 sits 0.005 from the 0.05 cut-off; one more year could flip it."""
+    from zastats.analysis import ALPHA, FRAGILE_MARGIN, trend_fragile
+
+    assert FRAGILE_MARGIN == 0.01 and ALPHA == 0.05
+    assert trend_fragile({"p": 0.004, "q": 0.0453, "slope_pct": -9.8})
+    assert trend_fragile({"p": 0.03, "q": 0.058, "slope_pct": 2.0})
+    assert not trend_fragile({"p": 0.001, "q": 0.012, "slope_pct": -5.0})
+    assert not trend_fragile({"p": 0.2, "q": 0.31, "slope_pct": 1.0})
+    assert not trend_fragile({"p": None, "q": None, "slope_pct": None})
+    # Without a q-value the raw p is used, as trend_label does.
+    assert trend_fragile({"p": 0.049, "slope_pct": 1.0})

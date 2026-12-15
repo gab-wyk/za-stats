@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getIndex, getMeta } from "../lib/data";
+import { getIndex, getMeta, getPilots, inlineJson } from "../lib/data";
 import { METROS } from "../lib/rankings";
 import { shownPresets } from "../lib/presets";
 import { getScorecard } from "../lib/scores";
@@ -39,6 +39,12 @@ const jsonLd = {
   url: new URL(url(""), Astro.site).href,
   description,
 };
+// The suburb pilot pages, for the search box (a few KB): "Bryanston" lands on its own page.
+const suburbPages = getPilots().map((p) => ({
+  slug: p.slug,
+  name: p.name,
+  precinct: getIndex().find((r) => r.id === p.station_id)?.name ?? p.station_id,
+}));
 ---
 
 <Base title="za-stats" description={description} jsonLd={jsonLd}>
@@ -52,6 +58,7 @@ const jsonLd = {
       Crime per resident, schools, services and the council for {num(meta.station_count)} areas of South
       Africa, each one a police precinct of a few suburbs. Public data, in plain words.
     </p>
+    <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
     <form id="search-form" role="search" autocomplete="off" class="home-search">
       <label for="q" class="search-label">
         Type a suburb, town or street address
