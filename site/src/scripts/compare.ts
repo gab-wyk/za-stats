@@ -6,6 +6,7 @@ import { firstWithData, num, pct } from "../lib/format";
 import type { AreaCard } from "../lib/glance";
 import { areaUrl, url } from "../lib/paths";
 import { matchedPlace, searchAreas } from "../lib/search";
+import { cases, FEW_CASES_NOTE, fewMurders } from "../lib/scale";
 import { lineChart } from "./charts";
 import { loadIndex } from "./stations";
 import { getSaved } from "./saved";
@@ -261,6 +262,12 @@ export async function initCompare(): Promise<void> {
           const r = c.rates[i]!;
           if (r.rate === null || !r.national)
             return el("span", "muted", c.status === "ok" ? "–" : "Not rated");
+          // F9: 0 to 4 murders are a count with plain words, never a smoothed rate or ratio.
+          if (fewMurders(r.key, r.count)) {
+            const few = el("span");
+            few.append(el("b", undefined, cases(r.count!)), el("div", "small muted", FEW_CASES_NOTE));
+            return few;
+          }
           const span = el("span");
           span.append(
             el("b", undefined, num(r.rate, r.rate < 10 ? 1 : 0)),

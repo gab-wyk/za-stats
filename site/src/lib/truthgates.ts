@@ -21,6 +21,7 @@ import { PILOT_BANNED, pilotH1 } from "./pilots";
 import { checkPresets } from "./presets";
 import { PRESETS } from "./finder";
 import { groups, rankLists } from "./rankings";
+import { areaTopics, FEW_MURDERS_KF } from "./topics";
 import { healthOutside, highlights, HEALTH_NOTE_KM } from "./report";
 import * as scale from "./scale";
 import {
@@ -53,6 +54,7 @@ export interface GateCtx {
   groups: typeof groups;
   rankLists: typeof rankLists;
   finderRows: typeof finderRows;
+  areaTopics: typeof areaTopics;
 }
 
 /** The real data and the real text functions. */
@@ -76,6 +78,7 @@ export function defaultCtx(): GateCtx {
     groups,
     rankLists,
     finderRows,
+    areaTopics,
   };
 }
 
@@ -334,7 +337,9 @@ export const TRUTH_GATES: TruthGate[] = [
           for (const m of note.replace(/^Recorded: /, "").split(", ")) {
             const hit =
               /^(.+) ([\d\s,]+×)( the SA rate)?$/.exec(m) ??
-              /^(.+?) [\d\s]+ cases? \((?:province-weighted estimate )?([\d\s,]+×)\)$/.exec(m);
+              /^(.+?) [\d\s]+ cases? \((?:too few cases to compare reliably; the province's rate suggests about )?([\d\s,]+×)\)$/.exec(
+                m,
+              );
             if (hit && named.get(hit[1]!) !== hit[2]) out.push(`${id}: ${m}`);
           }
         }
@@ -759,13 +764,15 @@ export const TRUTH_GATES: TruthGate[] = [
           about++;
           const t = tile(ctx, id, key);
           // Read from the note a reader sees: "murder 2,1×", "murder 6 cases (1,8×)", "assault 3,6×",
-          // "murder 3 cases (province-weighted estimate 1,5×)".
+          // "murder 3 cases (too few cases to compare reliably; the province's rate suggests about 1,5×)".
           const items = (t.note ?? "")
             .replace(/^Recorded: /, "")
             .replace(/ the SA rate$/, "")
             .split(", ")
             .map((m) =>
-              /^(.+?) (?:[\d\s]+ cases? \((?:province-weighted estimate )?)?([\d\s,]+)×\)?$/.exec(m),
+              /^(.+?) (?:[\d\s]+ cases? \((?:too few cases to compare reliably; the province's rate suggests about )?)?([\d\s,]+)×\)?$/.exec(
+                m,
+              ),
             )
             .filter((m): m is RegExpExecArray => Boolean(m))
             .map((m) => ({ label: m[1]!, ratio: Number(m[2]!.replace(/\s/g, "").replace(",", ".")) }));
@@ -775,7 +782,9 @@ export const TRUTH_GATES: TruthGate[] = [
               out.push(`${id} ${key}: "${t.word}" with nothing to lead with`);
             continue;
           }
-          const lead = /^About the SA rate, but (.+?) (?:est\. )?([\d\s,]+×)$/.exec(t.word);
+          const lead = /^About the SA rate, but (.+?) (?:roughly )?([\d\s,]+×)(?: \(few cases\))?$/.exec(
+            t.word,
+          );
           if (!lead || !high.some((x) => x.label === lead[1]))
             out.push(`${id} ${key}: "${t.word}" beside ${t.note}`);
           // Murder at 1,5× or more is the one an About word must lead with.
@@ -785,7 +794,7 @@ export const TRUTH_GATES: TruthGate[] = [
       // One unit for murder on every tile: a ratio, with the count first where there are few cases.
       for (const [id, c] of rated(ctx))
         if (
-          !/^Recorded: murder (?:[\d\s]+ cases? \((?:province-weighted estimate )?)?[\d\s,]+×/.test(
+          !/^Recorded: murder (?:[\d\s]+ cases? \((?:too few cases to compare reliably; the province's rate suggests about )?)?[\d\s,]+×/.test(
             c.violent!.note ?? "",
           )
         )
@@ -858,10 +867,11 @@ export const TRUTH_GATES: TruthGate[] = [
   {
     id: "f9-murder-estimate",
     sprint: 3,
-    name: "F9: a murder ratio beside 0 to 4 cases is labelled a province-weighted estimate (tile, word, verdict, FAQ)",
+    name: "F9: a murder figure from 0 to 4 cases is a count with plain words, never a bare ratio, rate or rank (tile, word, verdict, FAQ, key figure, ratio chart)",
     check: (ctx) => {
       const out: string[] = [];
       let few = 0;
+      const plain = "too few cases to compare reliably";
       for (const [id, c] of rated(ctx)) {
         const s = ctx.stations.get(id)!;
         const count = s.categories.find((x) => x.key === "murder")?.count ?? null;
@@ -872,21 +882,30 @@ export const TRUTH_GATES: TruthGate[] = [
         const bare = /murder [0-4] cases? \([\d\s,]+×\)/.exec(text);
         if (bare) out.push(`${id}: "${bare[0]}"`);
         if (count === null || count >= scale.MURDER_EST_BELOW) {
-          if (/province-weighted estimate|murder est\.|murder is an estimated/.test(text))
-            out.push(`${id}: ${count} murders labelled an estimate`);
+          if (/too few cases to compare|murder roughly|murder is an estimated/.test(text))
+            out.push(`${id}: ${count} murders labelled too few`);
           continue;
         }
         few++;
         if (
-          !new RegExp(`^Recorded: murder ${count} cases? \\(province-weighted estimate [\\d\\s,]+×\\)`).test(
-            t.note ?? "",
-          )
+          !new RegExp(
+            `^Recorded: murder ${count} cases? \\(${plain}; the province's rate suggests about [\\d\\s,]+×\\)`,
+          ).test(t.note ?? "")
         )
           out.push(`${id}: ${count} murders, note "${t.note}"`);
-        if (/, but murder /.test(t.word) && !/, but murder est\. [\d\s,]+×$/.test(t.word))
+        if (/, but murder /.test(t.word) && !/, but murder roughly [\d\s,]+× \(few cases\)$/.test(t.word))
           out.push(`${id}: word "${t.word}" on ${count} murders`);
         if (/but murder is (?!an estimated)/.test(ctx.verdict(s, c)))
           out.push(`${id}: verdict leads with an unlabelled estimate`);
+        // The key figure and the ratio chart (lib/topics.ts, RatioBars): the count with the plain words, no
+        // percentile ("Worse than 70% of areas") and no ratio bar ("Murder ≈1×").
+        const topics = ctx.areaTopics(s);
+        const kf = topics.safetyNums.find((k) => /^Murders in /.test(k.label));
+        if (kf && (kf.dist || kf.note !== FEW_MURDERS_KF))
+          out.push(`${id}: murder key figure ${JSON.stringify(kf)}`);
+        const bar = topics.ratioRows.find((r) => r.label === "Murder");
+        if (bar && !bar.few) out.push(`${id}: murder drawn as a ratio bar on ${count} cases`);
+        if (topics.below.some((r) => r.key === "murder")) out.push(`${id}: lede calls ${count} murders low`);
       }
       return [...out, ...atLeast(few, 50, "areas with 0 to 4 murders")];
     },

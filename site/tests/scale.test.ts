@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aboutHeadline,
+  fewMurders,
   headlineWord,
   betterShare,
   crimeShare,
@@ -138,17 +139,22 @@ describe("crime against the SA rate (2R)", () => {
         { key: "murder", label: "murder", ratio: 0.37, count: 1 },
         { key: "robbery-aggravating", label: "armed robbery", ratio: 0.9, count: 80 },
       ]),
-    ).toBe("Recorded: murder 1 case (province-weighted estimate 0,4×), armed robbery 0,9× the SA rate");
-    // F9 (judge Sprint 2): below 5 murders the ratio leans on the province, and says so; from 5 it is plain.
+    ).toBe(
+      "Recorded: murder 1 case (too few cases to compare reliably; the province's rate suggests about 0,4×), armed robbery 0,9× the SA rate",
+    );
+    // F9 (judge Sprint 2; Red Team round 3, S2): below 5 murders the ratio leans on the province, and says so in
+    // plain words; from 5 it is plain.
     for (const n of [0, 1, 4])
       expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: n }])).toBe(
-        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (province-weighted estimate 1,0×)`,
+        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (too few cases to compare reliably; the province's rate suggests about 1,0×)`,
       );
+    expect([0, 4, 5, null].map((n) => fewMurders("murder", n))).toEqual([true, true, false, false]);
+    expect(fewMurders("rape", 0)).toBe(false);
     expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: 5 }])).toBe(
       "Recorded: murder 5 cases (1,0×)",
     );
     expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 1.5, count: 3 })).toBe(
-      "About the SA rate, but murder est. 1,5×",
+      "About the SA rate, but murder roughly 1,5× (few cases)",
     );
     expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 2.1, count: 9 })).toBe(
       "About the SA rate, but murder 2,1×",

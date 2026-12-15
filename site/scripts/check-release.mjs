@@ -10,7 +10,9 @@
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
 //   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
-//   - no bare murder ratio beside 0 to 4 cases ("murder 0 cases (1,0×)"): it reads "province-weighted estimate".
+//   - F9: a murder figure from 0 to 4 cases is the count with "too few cases to compare reliably": no bare
+//     ratio in a note ("murder 0 cases (1,0×)"), no percentile on the key figure ("Worse than 70% of areas"),
+//     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row.
 //   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
 //   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
 //     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
@@ -59,6 +61,8 @@ let pages = 0;
 let invalid = 0;
 let signups = 0;
 let estimates = 0;
+let fewFigures = 0;
+let fewBars = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -80,10 +84,40 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
-  // F9 (judge Sprint 2): a murder ratio beside 0 to 4 cases is the province's as much as the area's, so it is
-  // labelled "province-weighted estimate", never a bare "murder 0 cases (1,0×)".
+  // F9 (judge Sprint 2; Red Team round 3, S2): a murder figure from 0 to 4 cases is mostly the province's, so
+  // every place it is rendered shows the count and "too few cases to compare reliably", never a bare ratio,
+  // a smoothed rate or a rank among areas.
   if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
-  if (/murder [0-4] cases? \(province-weighted estimate [\d ,]+×\)/.test(body)) estimates++;
+  if (
+    /murder [0-4] cases? \(too few cases to compare reliably; the province's rate suggests about [\d ,]+×\)/.test(
+      body,
+    )
+  )
+    estimates++;
+  // The key figure: "0 / Murders in 2025/26" must not sit above "Worse than 70% of areas".
+  for (const m of html.matchAll(
+    /<b class="num"[^>]*>([0-4])<\/b><span class="kf-label"[^>]*>Murders in [^<]*<\/span>([\s\S]*?)<\/li>/g,
+  )) {
+    const rest = text(m[2]);
+    if (/(Worse|Better) than \d+%|per 100 000 residents/.test(rest))
+      fail(`${p}: ${m[1]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
+    else if (!/Too few cases to compare reliably/.test(rest))
+      fail(`${p}: ${m[1]} murders with no plain words`);
+    else fewFigures++;
+  }
+  // The ratio chart: no bar, multiple or title ratio for 0 to 4 murders.
+  for (const m of html.matchAll(/title="Murder: ([0-4]) cases?, ([^"]*)"/g)) {
+    if (/×/.test(m[2])) fail(`${p}: ratio chart draws ${m[1]} murders as "${m[2]}"`);
+    else fewBars++;
+  }
+  // The report's crime table: no rate and no position dot on a murder row of 0 to 4 cases.
+  for (const m of html.matchAll(
+    /<th scope="row">Murder<\/th><td class="r num">([0-4])<\/td>([\s\S]*?)<\/tr>/g,
+  )) {
+    if (/rp-pos|Better than|Worse than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
+    else if (!/too few cases to compare reliably/.test(text(m[2])))
+      fail(`${p}: report gives ${m[1]} murders without plain words`);
+  }
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -92,9 +126,9 @@ if (!existsSync(root)) {
   process.exit(1);
 }
 walk(root);
-if (pages > 100 && estimates < 50)
+if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50))
   fail(
-    `only ${estimates} pages label a murder estimate beside 0 to 4 cases: is the F9 check reading the text?`,
+    `only ${estimates} notes, ${fewFigures} key figures and ${fewBars} ratio charts give 0 to 4 murders in plain words: is the F9 check reading the text?`,
   );
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 

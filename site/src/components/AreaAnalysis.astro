@@ -8,6 +8,7 @@ import type { Station } from "../lib/types";
 import { getAnalysis, getMeta } from "../lib/data";
 import { logPosition, num, pValue, pct, times } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
+import { FEW_CASES_NOTE, fewMurders } from "../lib/scale";
 
 interface Props {
   station: Station;
@@ -118,10 +119,18 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
                     {num(r.national, r.national !== null && r.national < 10 ? 1 : 0)}
                   </td>
                   <td>
-                    <span class="pctbar" title={`Higher than ${r.pct ?? 0}% of areas`}>
-                      <span style={`width:${r.pct ?? 0}%`} />
-                    </span>
-                    <span class="small num">{r.pct ?? "–"}%</span>
+                    {fewMurders(r.key, r.count) ? (
+                      <span class="small">
+                        {num(r.count)} {r.count === 1 ? "case" : "cases"}: {FEW_CASES_NOTE}
+                      </span>
+                    ) : (
+                      <>
+                        <span class="pctbar" title={`Higher than ${r.pct ?? 0}% of areas`}>
+                          <span style={`width:${r.pct ?? 0}%`} />
+                        </span>
+                        <span class="small num">{r.pct ?? "–"}%</span>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -206,7 +215,13 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
                 <td>{s.province}</td>
                 <td class="r num">{num(a.population)}</td>
                 <td class="r num">{num(thisRow?.eb)}</td>
-                <td class="r num">{num(murderRow?.eb, 1)}</td>
+                <td class="r num">
+                  {murderRow && fewMurders("murder", murderRow.count) ? (
+                    <span class="small">{FEW_CASES_NOTE}</span>
+                  ) : (
+                    num(murderRow?.eb, 1)
+                  )}
+                </td>
               </tr>
               {a.peers.areas.map((p) => (
                 <tr>

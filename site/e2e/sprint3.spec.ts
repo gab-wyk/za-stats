@@ -26,11 +26,21 @@ test("A4: the finder lists Sandton, Bramley and Randburg, each with the visitor 
   await expect(page.locator("#finder-status")).not.toContainText("business");
 });
 
-test("F9: Hamburg's murder line says its ratio is a province-weighted estimate", async ({ page }) => {
+test("F9: Hamburg's 0 murders read as a count with plain words everywhere on the page", async ({ page }) => {
   await page.goto("./area/hamburg/");
   const body = await page.locator("main").innerText();
   expect(body).not.toMatch(/murder [0-4] cases? \([\d\s,]+×\)/);
-  expect(body).toMatch(/murder \d cases? \(province-weighted estimate [\d\s,]+×\)/);
+  expect(body).toMatch(
+    /murder 0 cases \(too few cases to compare reliably; the province's rate suggests about [\d\s,]+×\)/,
+  );
+  // The key figure: no "Worse than 70% of areas" beside 0 murders (Red Team round 3, S2).
+  const kf = page.locator(".key-figs li", { has: page.locator(".kf-label", { hasText: /^Murders in / }) });
+  await expect(kf).toContainText("Too few cases to compare reliably with other areas");
+  await expect(kf).not.toContainText(/than \d+% of areas/);
+  // The ratio chart: no "Murder ≈1×" bar.
+  const bar = page.locator(".rb li", { has: page.locator(".rb-label", { hasText: /^Murder$/ }) });
+  await expect(bar).toContainText("0 cases: too few cases to compare reliably");
+  await expect(bar).not.toContainText("×");
 });
 
 test("F8: refused stored details are kept but not printed, with a message; real names print", async ({
@@ -76,8 +86,8 @@ test("reports with the longer F9 notes still print on exactly two A4 pages, bran
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "PDF printing needs Chromium");
-  // Hamburg: "murder 0 cases (province-weighted estimate 1,0×)"; Fraserburg and Van Reenen: "murder est." words
-  // and the verdict's "an estimated ... leans on the province's rate".
+  // Hamburg: "murder 0 cases (too few cases to compare reliably; ...)"; Fraserburg and Van Reenen: "murder
+  // roughly ... (few cases)" words and the verdict's "an estimated ... leans on the province's rate".
   const ids = ["hamburg", "fraserburg", "van-reenen"];
   for (const id of ids) {
     await page.goto(`./area/${id}/report/`);

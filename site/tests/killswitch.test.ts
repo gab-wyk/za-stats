@@ -241,12 +241,23 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
       ...ctx,
       pilots: ctx.pilots.map((p) => (p.slug === "bryanston" ? { ...p, also: ["sandton"] } : p)),
     }),
-    // The judge's case: Hamburg back to "Recorded: murder 0 cases (1,0×)".
-    "f9-murder-estimate": (ctx) =>
-      card(ctx, "hamburg", (c) => ({
-        ...c,
-        violent: { ...c.violent, note: c.violent.note.replace(/province-weighted estimate /, "") },
-      })),
+    // The Red Team's round 3 case: Hamburg's key figure back to "0 murders" over a percentile chart.
+    "f9-murder-estimate": (ctx) => ({
+      ...ctx,
+      areaTopics: (s) => {
+        const t = base.areaTopics(s);
+        return s.id !== "hamburg"
+          ? t
+          : {
+              ...t,
+              safetyNums: t.safetyNums.map((k) =>
+                /^Murders in /.test(k.label)
+                  ? { value: k.value, label: k.label, dist: "rate-murder", v: 38 }
+                  : k,
+              ),
+            };
+      },
+    }),
     // A business district back in the finder with its caveat dropped.
     "finder-backfill": (ctx) => ({
       ...ctx,

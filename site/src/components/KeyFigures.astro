@@ -14,6 +14,8 @@ export interface KeyFigure {
   /** The measure to compare on, and this area's figure in that measure's unit. */
   dist?: DistKey;
   v?: number | null;
+  /** Plain words shown in place of a chart and rank ("Too few cases to compare reliably with other areas"). */
+  note?: string;
 }
 interface Props {
   items: KeyFigure[];
@@ -85,6 +87,7 @@ const charts = items.map((it) => {
     <li>
       <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(it.value) }]}>{it.value}</b>
       <span class="kf-label">{it.label}</span>
+      {it.note && <span class="kf-note small muted">{it.note}</span>}
       {chart && (
         <figure
           class="kf-chart"
@@ -171,6 +174,9 @@ const charts = items.map((it) => {
     font-size: 0.86rem;
     color: var(--ink-2);
     margin-top: 0.25rem;
+  }
+  .kf-note {
+    margin-top: 0.5rem;
   }
   .kf-chart {
     margin: 0.8rem 0 0;

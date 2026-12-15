@@ -20,8 +20,8 @@ import Signup from "../../components/Signup.astro";
 import { getScorecard, provinceRateSeries, regionOf, verdict } from "../../lib/scores";
 import { SIGNUP_LISTS } from "../../lib/signup";
 import { carNoteText, visitorText } from "../../lib/glance";
-import { districtLabel } from "../../lib/scale";
-import { areaTopics, RATIO_KEYS } from "../../lib/topics";
+import { districtLabel, FEW_CASES_NOTE, fewMurders } from "../../lib/scale";
+import { areaTopics } from "../../lib/topics";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
 import { categoryLabel, getIndex, getMeta, getPilots, getStation } from "../../lib/data";
 import { pilotPath } from "../../lib/pilots";
@@ -108,8 +108,7 @@ const listed = (xs: string[]) =>
 
 const {
   card,
-  short,
-  cat,
+  ratioRows,
   dataTo,
   saferPeers,
   saferNear,
@@ -148,17 +147,6 @@ const mapProps = {
   pinColors: AMENITY_COLORS,
   pinLabels: s.amenities ? amenityLabels.map((c) => c.label) : [],
 };
-// Rate per resident against the national rate, the same comparison as the summary sentence.
-const ratioRows = rated
-  ? RATIO_KEYS.map((k) => {
-      const r = rateOf(k);
-      const v = r?.eb ?? r?.rate ?? null;
-      return r && v !== null && r.national
-        ? { label: short(k), ratio: v / r.national, count: cat(k)?.count ?? r.count }
-        : null;
-    }).filter((r): r is NonNullable<typeof r> => r !== null)
-  : [];
-
 const embedCode = embedSnippet(s.id, s.name, Astro.site);
 // Per-area share pictures exist when the deploy ran scripts/og-cards.mjs (it sets this).
 const areaCards = import.meta.env.PUBLIC_AREA_CARDS === "1";
@@ -476,7 +464,15 @@ const jsonLd = {
                       <td class="r">
                         <Delta change={c.yoy} against={prevLabel} before={c.prev} after={c.count} />
                       </td>
-                      <td class="r num">{rated ? rateFmt(rateOf(c.key)?.eb ?? rateOf(c.key)?.rate) : "–"}</td>
+                      <td class="r num">
+                        {!rated ? (
+                          "–"
+                        ) : fewMurders(c.key, c.count) ? (
+                          <span class="small">{FEW_CASES_NOTE}</span>
+                        ) : (
+                          rateFmt(rateOf(c.key)?.eb ?? rateOf(c.key)?.rate)
+                        )}
+                      </td>
                       <td class="r num muted">{rateFmt(rateOf(c.key)?.national)}</td>
                       {partial && <td class="r num">{num(c.partial)}</td>}
                     </tr>

@@ -20,7 +20,7 @@ import {
   type KeyNum,
 } from "./living";
 import { getScorecard, getScorecards, hubInside, recentWindow, shownTrend, verdict } from "./scores";
-import { NONRES_NOTE } from "./scale";
+import { FEW_CASES_NOTE, fewMurders, NONRES_NOTE } from "./scale";
 import type { Station } from "./types";
 
 export type { KeyNum };
@@ -35,6 +35,18 @@ export const RATIO_KEYS = [
   "burglary-residential",
   "theft-from-motor-vehicle",
 ];
+
+/** The key figure's words beside 0 to 4 murders, in place of a percentile and a smoothed rate. */
+export const FEW_MURDERS_KF = `${FEW_CASES_NOTE[0]!.toUpperCase()}${FEW_CASES_NOTE.slice(1)} with other areas`;
+
+/** One bar of the area page's ratio chart (components/charts/RatioBars.astro). */
+export interface RatioBarRow {
+  label: string;
+  ratio: number;
+  count: number | null;
+  /** 0 to 4 murders: drawn as the count with FEW_CASES_NOTE, no bar (F9). */
+  few: boolean;
+}
 
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
@@ -83,6 +95,8 @@ export function areaTopics(s: Station) {
         .filter(
           (c) =>
             c.ratio <= 0.67 &&
+            // Murder from 0 to 4 cases: too few to say it is low (F9).
+            !fewMurders(c.key, c.count) &&
             ["murder", "assault-gbh", "robbery-aggravating", "rape", "burglary-residential"].includes(c.key),
         )
         .sort((a, b) => a.ratio - b.ratio)
@@ -177,7 +191,16 @@ export function areaTopics(s: Station) {
       ? []
       : [
           ...(cat("murder")
-            ? [{ value: num(cat("murder")!.count), label: `Murders in ${latest}`, ...withRate("murder") }]
+            ? [
+                // F9 (Red Team round 3, S2): 0 to 4 murders are a count with plain words, never a percentile.
+                fewMurders("murder", cat("murder")!.count) && rated
+                  ? { value: num(cat("murder")!.count), label: `Murders in ${latest}`, note: FEW_MURDERS_KF }
+                  : {
+                      value: num(cat("murder")!.count),
+                      label: `Murders in ${latest}`,
+                      ...withRate("murder"),
+                    },
+              ]
             : []),
           ...(cat("burglary-residential")
             ? [
@@ -362,8 +385,21 @@ export function areaTopics(s: Station) {
       ]
     : [];
 
+  // Rate per resident against the national rate, the same comparison as the summary sentence.
+  const ratioRows: RatioBarRow[] = rated
+    ? RATIO_KEYS.map((k) => {
+        const r = s.analysis?.rates.find((x) => x.key === k);
+        const v = r?.eb ?? r?.rate ?? null;
+        const count = cat(k)?.count ?? r?.count ?? null;
+        return r && v !== null && r.national
+          ? { label: short(k), ratio: v / r.national, count, few: fewMurders(k, count) }
+          : null;
+      }).filter((r): r is RatioBarRow => r !== null)
+    : [];
+
   return {
     card,
+    ratioRows,
     above,
     below,
     short,

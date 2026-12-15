@@ -5,12 +5,15 @@
  * Bars to the right of the line are worse than average.
  */
 import { num } from "../../lib/format";
+import { FEW_CASES_NOTE } from "../../lib/scale";
 
 export interface RatioRow {
   label: string;
   /** Area rate / national rate. */
   ratio: number;
   count: number | null;
+  /** 0 to 4 murders (lib/scale.ts fewMurders): the count and plain words, no bar and no multiple (F9). */
+  few?: boolean;
 }
 interface Props {
   name: string;
@@ -39,11 +42,20 @@ const TICKS = [
 <figure
   class="rb"
   role="img"
-  aria-label={`${name}: ${rows.map((r) => `${r.label} ${num(r.ratio, 1)} times the national rate`).join("; ")}.`}
+  aria-label={`${name}: ${rows.map((r) => (r.few ? `${r.label} ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}` : `${r.label} ${num(r.ratio, 1)} times the national rate`)).join("; ")}.`}
 >
   <figcaption class="chart-title">{caption}</figcaption>
   <ul>
     {rows.map((r) => {
+      if (r.few)
+        return (
+          <li title={`${r.label}: ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}`}>
+            <span class="rb-label">{r.label}</span>
+            <span class="rb-few small">
+              {num(r.count)} {r.count === 1 ? "case" : "cases"}: {FEW_CASES_NOTE}
+            </span>
+          </li>
+        );
       const at = pos(r.ratio);
       const worse = r.ratio > 1;
       const cut = clipped(r.ratio);
@@ -110,6 +122,9 @@ const TICKS = [
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+  .rb-few {
+    color: var(--ink-2);
   }
   .rb-val.inside {
     color: #ffffff;

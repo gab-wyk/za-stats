@@ -129,9 +129,11 @@ const jsonLd = {
             can dominate it: the note under the word gives the murder line (always) and the crime that drives
             the reading most, each against the SA rate. Murder guard: when the area's smoothed murder rate is
             above the national rate, the word is never below "About the SA rate". With fewer than{" "}
-            {MURDER_EST_BELOW} murders in the year, the smoothed murder ratio leans mostly on the province's
-            rate, so it is printed as an estimate beside the count: "murder 0 cases (province-weighted
-            estimate 1,0×)".
+            {MURDER_EST_BELOW} murders in the year there are too few cases to compare reliably: the smoothed
+            figure is mostly the province's rate. Every chart, table and key figure then shows the count with
+            the words "too few cases to compare reliably", never a rank among areas; the tile adds the rough
+            figure in plain words: "murder 0 cases (too few cases to compare reliably; the province's rate
+            suggests about 1,0×)".
           </td>
           <td>
             {XSA_WORDS.map((w, i) => (

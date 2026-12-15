@@ -3,7 +3,14 @@ import type { AreaMeta, Living, ResidentFigures, Station, WaterQuality } from ".
 import type { DistKey } from "./dist";
 
 /** A key figure; dist and v place it among all areas on a chart (components/KeyFigures.astro). */
-export type KeyNum = { value: string; label: string; dist?: DistKey; v?: number | null };
+export type KeyNum = {
+  value: string;
+  label: string;
+  dist?: DistKey;
+  v?: number | null;
+  /** Plain words shown in place of a chart and rank (F9: "Too few cases to compare reliably with other areas"). */
+  note?: string;
+};
 
 const n0 = (v: number) => Math.round(v).toLocaleString("en-ZA");
 const n1 = (v: number) => v.toLocaleString("en-ZA", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
