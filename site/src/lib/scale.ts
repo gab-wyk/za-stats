@@ -392,6 +392,30 @@ export function statusOf(x: StatusInput): AreaStatus {
   return { status, nonres: x.nonresidential ?? null, neighbour: x.neighbour ?? null };
 }
 
+/** Crimes residents bear at home or among themselves, which visitors do not add to (cf. VISITOR_CRIMES). */
+export const HOME_CRIMES = ["murder", "rape", "assault-gbh", "burglary-residential"] as const;
+/** A business district with any HOME_CRIMES at this many times the SA rate or more is in no preset list. */
+export const HOME_CRIME_MAX = 2;
+
+/**
+ * The highest crime residents bear at home at HOME_CRIME_MAX× the SA rate or more, on enough cases to measure
+ * (10, or 5 for murder): "home burglary 3,9×" in Brooklyn. Null when there is none. The visitor caveat never
+ * discounts these, so a business district with one is left out of every preset ("Best for" and the finder's
+ * presets): its shops and night lights serve visitors, and the caveat beside it must not read as reassurance
+ * (Red Team round 3, S3).
+ */
+export function homeCrimeHigh(ratios: CrimeRatio[]): CrimeRatio | null {
+  const measured = (c: CrimeRatio) =>
+    c.count === null || (c.key === "murder" ? c.count >= MURDER_EST_BELOW : c.count >= MIN_CASES_FOR_RATIO);
+  return (
+    ratios
+      .filter(
+        (c) => (HOME_CRIMES as readonly string[]).includes(c.key) && measured(c) && c.ratio >= HOME_CRIME_MAX,
+      )
+      .sort((a, b) => b.ratio - a.ratio)[0] ?? null
+  );
+}
+
 /** May this area appear in the crime and everyday-places rankings? Rated, residential, 5,000+ residents. */
 export function rankable(st: AreaStatus, population: number | null | undefined): boolean {
   return st.status === "ok" && st.nonres === null && (population ?? 0) >= MIN_RANKED_RESIDENTS;
@@ -435,7 +459,10 @@ export const NONRES_NOTE: Record<Nonresidential, string> = {
  * compare, and beside the area in finder results and "Best for" rankings.
  */
 export function visitorText(name: string, v: VisitorReason): string {
-  const tail = "Crime is counted per resident, so the ratings read higher than the risk to residents.";
+  // Only crimes that fall on whoever passes through are said to read high (Red Team round 3, S3): never the
+  // crimes residents bear at home, which visitors do not add to.
+  const tail =
+    "Crime is counted per resident, so street crimes that fall on visitors (armed robbery, theft from cars, carjacking) read higher than the risk to residents. Home burglary, murder, rape and assault are not discounted.";
   if (v.kind === "nonres")
     return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
   if (v.kind === "ratio")

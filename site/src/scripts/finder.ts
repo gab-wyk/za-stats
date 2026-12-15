@@ -152,7 +152,8 @@ export async function initFinder(): Promise<void> {
           el(
             "span",
             undefined,
-            `Recorded violent crime: ${x.vband === null || x.vband === undefined ? "no figure" : lc(bandWord(x.vband))}`,
+            // The tile's own word, with its "but armed robbery 2,5×" (Red Team round 3, S3: Pretoria Central).
+            `Recorded violent crime: ${x.vband === null || x.vband === undefined ? "no figure" : lc(x.vword ?? bandWord(x.vband))}`,
           ),
           el(
             "span",

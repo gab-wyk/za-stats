@@ -4,6 +4,9 @@ import { getMeta } from "../lib/data";
 import { monthRange, num } from "../lib/format";
 import { url } from "../lib/paths";
 import {
+  HOME_CRIME_MAX,
+  LIVED_IN_DENSITY_PCT,
+  LIVED_IN_KINDS,
   MURDER_EST_BELOW,
   MIN_CASES_FOR_RATIO,
   MIN_RANKED_RESIDENTS,
@@ -14,9 +17,22 @@ import {
   XSA_EDGES,
   XSA_WORDS,
 } from "../lib/scale";
-import { VIOLENT_WEIGHTS } from "../lib/scores";
+import { allStations, getScorecards, VIOLENT_WEIGHTS } from "../lib/scores";
 
 const meta = getMeta();
+// What the lived-in density test does today, said with the numbers (Red Team round 3, minor 1).
+const cardsNow = getScorecards();
+const districts = [...allStations().values()].filter((s) => {
+  const st = cardsNow.get(s.id)?.status;
+  return (
+    st?.status === "ok" &&
+    st.nonres !== null &&
+    LIVED_IN_KINDS.includes(st.nonres) &&
+    (s.area?.population ?? 0) >= MIN_RANKED_RESIDENTS
+  );
+});
+const densities = districts.map((s) => s.area?.density_pct ?? -1);
+const densityOut = densities.filter((d) => d < LIVED_IN_DENSITY_PCT).length;
 const openings = meta.openings ?? { stations: [], neighbours: [] };
 const band = (i: number) =>
   i === 0
@@ -203,9 +219,11 @@ const jsonLd = {
 
     <h3 id="visitors">The visitor rule</h3>
     <p>
-      Crime is counted per resident, so a place many people visit, work in or shop in reads higher than the
-      risk to the people who live there. The note "Visitors and commuters" is added by a fixed rule, not by
-      hand, whenever any of these holds:
+      Crime is counted per resident, so in a place many people visit, work in or shop in, the street crimes
+      that fall on them (armed robbery, theft from cars, carjacking) read higher than the risk to the people
+      who live there. The note says so, and says that home burglary, murder, rape and assault are not
+      discounted. The note "Visitors and commuters" is added by a fixed rule, not by hand, whenever any of
+      these holds:
     </p>
     <ol>
       <li>
@@ -256,9 +274,17 @@ const jsonLd = {
         through them than live in them, so crime per resident reads high. Their pages carry a note. Harbours
         and airports are left out of rankings and the finder. A business district or city centre where people
         also live (at least {num(MIN_RANKED_RESIDENTS)} residents, and residential density at or above the
-        national median) is in the finder and the "Best for" rankings, with the same note beside its result,
-        and left out of the crime and everyday-places rankings. Rankings and the finder also leave out areas
-        with fewer than {num(MIN_RANKED_RESIDENTS)} residents.
+        national median) is in the finder, with the same note beside its result, and left out of the crime and
+        everyday-places rankings. In practice the rule is the residents floor: today the density test leaves
+        out {densityOut} of the {districts.length} business districts with that many residents
+        {densities.length > 0 && densityOut === 0
+          ? ` (all are between the ${Math.round(Math.min(...densities))}th and ${Math.round(Math.max(...densities))}th percentile)`
+          : ""}
+        ; it stays as a guard against a district with residents spread thin. Such a district is in the
+        finder's presets and the "Best for" rankings only when none of the crimes residents bear at home
+        (murder, rape, serious assault, home burglary) is at {HOME_CRIME_MAX}× the SA rate or more, because
+        the note does not discount those. Rankings and the finder also leave out areas with fewer than{" "}
+        {num(MIN_RANKED_RESIDENTS)} residents.
       </li>
       <li>
         <strong>Areas that take in a whole town centre and many suburbs</strong> carry a note too: one figure

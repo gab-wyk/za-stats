@@ -23,6 +23,13 @@ export interface FinderRow {
   ok?: boolean;
   /** The visitor caveat (lib/scale.ts visitorText), shown beside the area's result; null when it has none. */
   caveat?: string | null;
+  /**
+   * A business district's highest crime residents bear at home at 2× the SA rate or more ("home burglary
+   * 3,9×", lib/scale.ts homeCrimeHigh); null otherwise. Such a district is in no preset (meetsFloors).
+   */
+  homeHigh?: string | null;
+  /** The violent-crime word as the area's tile prints it, "About the SA rate, but armed robbery 2,5×". */
+  vword?: string | null;
   /** Share of rated areas with less violent crime (higher = worse), murder weighted most. */
   violent: number | null;
   property: number | null;
@@ -252,6 +259,9 @@ export function match(r: FinderRow, w: Weights): number | null {
 /** Does an area meet a preset's minimums? A missing figure fails a floor: we can't vouch for it. */
 export function meetsFloors(r: FinderRow, f: Floors | undefined): boolean {
   if (!f) return true;
+  // A business district where a crime residents bear at home is 2× the SA rate or more is in no preset: its
+  // visitor caveat does not discount that crime (lib/scale.ts homeCrimeHigh; Red Team round 3, S3).
+  if ((r.nonres ?? null) !== null && r.homeHigh) return false;
   if (
     f.violentBandMax !== undefined &&
     (r.vband === null || r.vband === undefined || r.vband > f.violentBandMax)

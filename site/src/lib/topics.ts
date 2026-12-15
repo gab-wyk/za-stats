@@ -171,7 +171,7 @@ export function areaTopics(s: Station) {
         ? `About ${num(Math.max(10, Math.round((s.area?.population ?? 0) / 10) * 10))} people live here: so few that one or two cases would swing any rate per resident. These are the cases SAPS recorded in ${latest}, without a rating.`
         : [
             st.nonres
-              ? `${s.name} is ${NONRES_NOTE[st.nonres]}. Far more people work, shop or travel here than live here, so rates per resident overstate the risk to the people who do live here.`
+              ? `${s.name} is ${NONRES_NOTE[st.nonres]}. Far more people work, shop or travel here than live here, so street crimes per resident (armed robbery, theft from cars, carjacking) overstate the risk to the people who do live here; home burglary, murder, rape and assault are not discounted.`
               : "",
             above[0]
               ? `The biggest problem is ${short(above[0].key).toLowerCase()}: ${per(above[0].rate)} per 100 000 residents, ${num(above[0].ratio, above[0].ratio < 10 ? 1 : 0)} times the national rate (${num(above[0].count)} cases in ${latest}).`

@@ -196,7 +196,7 @@ export function verdict(f: VerdictFacts): string {
   const out: string[] = [];
   if (f.nonres)
     out.push(
-      `${f.name} is ${NONRES_NOTE[f.nonres]}: far more people work, shop or travel through it than live in it, so crime per resident reads high.`,
+      `${f.name} is ${NONRES_NOTE[f.nonres]}: far more people work, shop or travel through it than live in it, so street crime per resident reads high.`,
     );
   if (!f.violent && f.total)
     out.push(

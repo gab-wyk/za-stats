@@ -27,6 +27,8 @@ import {
   MIN_RATED_SCHOOLS,
   propertyNote,
   findable,
+  homeCrimeHigh,
+  ratioText,
   schoolsGate,
   schoolTone,
   schoolWord,
@@ -435,6 +437,13 @@ export function finderRows(): FinderRow[] {
       nonres: st.nonres,
       ok: findable(st, s.area?.population, s.area?.density_pct),
       caveat: c.visitorCaveat && c.visitor ? visitorText(s.name, c.visitor) : null,
+      homeHigh: (() => {
+        const h = st.nonres
+          ? homeCrimeHigh([...(c.violent?.ratios ?? []), ...(c.property?.ratios ?? [])])
+          : null;
+        return h ? `${h.label} ${ratioText(h.ratio)}` : null;
+      })(),
+      vword: c.violent?.word ?? null,
       violent: c.violent?.pct ?? null,
       property: c.property?.pct ?? null,
       vband: c.violent?.band ?? null,

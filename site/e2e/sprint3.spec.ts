@@ -26,6 +26,27 @@ test("A4: the finder lists Sandton, Bramley and Randburg, each with the visitor 
   await expect(page.locator("#finder-status")).not.toContainText("business");
 });
 
+test("S3: Pretoria Central's finder chip names its armed robbery; Brooklyn is in no preset", async ({
+  page,
+}) => {
+  await page.goto(`./finder/?in=${encodeURIComponent("metro:Tshwane District")}&for=retirees`);
+  await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
+  const pc = page.locator("#finder-results li", {
+    has: page.locator("strong", { hasText: /^Pretoria Central$/ }),
+  });
+  if (await pc.count()) {
+    await expect(pc).toContainText(/Recorded violent crime: about the SA rate, but armed robbery [\d,]+×/);
+    await expect(pc.locator("[data-visitor]")).toContainText(
+      "Home burglary, murder, rape and assault are not discounted",
+    );
+  }
+  for (const preset of ["families", "young-professionals", "retirees", "safety"]) {
+    await page.goto(`./finder/?in=${encodeURIComponent("metro:Tshwane District")}&for=${preset}`);
+    await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
+    await expect(page.locator("#finder-results li strong", { hasText: /^Brooklyn/ }), preset).toHaveCount(0);
+  }
+});
+
 test("F9: Hamburg's 0 murders read as a count with plain words everywhere on the page", async ({ page }) => {
   await page.goto("./area/hamburg/");
   const body = await page.locator("main").innerText();

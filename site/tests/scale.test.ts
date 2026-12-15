@@ -3,6 +3,8 @@ import {
   aboutHeadline,
   fewMurders,
   headlineWord,
+  homeCrimeHigh,
+  visitorText,
   betterShare,
   crimeShare,
   bandLevel,
@@ -233,5 +235,32 @@ describe("the schools gate", () => {
     expect(schoolsGate({ high: 10, rated: 5 })).toBe(false); // exactly half: not rated
     expect(schoolsGate({ high: 10, rated: 6 })).toBe(true);
     expect(schoolsGate({ high: 0, rated: 0 })).toBe(false);
+  });
+});
+
+describe("the business-district caveat names only street crimes (Red Team round 3, S3)", () => {
+  it("never says the ratings as a whole read high, and says what it does not discount", () => {
+    const t = visitorText("Brooklyn", { kind: "nonres", nonres: "commercial" });
+    expect(t).not.toMatch(/the ratings read higher/);
+    expect(t).toMatch(/street crimes that fall on visitors \(armed robbery, theft from cars, carjacking\)/);
+    expect(t).toMatch(/Home burglary, murder, rape and assault are not discounted\.$/);
+    expect(visitorText("X", { kind: "light" })).toMatch(/are not discounted\.$/);
+  });
+  it("finds the crime residents bear at home at 2× or more, on enough cases", () => {
+    const r = (key: string, label: string, ratio: number, count: number | null) => ({
+      key,
+      label,
+      ratio,
+      count,
+    });
+    expect(
+      homeCrimeHigh([r("burglary-residential", "home burglary", 3.85, 384), r("murder", "murder", 0.5, 8)])
+        ?.label,
+    ).toBe("home burglary");
+    // Visitor crimes never count; few cases never count.
+    expect(homeCrimeHigh([r("robbery-aggravating", "armed robbery", 2.5, 900)])).toBeNull();
+    expect(homeCrimeHigh([r("murder", "murder", 3, 4), r("rape", "rape", 2.5, 9)])).toBeNull();
+    expect(homeCrimeHigh([r("murder", "murder", 3, 5)])?.label).toBe("murder");
+    expect(homeCrimeHigh([r("assault-gbh", "serious assault", 1.99, 300)])).toBeNull();
   });
 });

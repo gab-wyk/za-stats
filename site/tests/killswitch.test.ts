@@ -258,6 +258,11 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
             };
       },
     }),
+    // Brooklyn (home burglary 3,9×) back in the presets, as on the round 3 build.
+    "visitor-scope": (ctx) => ({
+      ...ctx,
+      finderRows: () => base.finderRows().map((r) => (r.id === "brooklyn" ? { ...r, homeHigh: null } : r)),
+    }),
     // A business district back in the finder with its caveat dropped.
     "finder-backfill": (ctx) => ({
       ...ctx,

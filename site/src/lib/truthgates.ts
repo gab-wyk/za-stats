@@ -19,7 +19,7 @@ import { firstWithData } from "./format";
 import { carNoteText, glanceTiles, visitorText } from "./glance";
 import { PILOT_BANNED, pilotH1 } from "./pilots";
 import { checkPresets } from "./presets";
-import { PRESETS } from "./finder";
+import { PRESETS, rank } from "./finder";
 import { groups, rankLists } from "./rankings";
 import { areaTopics, FEW_MURDERS_KF } from "./topics";
 import { healthOutside, highlights, HEALTH_NOTE_KM } from "./report";
@@ -952,6 +952,57 @@ export const TRUTH_GATES: TruthGate[] = [
             if (c.visitorCaveat && !row.caveat) out.push(`${g.slug} ${l.key} ${row.s.id} without its caveat`);
           }
       return [...out, ...atLeast(back, 4, "business districts back in the finder")];
+    },
+  },
+  {
+    id: "visitor-scope",
+    sprint: 3,
+    name: "business-district caveat names only street crimes and never discounts home burglary, murder, rape or assault; no preset lists a business district with one of those at 2× the SA rate or more; finder chips carry the tile's word (rule re-implemented here)",
+    check: (ctx) => {
+      const out: string[] = [];
+      const HOME = ["murder", "rape", "assault-gbh", "burglary-residential"];
+      const homeHigh = (id: string) => {
+        const c = ctx.cards.get(id)!;
+        return [...(c.violent?.ratios ?? []), ...(c.property?.ratios ?? [])].filter(
+          (x) =>
+            HOME.includes(x.key) &&
+            x.ratio >= 2 &&
+            (x.count === null || x.count >= (x.key === "murder" ? 5 : 10)),
+        );
+      };
+      let caveats = 0;
+      const rows = ctx.finderRows();
+      for (const r of rows) {
+        const c = ctx.cards.get(r.id)!;
+        if (r.caveat && c.visitor?.kind !== "ratio") {
+          caveats++;
+          // The Red Team's case: "the ratings read higher than the risk to residents" beside home burglary 3,9×.
+          if (/the ratings read higher/.test(r.caveat)) out.push(`${r.id}: a blanket caveat, "${r.caveat}"`);
+          if (!/Home burglary, murder, rape and assault are not discounted\./.test(r.caveat))
+            out.push(`${r.id}: caveat does not say which crimes it does not discount`);
+        }
+        if ((r.vword ?? null) !== (c.violent?.word ?? null))
+          out.push(`${r.id}: finder chip "${r.vword}" is not the tile's "${c.violent?.word}"`);
+      }
+      const persona = new Set(PRESETS.map((p) => p.key));
+      for (const g of ctx.groups())
+        for (const l of ctx.rankLists(g.ids)) {
+          if (!persona.has(l.key)) continue;
+          for (const row of l.rows)
+            if (ctx.cards.get(row.s.id)!.status.nonres && homeHigh(row.s.id).length)
+              out.push(
+                `${g.slug} ${l.key} lists ${row.s.id} with ${homeHigh(row.s.id)[0]!.label} at 2× or more`,
+              );
+        }
+      for (const p of PRESETS)
+        for (const x of rank(rows, p.weights, 5000, p.floors))
+          if (ctx.cards.get(x.r.id)!.status.nonres && homeHigh(x.r.id).length)
+            out.push(`${p.key} preset ranks ${x.r.id} with ${homeHigh(x.r.id)[0]!.label} at 2× or more`);
+      // Pretoria Central's chip names its armed robbery, as its tile does.
+      const pc = rows.find((r) => r.id === "pretoria-central");
+      if (pc && ctx.meta.latest_year === "2025/26" && !/, but /.test(pc.vword ?? ""))
+        out.push(`pretoria-central chip reads "${pc.vword}"`);
+      return [...out, ...atLeast(caveats, 10, "business-district and night-light caveats")];
     },
   },
 ];
