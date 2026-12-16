@@ -88,26 +88,28 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     </div>
     <div class="card">
       <h3>In numbers</h3>
-      <table class="compact">
-        <thead>
-          <tr>
-            <th>Crime</th>
-            <th class="r">Share in the top 10% of residents</th>
-            <th class="r">Residents holding half</th>
-            <th class="r">Gini</th>
-          </tr>
-        </thead>
-        <tbody>
-          {conc.map(([k, c]) => (
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Crime concentration">
+        <table class="compact">
+          <thead>
             <tr>
-              <th scope="row">{label(k)}</th>
-              <td class="r num">{num((c.top10_share ?? 0) * 100)}%</td>
-              <td class="r num">{num((c.pop_for_half ?? 0) * 100)}%</td>
-              <td class="r num">{num(c.gini, 2)}</td>
+              <th>Crime</th>
+              <th class="r">Share in the top 10% of residents</th>
+              <th class="r">Residents holding half</th>
+              <th class="r">Gini</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {conc.map(([k, c]) => (
+              <tr>
+                <th scope="row">{label(k)}</th>
+                <td class="r num">{num((c.top10_share ?? 0) * 100)}%</td>
+                <td class="r num">{num((c.pop_for_half ?? 0) * 100)}%</td>
+                <td class="r num">{num(c.gini, 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p class="small muted">
         If crime were spread evenly, the top 10% of residents would see 10% of it and half of it would fall on
         half the population. Gini runs from 0 (even) to 1 (all in one place).
@@ -287,30 +289,32 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         Global Moran's I on log rates over neighbouring areas (0 = no pattern, positive = similar rates sit
         together), and how many areas fall in significant local clusters (p below 0.05, 999 permutations).
       </p>
-      <table class="compact">
-        <thead>
-          <tr>
-            <th>Crime</th>
-            <th class="r">Moran's I</th>
-            <th class="r">Hotspot areas</th>
-            <th class="r">Cold-spot areas</th>
-            <th class="r">Outliers</th>
-          </tr>
-        </thead>
-        <tbody>
-          {spatial.map(([k, s]) => (
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Spatial autocorrelation">
+        <table class="compact">
+          <thead>
             <tr>
-              <th scope="row">{label(k)}</th>
-              <td class="r num">
-                {num(s.global.i, 2)} <span class="small muted">{pValue(s.global.p)}</span>
-              </td>
-              <td class="r num">{num(s.counts.hot)}</td>
-              <td class="r num">{num(s.counts.cold)}</td>
-              <td class="r num">{num(s.counts["high-outlier"] + s.counts["low-outlier"])}</td>
+              <th>Crime</th>
+              <th class="r">Moran's I</th>
+              <th class="r">Hotspot areas</th>
+              <th class="r">Cold-spot areas</th>
+              <th class="r">Outliers</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {spatial.map(([k, s]) => (
+              <tr>
+                <th scope="row">{label(k)}</th>
+                <td class="r num">
+                  {num(s.global.i, 2)} <span class="small muted">{pValue(s.global.p)}</span>
+                </td>
+                <td class="r num">{num(s.counts.hot)}</td>
+                <td class="r num">{num(s.counts.cold)}</td>
+                <td class="r num">{num(s.counts["high-outlier"] + s.counts["low-outlier"])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p class="small">
         <a href={url("")}>See the hotspots on the map</a> (choose "Hotspots").
       </p>
@@ -341,35 +345,37 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         National change per year (Theil–Sen), and how many areas show a statistically clear rise or fall
         (Mann–Kendall, p below 0.05).
       </p>
-      <table class="compact">
-        <thead>
-          <tr>
-            <th>Crime</th>
-            <th class="r">South Africa</th>
-            <th class="r">Areas rising</th>
-            <th class="r">Areas falling</th>
-            <th class="r">No clear trend</th>
-          </tr>
-        </thead>
-        <tbody>
-          {keys.map((k) => {
-            const n = a.trends.national[k];
-            const c = a.trends.counts[k];
-            return (
-              <tr>
-                <th scope="row">{label(k)}</th>
-                <td class="r num">
-                  {n ? pct((n.slope_pct ?? 0) / 100) : "–"}
-                  {n && <span class="small muted"> {pValue(n.p)}</span>}
-                </td>
-                <td class="r num delta up">{num(c?.rising)}</td>
-                <td class="r num delta down">{num(c?.falling)}</td>
-                <td class="r num">{num(c?.["no-clear-trend"])}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Ten-year trends by crime">
+        <table class="compact">
+          <thead>
+            <tr>
+              <th>Crime</th>
+              <th class="r">South Africa</th>
+              <th class="r">Areas rising</th>
+              <th class="r">Areas falling</th>
+              <th class="r">No clear trend</th>
+            </tr>
+          </thead>
+          <tbody>
+            {keys.map((k) => {
+              const n = a.trends.national[k];
+              const c = a.trends.counts[k];
+              return (
+                <tr>
+                  <th scope="row">{label(k)}</th>
+                  <td class="r num">
+                    {n ? pct((n.slope_pct ?? 0) / 100) : "–"}
+                    {n && <span class="small muted"> {pValue(n.p)}</span>}
+                  </td>
+                  <td class="r num delta up">{num(c?.rising)}</td>
+                  <td class="r num delta down">{num(c?.falling)}</td>
+                  <td class="r num">{num(c?.["no-clear-trend"])}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {a.momentum && (
         <p class="small" style="margin-top:.75rem">
           Last twelve months ({a.momentum.recent[0]} to {a.momentum.recent[1]}) against the twelve before:
@@ -382,18 +388,20 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
       <p class="small muted">
         Areas with at least 20 murders in {meta.latest_year} where the ten-year rise is statistically clear.
       </p>
-      <table class="compact">
-        <tbody>
-          {a.trends.murder_rising.map((r) => (
-            <tr>
-              <td>
-                <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
-              </td>
-              <td class="r num delta up">{pct((r.slope_pct ?? 0) / 100)} a year</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Murder: clearest rises">
+        <table class="compact">
+          <tbody>
+            {a.trends.murder_rising.map((r) => (
+              <tr>
+                <td>
+                  <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
+                </td>
+                <td class="r num delta up">{pct((r.slope_pct ?? 0) / 100)} a year</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -440,28 +448,35 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
                   No area is far enough {side === "above" ? "above" : "below"} what is expected to list here.
                 </p>
               ) : (
-                <table class="compact">
-                  <thead>
-                    <tr>
-                      <th>Area</th>
-                      <th class="r">Recorded</th>
-                      <th class="r">Expected</th>
-                      <th class="r">Ratio</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {e[side].map((r) => (
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label={`${label(k)}: ${side === "above" ? "far above" : "far below"} expected`}
+                >
+                  <table class="compact">
+                    <thead>
                       <tr>
-                        <td>
-                          <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
-                        </td>
-                        <td class="r num">{num(r.actual)}</td>
-                        <td class="r num">{num(r.expected)}</td>
-                        <td class={`r num delta ${side === "above" ? "up" : "down"}`}>{times(r.ratio)}</td>
+                        <th>Area</th>
+                        <th class="r">Recorded</th>
+                        <th class="r">Expected</th>
+                        <th class="r">Ratio</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {e[side].map((r) => (
+                        <tr>
+                          <td>
+                            <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
+                          </td>
+                          <td class="r num">{num(r.actual)}</td>
+                          <td class="r num">{num(r.expected)}</td>
+                          <td class={`r num delta ${side === "above" ? "up" : "down"}`}>{times(r.ratio)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           ))}

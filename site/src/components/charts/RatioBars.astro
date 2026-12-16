@@ -177,10 +177,12 @@ const TICKS = [
     font-variant-numeric: lining-nums tabular-nums;
     white-space: nowrap;
   }
+  /* Two lines: the multiples, then "SA rate" under the centre line, so the label never meets ½× or 2×
+     on a narrow phone. */
   .rb-axis {
     border-top: 1px solid var(--rule);
     margin-top: 0.2rem;
-    height: 1.3rem;
+    height: 2.4rem;
   }
   .rb-ticks {
     position: relative;
@@ -201,7 +203,8 @@ const TICKS = [
   .rb-ticks i:nth-last-child(2) {
     transform: translateX(-100%);
   }
-  .rb-sa {
+  .rb-ticks .rb-sa {
+    top: 1.3rem;
     font-weight: 600;
     color: var(--ink);
   }

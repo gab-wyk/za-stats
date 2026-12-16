@@ -55,8 +55,8 @@ p{font:400 26px/1.35 F;color:#4f4b43;margin:0}
 </style></head><body><div class="card">
 <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g stroke="#fbfaf6" stroke-width=".6" stroke-linejoin="round">${paths}</g></svg>
 <div class="text"><div class="brand">za-stats <small>Area profiles</small></div>
-<h1>Is it safe? Know any area before you move.</h1>
-<p>Crime per resident, schools, services and council for every area in South Africa.</p></div>
+<h1>Understand any area in South Africa.</h1>
+<p>Crime per resident, schools, services and the council, from official public data.</p></div>
 <div class="foot">Public data · Plain words</div>
 </div></body></html>`;
 

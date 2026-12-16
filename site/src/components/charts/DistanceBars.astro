@@ -33,7 +33,8 @@ const top = Math.max(20, ...shown.map((r) => r.km));
 const hiEdge = top <= 20 ? 20 : top <= 50 ? 50 : top <= 100 ? 100 : 200;
 const w = (km: number) =>
   ((Math.log10(Math.max(km, LO)) - Math.log10(LO)) / (Math.log10(hiEdge) - Math.log10(LO))) * 100;
-const ticks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200].filter((t) => t <= hiEdge);
+// Decades only: on a 320 px phone 10, 20 and 50 would print on top of each other.
+const ticks = [1, 10, 100].filter((t) => t <= hiEdge);
 const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
 ---
 
@@ -128,11 +129,11 @@ const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
     line-height: 1.3;
   }
   .db-axis {
-    height: 1.4rem;
+    min-height: 1.4rem;
   }
   .db-ticks {
     position: relative;
-    height: 100%;
+    height: 1.4rem;
     font-size: 0.75rem;
     color: var(--soft);
   }

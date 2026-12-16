@@ -1,7 +1,7 @@
 /**
  * Build-time helpers for the printable area report (pages/area/[id]/report.astro): where each key
  * figure sits among all areas, the strengths and watch-outs drawn from them, practical questions
- * to ask before signing, and a small locator map drawn as plain SVG so it prints without tiles.
+ * to check in person, and a small locator map drawn as plain SVG so it prints without tiles.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -173,7 +173,7 @@ const QUESTIONS: Record<string, string> = {
   "rate-car-theft": "Check for off-street or secure parking: theft from cars is the main crime here.",
   direction: "Ask neighbours or the local community policing forum what has changed in the last year or two.",
   convenience: "Time the trip to the nearest shops, clinic and school without a car.",
-  commute: "Do the trip to work at rush hour before you sign: the figure here assumes no traffic.",
+  commute: "Do the trip to work at rush hour: the figure here assumes no traffic.",
   internet: "Check which fibre or LTE networks reach the exact address; speeds vary street by street.",
   hospital: "Note the nearest hospital and emergency service, and how long they take to reach.",
   clinic: "Find the nearest public clinic and its hours.",

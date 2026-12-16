@@ -32,9 +32,8 @@ export function groups(): Group[] {
   return [...metros, ...provinces];
 }
 
-const lowerThan = (pct: number) => `Better than ${Math.max(1, Math.min(99, 100 - pct))}% of SA areas`;
-const xsa = (c: Scorecard, key: "violent" | "property") =>
-  `${c[key]!.word}; ${lowerThan(c[key]!.pct).toLowerCase()}`;
+const lowerThan = (pct: number) => `better than ${Math.max(1, Math.min(99, 100 - pct))}% of SA areas`;
+const xsa = (c: Scorecard, key: "violent" | "property") => `${c[key]!.word}; ${lowerThan(c[key]!.pct)}`;
 
 export interface Ranked {
   s: Station;

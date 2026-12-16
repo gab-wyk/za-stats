@@ -20,18 +20,20 @@ const H = level === 2 ? "h2" : "h3";
     <ol class="rank-list">
       {list.rows.map((r) => (
         <li>
-          <span>
-            <a href={areaUrl(r.s.id)}>{r.s.name}</a>
-            {showWhere && (
-              <span class="muted small"> {districtLabel(r.s.district).replace(/ District$/, "")}</span>
-            )}
-          </span>
-          <span class="rank-value small">{r.value}</span>
-          {r.caveat && (
-            <span class="rank-caveat small muted" data-visitor>
-              {r.caveat}
+          <div class="rank-body">
+            <span class="rank-name">
+              <a href={areaUrl(r.s.id)}>{r.s.name}</a>
+              {showWhere && (
+                <span class="muted small"> {districtLabel(r.s.district).replace(/ District$/, "")}</span>
+              )}
             </span>
-          )}
+            <span class="rank-value small">{r.value}</span>
+            {r.caveat && (
+              <span class="rank-caveat small muted" data-visitor>
+                {r.caveat}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             class="save-mini"
