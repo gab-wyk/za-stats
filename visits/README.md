@@ -1,0 +1,57 @@
+# za-stats visits
+
+Updated every hour from [GoatCounter](https://gab-wyk.goatcounter.com) by `.github/workflows/visits.yml`.
+Last update: 2026-12-17 00:20 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
+
+A visit is one person opening one page, counted once per 8-hour session. No cookies, no IP addresses,
+and nothing here identifies anyone. Browsers that block trackers are not counted, so treat these as a floor.
+
+| | Visits |
+|---|---:|
+| Today (2026-12-17) | 0 |
+| Last 7 days | 0 |
+| Last 30 days | 0 |
+| Since counting began (2026-11-17) | 0 |
+
+## Last 24 hours
+
+| Hour | Visits |
+|---|---|
+| 2026-12-16 01:00 | 0 |
+| 2026-12-16 02:00 | 0 |
+| 2026-12-16 03:00 | 0 |
+| 2026-12-16 04:00 | 0 |
+| 2026-12-16 05:00 | 0 |
+| 2026-12-16 06:00 | 0 |
+| 2026-12-16 07:00 | 0 |
+| 2026-12-16 08:00 | 0 |
+| 2026-12-16 09:00 | 0 |
+| 2026-12-16 10:00 | 0 |
+| 2026-12-16 11:00 | 0 |
+| 2026-12-16 12:00 | 0 |
+| 2026-12-16 13:00 | 0 |
+| 2026-12-16 14:00 | 0 |
+| 2026-12-16 15:00 | 0 |
+| 2026-12-16 16:00 | 0 |
+| 2026-12-16 17:00 | 0 |
+| 2026-12-16 18:00 | 0 |
+| 2026-12-16 19:00 | 0 |
+| 2026-12-16 20:00 | 0 |
+| 2026-12-16 21:00 | 0 |
+| 2026-12-16 22:00 | 0 |
+| 2026-12-16 23:00 | 0 |
+| 2026-12-17 00:00 | 0 |
+
+## Top pages, last 30 days
+
+_None yet._
+
+## Where visits came from, last 30 days
+
+_None yet._
+
+## Countries, last 30 days
+
+_None yet._
+
+Raw data: `hourly.csv`, `daily.csv`, `pages-30d.csv`, `referrers-30d.csv`, `countries-30d.csv`, `summary.json`.
