@@ -1,5 +1,5 @@
 /** Ranked lists of areas per metro and province, from the scorecard. Build-time only. */
-import { num, slug } from "./format";
+import { lowerText, num, slug } from "./format";
 import { rankable } from "./scale";
 import { allStations, finderRows, getScorecards, shownTrend, type Scorecard } from "./scores";
 import { METROS, MIN_RESIDENTS, rank } from "./finder";
@@ -96,8 +96,8 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     .filter((p) => p.key !== "safety")
     .map((p) => ({
       key: p.key,
-      title: `Best for ${p.label.toLowerCase()}`,
-      blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
+      title: `Best for ${lowerText(p.label)}`,
+      blurb: `${p.blurb} Ranked by the area finder's ${lowerText(p.label)} preset.`,
       rows: rank(poolRows, p.weights, MIN_RESIDENTS, p.floors)
         .slice(0, n)
         .map((x) => ({

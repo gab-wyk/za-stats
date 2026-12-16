@@ -8,7 +8,7 @@ import Base from "../../../layouts/Base.astro";
 import Meter from "../../../components/Meter.astro";
 import Logo from "../../../components/Logo.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
-import { monthLabel, monthRange, num } from "../../../lib/format";
+import { lowerText, monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
 import { carNoteText, glanceTiles, visitorText } from "../../../lib/glance";
@@ -565,7 +565,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                 {provS.length > 0 && <path d={line(provS)} class="prov" />}
                 <path d={line(mineS)} class="mine" />
                 {lastOf(mineS) !== null && (
-                  <text x={TW - PR} y={ty(lastOf(mineS)!) - 3} class="endval">
+                  <text x={TW - PR} y={Math.max(9, ty(lastOf(mineS)!) - 3)} class="endval">
                     {num(lastOf(mineS))}
                   </text>
                 )}
@@ -607,7 +607,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
               <span>
                 {x.row!.name}{" "}
                 <span class="muted">
-                  (violent {x.c!.violent!.word.replace(/ the SA rate$/, "").toLowerCase()};{" "}
+                  (violent {lowerText(x.c!.violent!.word.replace(/ the SA rate$/, ""))};{" "}
                   {x
                     .c!.property!.note?.replace(/^Recorded: /, "")
                     .replace("home burglary", "burglary")

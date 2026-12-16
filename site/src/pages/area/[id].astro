@@ -27,7 +27,18 @@ import { areaFaq, faqJsonLd } from "../../lib/faq";
 import { categoryLabel, getIndex, getMeta, getPilots, getStation } from "../../lib/data";
 import { pilotPath } from "../../lib/pilots";
 import { whatsappHref } from "../../lib/agent";
-import { firstWithData, monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
+import {
+  firstWithData,
+  lowerText,
+  monthLabel,
+  monthRange,
+  num,
+  ordinal,
+  partyName,
+  pct,
+  slug,
+  titleCase,
+} from "../../lib/format";
 import { nearest } from "../../lib/geo";
 import { AMENITY_COLORS } from "../../lib/amenities";
 import { provinceUrl, areaUrl, url } from "../../lib/paths";
@@ -879,7 +890,7 @@ const jsonLd = {
                   {audit
                     .slice(0, -1)
                     .reverse()
-                    .map((a) => `${a.year} ${a.label.toLowerCase()}`)
+                    .map((a) => `${a.year} ${lowerText(a.label)}`)
                     .join("; ")}
                   )
                 </span>
@@ -887,30 +898,32 @@ const jsonLd = {
             </p>
           )}
           {s.electoral ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>Ward election</th>
-                  <th class="r">Turnout</th>
-                  <th>Leading party</th>
-                  <th>Ward seat</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...s.electoral.results].reverse().map((r) => (
+            <div class="table-wrap">
+              <table>
+                <thead>
                   <tr>
-                    <td>
-                      {r.year} {r.election === "local" ? "local" : "national"}
-                    </td>
-                    <td class="r num">{num(r.turnout_pct, 1)}%</td>
-                    <td>
-                      {r.top_party} ({num(r.top_party_share_pct, 1)}%)
-                    </td>
-                    <td>{r.ward_winner ?? "–"}</td>
+                    <th>Ward election</th>
+                    <th class="r">Turnout</th>
+                    <th>Leading party</th>
+                    <th>Ward seat</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[...s.electoral.results].reverse().map((r) => (
+                    <tr>
+                      <td>
+                        {r.year} {r.election === "local" ? "local" : "national"}
+                      </td>
+                      <td class="r num">{num(r.turnout_pct, 1)}%</td>
+                      <td>
+                        {partyName(r.top_party)} ({num(r.top_party_share_pct, 1)}%)
+                      </td>
+                      <td>{r.ward_winner ? partyName(r.ward_winner) : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p class="muted">No ward is linked to this area yet.</p>
           )}

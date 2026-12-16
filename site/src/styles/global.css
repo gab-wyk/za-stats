@@ -293,6 +293,13 @@ select {
   width: 100%;
 }
 
+/* A long single-word name ("Olievenhoutbosch") breaks rather than run out of a narrow column. */
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -691,6 +698,21 @@ tr.this td {
   columns: 2;
   column-gap: 1.5rem;
   padding-left: 1rem;
+}
+.school-more li {
+  break-inside: avoid;
+}
+/* Phones: the school's type moves under its name, so four columns never run off the screen. */
+.school-type-inline {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .school-table .school-type {
+    display: none;
+  }
+  .school-type-inline {
+    display: block;
+  }
 }
 .access-name {
   flex: 1;

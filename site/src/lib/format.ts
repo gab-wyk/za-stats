@@ -96,3 +96,13 @@ export function firstWithData(...series: (number | null | undefined)[][]): numbe
   const firsts = series.map((xs) => xs.findIndex((v) => v !== null && v !== undefined)).filter((i) => i >= 0);
   return firsts.length ? Math.min(...firsts) : 0;
 }
+
+/** A party as IEC files name it: "Vryheidsfront Plus | Freedom Front Plus" reads as its English name. */
+export const partyName = (p: string) => (p.includes("|") ? p.split("|").at(-1)!.trim() : p.trim());
+
+/**
+ * Lower-cases a phrase for use mid-sentence but keeps acronyms: "Better than 61% of SA areas" becomes
+ * "better than 61% of SA areas", never "sa areas".
+ */
+export const lowerText = (s: string) =>
+  s.replace(/[A-Za-zÀ-ÿ]+/g, (w) => (/^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()));

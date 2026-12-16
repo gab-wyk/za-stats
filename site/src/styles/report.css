@@ -183,7 +183,8 @@
 .rp-glance {
   margin-top: 4mm !important;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a long hospital name in a label must not widen its column under the map. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 5mm;
 }
 .rp-glance > div {
@@ -193,7 +194,10 @@
 .rp-glance dt {
   font-size: 7.5pt;
   color: var(--soft);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -350,7 +354,6 @@
   font-weight: 500;
   font-size: 11pt;
   line-height: 1.1;
-  white-space: nowrap;
 }
 .rp-ratings li.tone-good .rw {
   color: var(--good);

@@ -5,7 +5,7 @@
 import { categoryLabel, getIndex, getMeta } from "./data";
 import type { DistKey } from "./dist";
 import { aroundText } from "./extras";
-import { monthLabel, num } from "./format";
+import { lowerText, monthLabel, num } from "./format";
 import { shortLabel } from "./labels";
 import {
   commuteLine,
@@ -174,10 +174,10 @@ export function areaTopics(s: Station) {
               ? `${s.name} is ${NONRES_NOTE[st.nonres]}. Far more people work, shop or travel here than live here, so street crimes per resident (armed robbery, theft from cars, carjacking) overstate the risk to the people who do live here; home burglary, murder, rape and assault are not discounted.`
               : "",
             above[0]
-              ? `The biggest problem is ${short(above[0].key).toLowerCase()}: ${per(above[0].rate)} per 100 000 residents, ${num(above[0].ratio, above[0].ratio < 10 ? 1 : 0)} times the national rate (${num(above[0].count)} cases in ${latest}).`
+              ? `The biggest problem is ${lowerText(short(above[0].key))}: ${per(above[0].rate)} per 100 000 residents, ${num(above[0].ratio, above[0].ratio < 10 ? 1 : 0)} times the national rate (${num(above[0].count)} cases in ${latest}).`
               : "",
             below.length
-              ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : short(c.key).toLowerCase())))} ${below.length > 1 ? "are" : "is"} well below the national rate per resident.`
+              ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : lowerText(short(c.key)))))} ${below.length > 1 ? "are" : "is"} well below the national rate per resident.`
               : "",
             card.violent?.tone === "poor" && card.property?.tone === "good"
               ? "Recorded break-ins are low, but people without insurance seldom report them."
@@ -317,7 +317,7 @@ export function areaTopics(s: Station) {
           ? `${muniName}: ${
               lastAudit.code === "unqualified" && (cleanRun === -1 || cleanRun > 1)
                 ? `${cleanRun === -1 ? audit.length : cleanRun} clean audits in a row`
-                : `${lastAudit.label.toLowerCase()} in ${lastAudit.year}`
+                : `${lowerText(lastAudit.label)} in ${lastAudit.year}`
             }.`
           : `${muniName}.`,
         collected !== null

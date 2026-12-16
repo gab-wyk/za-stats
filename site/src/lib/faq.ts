@@ -1,5 +1,5 @@
 /** Questions people search for about an area, answered only from figures we publish. */
-import { num } from "./format";
+import { lowerText, num, partyName } from "./format";
 import type { Scorecard } from "./scores";
 import type { AreaMeta, Station } from "./types";
 import { aroundText, schoolSummary } from "./extras";
@@ -39,7 +39,7 @@ export function areaFaq(
     const bits: string[] = [];
     if (c.violent)
       bits.push(
-        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${c.violent.word.charAt(0).toLowerCase()}${c.violent.word.slice(1).replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 the SA rate")}. ${c.violent.note}. Per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
+        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${lowerText(c.violent.word.charAt(0))}${c.violent.word.slice(1).replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 the SA rate")}. ${c.violent.note}. Per resident, ${lowerText(crimeShare(c.violent.pct, "the country's rated areas"))}.`,
       );
     if (c.property)
       bits.push(
@@ -65,7 +65,7 @@ export function areaFaq(
     const health = get("health");
     const transport = get("transport");
     life.push(
-      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num(food?.in_area ?? 0)} food shops, ${num(health?.in_area ?? 0)} health facilities (clinics, hospitals, doctors) and ${num(transport?.in_area ?? 0)} transport stops inside it.`,
+      `Everyday places are ${lowerText(c.convenience.word)} for South Africa: OpenStreetMap shows ${num(food?.in_area ?? 0)} food shops, ${num(health?.in_area ?? 0)} health facilities (clinics, hospitals, doctors) and ${num(transport?.in_area ?? 0)} transport stops inside it.`,
     );
   }
   if (life.length) out.push({ q: `What is it like to live in ${s.name}?`, a: life.join(" ") });
@@ -95,7 +95,7 @@ export function areaFaq(
     const pick = s.access.filter((a) => ["rail", "hospital", "mall", "airport"].includes(a.key));
     out.push({
       q: `How far is ${s.name} from a hospital, train station and airport?`,
-      a: `${pick.map((a) => `Nearest ${a.label.toLowerCase()}: ${a.name ? `${a.name}, ` : ""}about ${num(a.km, a.km < 10 ? 1 : 0)} km`).join(". ")}. ${aroundText(s.name, s.access)} Straight-line distances from OpenStreetMap.`,
+      a: `${pick.map((a) => `Nearest ${lowerText(a.label)}: ${a.name ? `${a.name}, ` : ""}about ${num(a.km, a.km < 10 ? 1 : 0)} km`).join(". ")}. ${aroundText(s.name, s.access)} Straight-line distances from OpenStreetMap.`,
     });
   }
 
@@ -104,7 +104,7 @@ export function areaFaq(
   if (s.municipality?.name || vote) {
     const bits: string[] = [];
     if (s.municipality?.name) bits.push(`${s.name} falls under ${s.municipality.name}.`);
-    if (audit) bits.push(`Its ${audit.year} audit by the Auditor-General: ${audit.label.toLowerCase()}.`);
+    if (audit) bits.push(`Its ${audit.year} audit by the Auditor-General: ${lowerText(audit.label)}.`);
     const fin = s.municipality?.finance;
     const collected = validCollection(fin);
     if (collected !== null)
@@ -119,7 +119,7 @@ export function areaFaq(
       );
     if (vote)
       bits.push(
-        `In the ${vote.year} ${vote.election} election, ${vote.top_party} led the local ward vote with ${num(vote.top_party_share_pct, 1)}% on a ${num(vote.turnout_pct, 0)}% turnout.`,
+        `In the ${vote.year} ${vote.election} election, ${partyName(vote.top_party)} led the local ward vote with ${num(vote.top_party_share_pct, 1)}% on a ${num(vote.turnout_pct, 0)}% turnout.`,
       );
     out.push({ q: `Who runs ${s.name}?`, a: bits.join(" ") });
   }

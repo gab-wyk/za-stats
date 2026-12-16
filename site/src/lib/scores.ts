@@ -11,7 +11,7 @@ import { getAnalysis, getIndex, getMeta, getStation } from "./data";
 import { nearest } from "./geo";
 import type { Station } from "./types";
 import { METROS, type FinderRow } from "./finder";
-import { monthRange, num } from "./format";
+import { lowerText, monthRange, num } from "./format";
 import {
   amenityTone,
   amenityWord,
@@ -265,7 +265,7 @@ export function getScorecards(): Map<string, Scorecard> {
         ratios: vRatios,
         note,
         share: crimeShare(vp),
-        detail: `Recorded murder, rape, armed robbery, serious assault and carjacking per resident, against the SA rate (murder weighted most). ${note}. Nationally: ${crimeShare(vp).toLowerCase()}.`,
+        detail: `Recorded murder, rape, armed robbery, serious assault and carjacking per resident, against the SA rate (murder weighted most). ${note}. Nationally: ${lowerText(crimeShare(vp))}.`,
       };
     }
     let property: Reading | null = null;
@@ -283,7 +283,7 @@ export function getScorecards(): Map<string, Scorecard> {
         ratios: pRatios,
         note,
         share: crimeShare(pp),
-        detail: `Recorded home burglary and theft from cars per resident, against the SA rate. ${note}. Nationally: ${crimeShare(pp).toLowerCase()}. Many break-ins go unreported where few homes are insured.`,
+        detail: `Recorded home burglary and theft from cars per resident, against the SA rate. ${note}. Nationally: ${lowerText(crimeShare(pp))}. Many break-ins go unreported where few homes are insured.`,
       };
     }
     const facts = {
@@ -386,7 +386,7 @@ function addLocalContext(
       if (n < 5) continue;
       // Short, to sit after the national reading: "In Cape Town: better than 81% (62 areas)".
       const of = (share: string) =>
-        `In ${region}: ${share.toLowerCase().replace(/ of areas$/, "")} (${n} areas)`;
+        `In ${region}: ${lowerText(share).replace(/ of areas$/, "")} (${n} areas)`;
       if (c.violent && v.has(id)) c.violent.local = of(crimeShare(v.get(id)!));
       if (c.property && p.has(id)) c.property.local = of(crimeShare(p.get(id)!));
       if (c.convenience && a.has(id))
@@ -669,7 +669,7 @@ function govReading(s: Station): Reading | null {
     pct,
     word,
     tone,
-    detail: `${muni}, Auditor-General ${a.year}: ${a.label.toLowerCase()}.${water}`,
+    detail: `${muni}, Auditor-General ${a.year}: ${lowerText(a.label)}.${water}`,
   };
 }
 

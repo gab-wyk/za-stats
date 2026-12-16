@@ -4,6 +4,7 @@
  * scripts/areamap.ts uses it in the browser.
  */
 import type { AreaProps } from "./types";
+import { lowerText } from "./format";
 
 export type MetricKey =
   "rate" | "excess" | "cluster" | "tier" | "lights" | "density" | "amenities" | "turnout";
@@ -163,7 +164,7 @@ export function describe(p: AreaProps, k: MetricKey): string {
   if (!hasValue(p, k))
     return k === "cluster"
       ? "Not part of a significant crime cluster"
-      : `No ${METRICS[k].label.toLowerCase()} figure`;
+      : `No ${lowerText(METRICS[k].label)} figure`;
   switch (k) {
     case "rate":
       return `More serious crime per resident than ${p.rate}% of areas`;

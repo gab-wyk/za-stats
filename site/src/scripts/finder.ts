@@ -10,6 +10,7 @@ import {
   type Weights,
 } from "../lib/finder";
 import { areaUrl } from "../lib/paths";
+import { lowerText } from "../lib/format";
 import {
   amenityWord,
   bandWord,
@@ -34,10 +35,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
-const LABEL = Object.fromEntries(FACTORS.map((f) => [f.key, f.label.toLowerCase()])) as Record<
-  Factor,
-  string
->;
+const LABEL = Object.fromEntries(FACTORS.map((f) => [f.key, lowerText(f.label)])) as Record<Factor, string>;
 
 export async function initFinder(): Promise<void> {
   const form = document.getElementById("finder") as HTMLFormElement | null;
@@ -130,7 +128,7 @@ export async function initFinder(): Promise<void> {
           ? "Pick at least one thing that matters."
           : `${ranked.length ? `Top ${ranked.length}` : "No"} matches out of ${pool.length} areas${
               left ? ` (${left} left out: too few residents, a harbour or airport, or no SAPS figures)` : ""
-            }${preset ? `. ${all.length} meet the ${preset.label.toLowerCase()} minimums` : ""}.`;
+            }${preset ? `. ${all.length} meet the ${lowerText(preset.label)} minimums` : ""}.`;
     out.replaceChildren(
       ...(any && r !== "" ? ranked : []).map(({ r: x, m, missing, of }, i) => {
         const li = el("li", "finder-row");
@@ -170,12 +168,12 @@ export async function initFinder(): Promise<void> {
           el(
             "span",
             undefined,
-            `Shops and services: ${x.amenities === null ? "none mapped" : amenityWord(x.amenities).toLowerCase()}`,
+            `Shops and services: ${x.amenities === null ? "none mapped" : lowerText(amenityWord(x.amenities))}`,
           ),
           el(
             "span",
             undefined,
-            `Schools: ${x.schools === null || x.schools === undefined ? "too few to rate" : schoolWord(x.schools).toLowerCase()}`,
+            `Schools: ${x.schools === null || x.schools === undefined ? "too few to rate" : lowerText(schoolWord(x.schools))}`,
           ),
         );
         li.append(

@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getAnalysis, getMeta, inlineJson } from "../lib/data";
-import { num, pct, pValue, times } from "../lib/format";
+import { lowerText, num, pct, pValue, times } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
@@ -40,7 +40,7 @@ const chartData = {
 const peaks = chartData.seasonality.map((c) => {
   const vals = c.data ?? [];
   const i = vals.reduce<number>((best, v, j) => ((v ?? 0) > (vals[best] ?? 0) ? j : best), 0);
-  return `${c.label.toLowerCase()} in ${monthsFy[i]} (${num(vals[i], 2)})`;
+  return `${lowerText(c.label)} in ${monthsFy[i]} (${num(vals[i], 2)})`;
 });
 const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, hotspots, ten-year trends and the areas furthest from what their make-up predicts.`;
 ---

@@ -85,3 +85,32 @@ jobs:
       - run: npm run test:e2e
         env:
           CI: "true"
+
+  layout-sweep:
+    name: Layout on every area page
+    needs: pipeline
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-data
+          path: site/public/data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Every area page at 360 px, every tenth at 1280 px with its report: overlapping, cut-off or
+      # too-wide text fails the build (e2e/layout-sweep.spec.ts).
+      - run: npx playwright test e2e/layout-sweep.spec.ts --project=desktop --workers=2
+        env:
+          CI: "true"
+          LAYOUT_SWEEP: "1"

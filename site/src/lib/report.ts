@@ -310,12 +310,27 @@ export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
     shapes.push({ id: f.properties.id, d, self, tone, label, size });
   }
   // Drop labels that would overlap one already placed: the area's own first, then larger areas.
-  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  // The scale bar, bottom left (about a fifth of the width plus "20 km"), is placed first.
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [
+    { x0: 0, x1: w * 0.28 + 45, y0: h - 22, y1: h },
+  ];
   for (const sh of [...shapes].sort((a, b) => Number(b.self) - Number(a.self) || b.size - a.size)) {
     if (!sh.label) continue;
-    const half = (sh.label.name.length * (sh.self ? 7 : 4.6)) / 2;
-    const box = { x0: sh.label.x - half, x1: sh.label.x + half, y0: sh.label.y - 7, y1: sh.label.y + 7 };
-    if (placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) sh.label = null;
+    // Generous glyph widths (13 px serif bold, 8.5 px sans) plus the white halo, so wide names such as
+    // "Ngqamakhwe" never print into the area's own name.
+    const half = (sh.label.name.length * (sh.self ? 8 : 5.3)) / 2 + 3;
+    const tall = sh.self ? 9 : 6;
+    // The area's own name is never dropped: it slides in from the frame's edge instead.
+    if (sh.self) sh.label = { ...sh.label, x: Math.min(Math.max(sh.label.x, half + 2), w - half - 2) };
+    const box = {
+      x0: sh.label.x - half,
+      x1: sh.label.x + half,
+      y0: sh.label.y - tall,
+      y1: sh.label.y + tall,
+    };
+    const outside = box.x0 < 2 || box.x1 > w - 2 || box.y0 < 2 || box.y1 > h - 2; // would be cut by the frame
+    if (outside || placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0))
+      sh.label = null;
     else placed.push(box);
   }
   // Draw the area itself last so its outline sits on top.
