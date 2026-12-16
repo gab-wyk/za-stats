@@ -69,14 +69,15 @@ def test_report_files_and_merge(tmp_path, monkeypatch):
     out = tmp_path / "visits"
 
     calls: list = []
-    first = {old: [1] * 24, yday: [2] * 24, today.isoformat(): [3] * 24}
+    quiet = (today - timedelta(days=12)).isoformat()  # before the counter went live
+    first = {quiet: [0] * 24, old: [1] * 24, yday: [2] * 24, today.isoformat(): [3] * 24}
     run(mod, monkeypatch, out, first, calls)
     # First run backfills a month, starting at local midnight.
     start = datetime.strptime(calls[0][1]["start"], "%Y-%m-%dT%H:%M:%SZ")
     assert start.hour == 22 and calls[0][1]["start"] < f"{today - timedelta(days=29)}"
 
     daily = {r["date"]: int(r["visits"]) for r in rows(out / "daily.csv")}
-    assert daily == {old: 24, yday: 48, today.isoformat(): 72}
+    assert daily == {quiet: 0, old: 24, yday: 48, today.isoformat(): 72}
     hours = [r["hour"] for r in rows(out / "hourly.csv")]
     assert hours == sorted(hours)
     # Hours later than now are not written as zeros.
@@ -96,6 +97,7 @@ def test_report_files_and_merge(tmp_path, monkeypatch):
     summary = json.loads((out / "summary.json").read_text())
     assert summary["visits"]["last_7_days"] == 120 + 72
     assert summary["visits"]["since_counting_began"] == 24 + 120 + 72
+    assert summary["counting_began"] == old
     readme = (out / "README.md").read_text()
     assert "| Last 30 days | 216 |" in readme and "Sea Point" not in readme  # paths, not titles
 
