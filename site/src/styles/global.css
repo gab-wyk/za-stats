@@ -293,11 +293,14 @@ select {
   width: 100%;
 }
 
-/* A long single-word name ("Olievenhoutbosch") breaks rather than run out of a narrow column. */
-h1,
-h2,
-h3 {
+/* A long single-word name ("Olievenhoutbosch", "Umhlabuyalingana", "Edgemead/Monte Vista Library")
+   breaks rather than run out of a narrow column. */
+body {
   overflow-wrap: break-word;
+}
+dd,
+.school-more li {
+  overflow-wrap: anywhere;
 }
 
 table {

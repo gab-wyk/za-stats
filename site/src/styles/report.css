@@ -550,6 +550,7 @@
 .rp-figs .fl {
   font-size: 7.8pt;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .rp-figs .fs {
   align-self: center;

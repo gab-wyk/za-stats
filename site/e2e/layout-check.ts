@@ -13,13 +13,15 @@ export interface LayoutProblem {
     | "control-over-control"
     | "page-too-wide"
     | "off-screen"
-    | "text-cut-off";
+    | "text-cut-off"
+    | "text-outside-cell";
   a: string;
   b?: string;
 }
 
 export function findLayoutProblems(): LayoutProblem[] {
   const SLACK = 2; // px of overlap allowed: glyph boxes of neighbouring lines touch by a pixel or so.
+
   const vw = document.documentElement.clientWidth;
   type Box = { l: number; t: number; r: number; b: number; el: Element; label: string };
 
@@ -66,6 +68,17 @@ export function findLayoutProblems(): LayoutProblem[] {
     return { box, horizontallyScrolled, cut };
   };
 
+  // The nearest ancestor laid out as a cell of a grid; none for text placed absolutely on purpose.
+  const gridItem = (el: Element) => {
+    for (let q: Element | null = el; q && q.parentElement; q = q.parentElement) {
+      const pos = getComputedStyle(q).position;
+      if (pos === "absolute" || pos === "fixed") return null; // placed by hand, like a chart's end label
+      const pd = getComputedStyle(q.parentElement).display;
+      if (pd === "grid" || pd === "inline-grid") return q;
+    }
+    return null;
+  };
+
   const texts: Box[] = [];
   const problems: LayoutProblem[] = [];
   const offscreen = new Set<string>();
@@ -94,6 +107,19 @@ export function findLayoutProblems(): LayoutProblem[] {
         if (!offscreen.has(label)) {
           offscreen.add(label);
           problems.push({ kind: "off-screen", a: label });
+        }
+      }
+      // Text wider than its table cell or grid cell spills into the next one ("ClaremontViolent crime"),
+      // even where the neighbour's words are drawn by CSS and have no box of their own to collide with.
+      const cell = gridItem(el) ?? el.closest("td, th");
+      if (cell && !horizontallyScrolled) {
+        const cr = cell.getBoundingClientRect();
+        if (cr.width > 2 && (box.r > cr.right + SLACK || box.l < cr.left - SLACK)) {
+          const label = describe(el, n.textContent);
+          if (!offscreen.has("cell|" + label)) {
+            offscreen.add("cell|" + label);
+            problems.push({ kind: "text-outside-cell", a: label });
+          }
         }
       }
       texts.push({ ...box, el, label: describe(el, n.textContent) });
