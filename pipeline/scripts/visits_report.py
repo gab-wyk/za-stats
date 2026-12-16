@@ -199,7 +199,8 @@ def main() -> int:
             "last_30_days": window_sum(daily, today, 30),
             "since_counting_began": sum(daily.values()),
         },
-        "counting_began": min(daily) if daily else None,
+        # The first day with a visit: the 30-day backfill on the first run is zeros before the counter went live.
+        "counting_began": min((d for d, n in daily.items() if n), default=None),
         "top_pages_30d": [{"path": p, "title": t, "visits": n} for p, t, n in page_rows[:10]],
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
