@@ -1,23 +1,22 @@
 # za-stats visits
 
 Updated every hour from [GoatCounter](https://gab-wyk.goatcounter.com) by `.github/workflows/visits.yml`.
-Last update: 2026-12-17 00:20 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
+Last update: 2026-12-17 01:56 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
 
 A visit is one person opening one page, counted once per 8-hour session. No cookies, no IP addresses,
 and nothing here identifies anyone. Browsers that block trackers are not counted, so treat these as a floor.
 
 | | Visits |
 |---|---:|
-| Today (2026-12-17) | 0 |
-| Last 7 days | 0 |
-| Last 30 days | 0 |
-| Since counting began (2026-11-17) | 0 |
+| Today (2026-12-17) | 3 |
+| Last 7 days | 3 |
+| Last 30 days | 3 |
+| Since counting began (2026-12-17) | 3 |
 
 ## Last 24 hours
 
 | Hour | Visits |
 |---|---|
-| 2026-12-16 01:00 | 0 |
 | 2026-12-16 02:00 | 0 |
 | 2026-12-16 03:00 | 0 |
 | 2026-12-16 04:00 | 0 |
@@ -40,18 +39,29 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 | 2026-12-16 21:00 | 0 |
 | 2026-12-16 22:00 | 0 |
 | 2026-12-16 23:00 | 0 |
-| 2026-12-17 00:00 | 0 |
+| 2026-12-17 00:00 | 3 |
+| 2026-12-17 01:00 | 0 |
 
 ## Top pages, last 30 days
 
-_None yet._
+| Page | Visits |
+|---|---|
+| /za-stats | 1 |
+| /za-stats/rankings | 1 |
+| /za-stats/rankings/east-london | 1 |
 
 ## Where visits came from, last 30 days
 
-_None yet._
+| Referrer | Visits |
+|---|---|
+| gab-wyk.github.io/za-stats/pack | 1 |
+| gab-wyk.github.io/za-stats | 1 |
+| gab-wyk.github.io/za-stats/rankings | 1 |
 
 ## Countries, last 30 days
 
-_None yet._
+| Country | Visits |
+|---|---|
+| South Africa | 3 |
 
 Raw data: `hourly.csv`, `daily.csv`, `pages-30d.csv`, `referrers-30d.csv`, `countries-30d.csv`, `summary.json`.

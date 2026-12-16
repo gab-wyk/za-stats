@@ -1,14 +1,30 @@
 {
   "site": "https://gab-wyk.goatcounter.com",
-  "updated_utc": "2026-12-16T22:20:32Z",
+  "updated_utc": "2026-12-16T23:56:41Z",
   "time_zone": "Africa/Johannesburg",
   "today": "2026-12-17",
   "visits": {
-    "today": 0,
-    "last_7_days": 0,
-    "last_30_days": 0,
-    "since_counting_began": 0
+    "today": 3,
+    "last_7_days": 3,
+    "last_30_days": 3,
+    "since_counting_began": 3
   },
-  "counting_began": "2026-11-17",
-  "top_pages_30d": []
+  "counting_began": "2026-12-17",
+  "top_pages_30d": [
+    {
+      "path": "/za-stats",
+      "title": "za-stats: recorded crime, schools and services for any area in South Africa",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/rankings",
+      "title": "South African areas ranked, 2025/26 | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/rankings/east-london",
+      "title": "East London (Buffalo City) areas ranked: violent crime, schools and amenities, 2025/26 | za-stats",
+      "visits": 1
+    }
+  ]
 }
