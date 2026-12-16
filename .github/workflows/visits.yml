@@ -70,6 +70,12 @@ jobs:
             git clean -fdxq
           fi
 
+      - name: Debug API (temporary)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          for p in me "stats/total" "stats/hits?limit=5" "paths?limit=5" "stats/toprefs?limit=5"; do
+            echo "== $p"; curl -s -w ' [%{http_code}]\n' -H "Authorization: Bearer $GOATCOUNTER_TOKEN" -H "Content-Type: application/json" "https://$GOATCOUNTER_CODE.goatcounter.com/api/v0/$p" | sed -E 's/"token":"[^"]*"/"token":"x"/; s/"email":"[^"]*"/"email":"x"/g' | head -c 1500; echo
+          done
       - name: Read counts from GoatCounter
         if: steps.ready.outputs.ok == 'true'
         run: python3 -I "$RUNNER_TEMP/visits_report.py" --out visits
