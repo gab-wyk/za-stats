@@ -1,29 +1,22 @@
 # za-stats visits
 
 Updated every hour from [GoatCounter](https://gab-wyk.goatcounter.com) by `.github/workflows/visits.yml`.
-Last update: 2026-12-17 07:37 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
+Last update: 2026-12-17 14:49 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
 
 A visit is one person opening one page, counted once per 8-hour session. No cookies, no IP addresses,
 and nothing here identifies anyone. Browsers that block trackers are not counted, so treat these as a floor.
 
 | | Visits |
 |---|---:|
-| Today (2026-12-17) | 3 |
-| Last 7 days | 3 |
-| Last 30 days | 3 |
-| Since counting began (2026-12-17) | 3 |
+| Today (2026-12-17) | 5 |
+| Last 7 days | 5 |
+| Last 30 days | 5 |
+| Since counting began (2026-12-17) | 5 |
 
 ## Last 24 hours
 
 | Hour | Visits |
 |---|---|
-| 2026-12-16 08:00 | 0 |
-| 2026-12-16 09:00 | 0 |
-| 2026-12-16 10:00 | 0 |
-| 2026-12-16 11:00 | 0 |
-| 2026-12-16 12:00 | 0 |
-| 2026-12-16 13:00 | 0 |
-| 2026-12-16 14:00 | 0 |
 | 2026-12-16 15:00 | 0 |
 | 2026-12-16 16:00 | 0 |
 | 2026-12-16 17:00 | 0 |
@@ -41,27 +34,35 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 | 2026-12-17 05:00 | 0 |
 | 2026-12-17 06:00 | 0 |
 | 2026-12-17 07:00 | 0 |
+| 2026-12-17 08:00 | 0 |
+| 2026-12-17 09:00 | 0 |
+| 2026-12-17 10:00 | 0 |
+| 2026-12-17 11:00 | 0 |
+| 2026-12-17 12:00 | 0 |
+| 2026-12-17 13:00 | 0 |
+| 2026-12-17 14:00 | 2 |
 
 ## Top pages, last 30 days
 
 | Page | Visits |
 |---|---|
-| /za-stats | 1 |
+| /za-stats | 2 |
+| /za-stats/rankings/east-london | 2 |
 | /za-stats/rankings | 1 |
-| /za-stats/rankings/east-london | 1 |
 
 ## Where visits came from, last 30 days
 
 | Referrer | Visits |
 |---|---|
+| gab-wyk.github.io/za-stats/rankings | 2 |
 | gab-wyk.github.io/za-stats/pack | 1 |
 | gab-wyk.github.io/za-stats | 1 |
-| gab-wyk.github.io/za-stats/rankings | 1 |
+| gab-wyk.github.io/za-stats/rankings/east-london | 1 |
 
 ## Countries, last 30 days
 
 | Country | Visits |
 |---|---|
-| South Africa | 3 |
+| South Africa | 5 |
 
 Raw data: `hourly.csv`, `daily.csv`, `pages-30d.csv`, `referrers-30d.csv`, `countries-30d.csv`, `summary.json`.
