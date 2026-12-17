@@ -1,11 +1,11 @@
 /**
- * The branding kill-switch can trip (Red Team Sprint 2, B1). For every truth gate in src/lib/truthgates.ts, a
- * fixture reintroduces the regression the gate exists for, by swapping one area's data or one text function in
- * the gate context, and the test asserts that this gate fails and that branding (lib/branding.ts decide) turns
- * off. A gate without a mutation here fails the last test, so a new gate cannot be added untested.
+ * Every truth gate can trip (Red Team Sprint 2, B1). For every truth gate in src/lib/truthgates.ts, a fixture
+ * reintroduces the regression the gate exists for, by swapping one area's data or one text function in the gate
+ * context, and the test asserts that this gate fails. A gate without a mutation here fails the last test, so a
+ * new gate cannot be added untested.
  *
  * tests/killswitch-verdict.test.ts does the Red Team's own mutation at module level: the verdict says
- * "...; break-ins are high", and the build's own branding() comes out off.
+ * "...; break-ins are high", and the gates over the build's own data fail.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -14,9 +14,8 @@ import { describe, expect, it } from "vitest";
 const HAVE = existsSync(join(process.cwd(), "public", "data", "index.json"));
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when it does", async () => {
+describe.skipIf(!HAVE)("every truth gate can fail", async () => {
   const { TRUTH_GATES, defaultCtx, runGates } = await import("../src/lib/truthgates");
-  const { decide } = await import("../src/lib/branding");
   type Ctx = ReturnType<typeof defaultCtx>;
   const base = defaultCtx();
 
@@ -285,11 +284,6 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
           : { ...v, standing: { ...v.standing, murder: { rank: 6, of: 11 } } };
       },
     }),
-    // The nit: "sergeant" back on the whole-word list.
-    "agent-ranks": (ctx) => ({
-      ...ctx,
-      agentProblem: (r) => (/sergeant/i.test(JSON.stringify(r)) ? "refused" : base.agentProblem(r)),
-    }),
   };
 
   it("today, over the built data, every gate passes", () => {
@@ -297,14 +291,11 @@ describe.skipIf(!HAVE)("every truth gate can fail, and turns branding off when i
   });
 
   for (const g of TRUTH_GATES)
-    it(`${g.id} trips on its regression, and branding goes off`, () => {
+    it(`${g.id} trips on its regression`, () => {
       const mutate = MUTATIONS[g.id];
       expect(mutate, `no mutation for gate ${g.id}`).toBeTypeOf("function");
       const results = runGates(mutate!(base));
       const mine = results.find((r) => r.id === g.id)!;
       expect(mine.ok, `${g.id} did not trip`).toBe(false);
-      const b = decide(results);
-      expect(b.on).toBe(false);
-      expect(b.reason).toContain(g.name);
     });
 });

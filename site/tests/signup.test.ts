@@ -29,8 +29,7 @@ describe("privacy responsible party (1R)", () => {
       "A. Owner",
     );
   });
-  it("gives each list its own purpose", () => {
-    expect(SIGNUP_LISTS.alerts.purpose).not.toBe(SIGNUP_LISTS.agents.purpose);
+  it("says what the list is for", () => {
     expect(SIGNUP_LISTS.alerts.forArea("Sea Point", "Cape Town")).toContain("Sea Point");
   });
 });

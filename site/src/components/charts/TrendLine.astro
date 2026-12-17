@@ -62,10 +62,11 @@ if (Math.abs(lm - lp) < 14) {
   }
 }
 const label = (y: string) => y.replace(/^20(\d\d)\/(\d\d)$/, "’$1/$2");
-// Every fourth year counted back from the latest, plus the first when it has room.
+// Every fourth year counted back from the latest, plus the first when it is at least three years from the
+// next label: two years apart, "’15/16’17/18" run together on a phone.
 const shown = years
   .map((yr, i) => ({ yr, i }))
-  .filter(({ i }) => (n - 1 - i) % 4 === 0 || (i === 0 && (n - 1) % 4 >= 2));
+  .filter(({ i }) => (n - 1 - i) % 4 === 0 || (i === 0 && (n - 1) % 4 >= 3));
 ---
 
 <figure

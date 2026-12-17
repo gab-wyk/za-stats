@@ -187,7 +187,31 @@ export async function initCompare(): Promise<void> {
     // Phones get the same rows as stacked blocks: one per measure, one line per area.
     const stack = el("div", "compare-stack");
     const stackSection = (label: string) => stack.append(el("h3", "compare-stack-section", label));
-    const addRow = (label: string, cell: (c: AreaCard) => Node | string, cls = "") => {
+    // On phones the table's column heads are gone: the areas, linked, at the top of the stack.
+    const stackHead = el("ul", "compare-stack-head");
+    cards.forEach((c, i) => {
+      const li = el("li");
+      const nm = el("span", "compare-stack-area");
+      nm.style.setProperty("--swatch", `var(${SERIES[i]})`);
+      const a = el("a", undefined, c.name);
+      a.href = areaUrl(c.id);
+      nm.append(a);
+      li.append(nm, el("span", "small muted", ` ${c.where}`));
+      stackHead.append(li);
+    });
+    stack.append(stackHead);
+    const addRow = (
+      label: string,
+      cell: (c: AreaCard) => Node | string,
+      cls = "",
+      score?: (c: AreaCard) => number | undefined,
+    ) => {
+      // The best area on a rated row gets a mark, when the areas differ.
+      const scores = score ? cards.map(score) : [];
+      const top = Math.max(...scores.filter((x): x is number => x !== undefined));
+      const rated = scores.filter((x) => x !== undefined).length;
+      const isBest = (i: number) =>
+        rated > 1 && scores[i] === top && scores.filter((x) => x === top).length < rated;
       const block = el("div", "compare-stack-row");
       block.append(el("div", "compare-stack-label", label));
       const dl = el("ul");
@@ -198,6 +222,7 @@ export async function initCompare(): Promise<void> {
         const v = cell(c);
         const val = el("span", cls);
         val.append(typeof v === "string" ? document.createTextNode(v) : v.cloneNode(true));
+        if (isBest(i)) val.append(el("span", "best-mark", " Best"));
         li.append(nm, val);
         dl.append(li);
       });
@@ -207,12 +232,16 @@ export async function initCompare(): Promise<void> {
       const th = el("th", undefined, label);
       th.scope = "row";
       tr.append(th);
-      for (const c of cards) {
+      cards.forEach((c, i) => {
         const td = el("td", cls);
         const v = cell(c);
         td.append(typeof v === "string" ? document.createTextNode(v) : v);
+        if (isBest(i)) {
+          td.classList.add("is-best");
+          td.append(el("span", "best-mark", "Best"));
+        }
         tr.append(td);
-      }
+      });
       tbody.append(tr);
     };
     const rating = (word: string, tone: string, note?: string, lines: string[] = []) => {
@@ -223,7 +252,7 @@ export async function initCompare(): Promise<void> {
       return span;
     };
 
-    // The one-sentence verdicts, as a list above the table: in a table column they run 30 lines.
+    // The one-sentence verdicts, under the table and folded: the table is the answer.
     const short = el("ul", "compare-verdicts");
     cards.forEach((c, i) => {
       const li = el("li");
@@ -238,10 +267,21 @@ export async function initCompare(): Promise<void> {
     addRow("Residents (Census 2022)", (c) => num(c.population), "num");
     section("Ratings, the same as on each area page");
     for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
-      addRow(t0.label, (c) => {
-        const t = c.tiles[i]!;
-        return rating(t.word, t.tone, t.note, t.lines ?? []);
-      });
+      addRow(
+        t0.label,
+        (c) => {
+          const t = c.tiles[i]!;
+          // Crime: the national position only; the per-crime figures are in the rows below.
+          const crime = t.key === "violent" || t.key === "property";
+          return crime && t.lines?.[0]
+            ? rating(t.word, t.tone, t.lines[0].replace(/^Nationally: /, "Nationally "))
+            : t.key === "schools" && t.word === "Not rated"
+              ? rating(t.word, t.tone, "Too few high schools publish matric results to rate them")
+              : rating(t.word, t.tone, t.note);
+        },
+        "",
+        (c) => c.tiles[i]?.level,
+      );
     }
     addRow("Crime trend", (c) =>
       c.trend ? rating(c.trend.word, c.trend.tone, c.trend.detail) : el("span", "muted", "Not rated"),
@@ -326,12 +366,41 @@ export async function initCompare(): Promise<void> {
     const wrap = el("div");
     wrap.style.marginTop = "1.5rem";
     card.style.marginTop = "1rem";
-    // The 3-area pack: the same areas on two A4 pages, to print (pages/pack.astro).
-    const pack = el("p", "no-print");
-    const packLink = el("a", "btn", "Print as a pack (two A4 pages)");
-    packLink.href = url(`pack/?ids=${ids.join(",")}`);
-    pack.append(packLink);
-    wrap.append(short, pack, tableCard, stack, card);
+    // The answer in a line: which area comes out better on each rated question.
+    const takeaway = el("p", "compare-takeaway");
+    const better: string[] = [];
+    const phrase: Record<string, string> = {
+      violent: "less violent crime",
+      property: "fewer break-ins and less car crime",
+      schools: "better matric results",
+      convenience: "more shops and services close by",
+    };
+    for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
+      const p = phrase[t0.key];
+      if (!p) continue;
+      const lv = cards.map((c) => c.tiles[i]?.level);
+      const have = lv.filter((x): x is number => x !== undefined);
+      if (have.length < 2) continue;
+      const top = Math.max(...have);
+      const best = cards.filter((_, j) => lv[j] === top);
+      if (best.length === have.length) continue;
+      better.push(`${best.map((c) => c.name).join(" and ")} ${best.length > 1 ? "have" : "has"} ${p}`);
+    }
+    const unrated = cards.filter((c) => c.status === "no_data").map((c) => c.name);
+    const tail = unrated.length
+      ? ` ${unrated.join(" and ")} ${unrated.length > 1 ? "have" : "has"} no SAPS crime figures.`
+      : "";
+    takeaway.textContent =
+      (better.length
+        ? `${better.join("; ")}.`.replace(/^./, (x) => x.toUpperCase())
+        : cards.length > 1
+          ? "On the ratings these areas come out the same; the crime figures below show the differences."
+          : "Add another area to compare.") + tail;
+    const why = el("details", "row compare-why");
+    const whySum = el("summary");
+    whySum.append(el("span", "row-title", "What each area page says"));
+    why.append(whySum, short);
+    wrap.append(takeaway, tableCard, stack, why, card);
     const from =
       fromShortlist && !shownShortlistNote ? el("p", "small muted", "Comparing your shortlist.") : null;
     shownShortlistNote = true;

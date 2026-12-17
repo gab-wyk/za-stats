@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import "../styles/product.css";
 import "../styles/sheet.css";
+import "../styles/answer.css";
 import { url } from "../lib/paths";
 import Logo from "../components/Logo.astro";
 import Shortlist from "../components/Shortlist.astro";
@@ -48,11 +49,10 @@ const goatcounterCode = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | un
 const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.com/count` : null;
 
 const nav = [
-  { href: url("finder/"), label: "Area finder" },
-  { href: url("rankings/"), label: "Rankings" },
   { href: url("compare/"), label: "Compare" },
+  { href: url("finder/"), label: "Find areas" },
+  { href: url("rankings/"), label: "Rankings" },
   { href: url("map/"), label: "Map" },
-  { href: url("agents/"), label: "For agents" },
 ];
 const isHome = current === url("");
 ---
@@ -61,6 +61,9 @@ const isHome = current === url("");
 <html lang="en-ZA">
   <head>
     <meta charset="utf-8" />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={metaDescription} />
@@ -115,12 +118,26 @@ const isHome = current === url("");
             </button>
           </form>
         )}
-        <nav aria-label="Main">
-          {!isHome && (
-            <a class="nav-search" href={url("")}>
-              Search
-            </a>
-          )}
+        <div class="bar-tools">
+          <a class="icon-btn" href={isHome ? "#q" : `${url("")}#q`} aria-label="Search a suburb or town">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </a>
+          <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav">
+            <span class="visually-hidden">Menu</span>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                d="M3 6h18M3 12h18M3 18h18"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+        <nav aria-label="Main" id="main-nav">
           {nav.map((n) => (
             <a href={n.href} aria-current={current === n.href ? "page" : undefined}>
               {n.label}
@@ -129,6 +146,25 @@ const isHome = current === url("");
         </nav>
       </div>
     </header>
+    <script is:inline>
+      (() => {
+        const b = document.querySelector(".menu-btn");
+        const h = document.querySelector(".site-header");
+        if (!b || !h) return;
+        b.addEventListener("click", () => {
+          const open = b.getAttribute("aria-expanded") !== "true";
+          b.setAttribute("aria-expanded", String(open));
+          h.classList.toggle("menu-open", open);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && h.classList.contains("menu-open")) {
+            h.classList.remove("menu-open");
+            b.setAttribute("aria-expanded", "false");
+            b.focus();
+          }
+        });
+      })();
+    </script>
     <main id="main">
       <slot />
     </main>
@@ -141,7 +177,6 @@ const isHome = current === url("");
         <div>
           <nav aria-label="Footer" class="footer-links">
             <a href={url("province/")}>Areas by province</a>
-            <a href={url("agents/")}>For estate agents</a>
             <a href={url("about/")}>Sources and methods</a>
             <a href={url("licences/")}>Data licences</a>
             <a href={url("privacy/")}>Privacy</a>

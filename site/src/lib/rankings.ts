@@ -1,5 +1,5 @@
 /** Ranked lists of areas per metro and province, from the scorecard. Build-time only. */
-import { num, slug } from "./format";
+import { lowerText, num, slug } from "./format";
 import { rankable } from "./scale";
 import { allStations, finderRows, getScorecards, shownTrend, type Scorecard } from "./scores";
 import { METROS, MIN_RESIDENTS, rank } from "./finder";
@@ -32,9 +32,8 @@ export function groups(): Group[] {
   return [...metros, ...provinces];
 }
 
-const lowerThan = (pct: number) => `Better than ${Math.max(1, Math.min(99, 100 - pct))}% of SA areas`;
-const xsa = (c: Scorecard, key: "violent" | "property") =>
-  `${c[key]!.word}; ${lowerThan(c[key]!.pct).toLowerCase()}`;
+const lowerThan = (pct: number) => `better than ${Math.max(1, Math.min(99, 100 - pct))}% of SA areas`;
+const xsa = (c: Scorecard, key: "violent" | "property") => `${c[key]!.word}; ${lowerThan(c[key]!.pct)}`;
 
 export interface Ranked {
   s: Station;
@@ -46,6 +45,8 @@ export interface Ranked {
 
 export interface RankList {
   key: string;
+  /** The short name on the list's tab. */
+  tab: string;
   title: string;
   blurb: string;
   /** A caveat shown under the list. */
@@ -97,8 +98,9 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     .filter((p) => p.key !== "safety")
     .map((p) => ({
       key: p.key,
-      title: `Best for ${p.label.toLowerCase()}`,
-      blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
+      tab: p.label,
+      title: `Best for ${lowerText(p.label)}`,
+      blurb: `${p.blurb} Ranked by the area finder's ${lowerText(p.label)} preset.`,
       rows: rank(poolRows, p.weights, MIN_RESIDENTS, p.floors)
         .slice(0, n)
         .map((x) => ({
@@ -113,6 +115,7 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     ...persona,
     {
       key: "violent",
+      tab: "Violent crime",
       title: "Lowest recorded violent crime",
       blurb:
         "Recorded murder, rape, armed robbery, serious assault and carjacking per resident, murder weighted most. Recorded crime is lowest where little is reported, often quiet rural places: read it with the area's own page.",
@@ -124,6 +127,7 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     },
     {
       key: "property",
+      tab: "Break-ins",
       title: "Fewest burglaries and car break-ins reported to police",
       blurb:
         "Often under-reported: people without insurance seldom report a break-in, so a low figure can mean fewer reports, not safer homes. Read it with the violent-crime list. Home burglary and theft from cars per resident.",
@@ -135,6 +139,7 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     },
     {
       key: "improving",
+      tab: "Falling crime",
       title: "Clearest fall in recorded crime",
       blurb: "Clearest ten-year fall in recorded serious crime (a tested trend, not one good year).",
       note: 'Areas next to a police station that opened in the last ten years are left out: a fall there can be territory handed to the new station. "Borderline test": the trend only just passes, so it could change with the next year of figures.',
@@ -148,6 +153,7 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     },
     {
       key: "amenities",
+      tab: "Everyday places",
       title: "Most everyday places nearby",
       blurb: "Most clinics, shops, transport stops, parks and libraries mapped in and around the area.",
       rows: take(

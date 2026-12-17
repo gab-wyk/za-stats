@@ -6,7 +6,7 @@ import { groups } from "../lib/rankings";
 import { dataDate, indexable } from "../lib/seo";
 
 /** Pages whose content does not follow the data: no lastmod rather than a false one. */
-const STATIC = new Set(["about/", "agents/", "privacy/", "licences/"]);
+const STATIC = new Set(["about/", "privacy/", "licences/"]);
 
 /** Every top-level page in src/pages, so a new page is never left out of the sitemap. */
 const PAGES = Object.keys(import.meta.glob("./*.astro"))

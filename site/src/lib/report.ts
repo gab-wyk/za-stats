@@ -1,14 +1,15 @@
 /**
  * Build-time helpers for the printable area report (pages/area/[id]/report.astro): where each key
  * figure sits among all areas, the strengths and watch-outs drawn from them, practical questions
- * to ask before signing, and a small locator map drawn as plain SVG so it prints without tiles.
+ * to check in person, and a small locator map drawn as plain SVG so it prints without tiles.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { measureOf, shareBelow, spreadOf } from "./dist";
 import type { KeyNum } from "./living";
 import { polylabel } from "./polylabel";
-import { getScorecards, type Scorecard } from "./scores";
+import { amenityKinds, getScorecards, type Scorecard } from "./scores";
+import type { areaTopics } from "./topics";
 import { num } from "./format";
 import { betterShare, displayName } from "./scale";
 import type { Station } from "./types";
@@ -173,7 +174,7 @@ const QUESTIONS: Record<string, string> = {
   "rate-car-theft": "Check for off-street or secure parking: theft from cars is the main crime here.",
   direction: "Ask neighbours or the local community policing forum what has changed in the last year or two.",
   convenience: "Time the trip to the nearest shops, clinic and school without a car.",
-  commute: "Do the trip to work at rush hour before you sign: the figure here assumes no traffic.",
+  commute: "Do the trip to work at rush hour: the figure here assumes no traffic.",
   internet: "Check which fibre or LTE networks reach the exact address; speeds vary street by street.",
   hospital: "Note the nearest hospital and emergency service, and how long they take to reach.",
   clinic: "Find the nearest public clinic and its hours.",
@@ -310,12 +311,27 @@ export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
     shapes.push({ id: f.properties.id, d, self, tone, label, size });
   }
   // Drop labels that would overlap one already placed: the area's own first, then larger areas.
-  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  // The scale bar, bottom left (about a fifth of the width plus "20 km"), is placed first.
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [
+    { x0: 0, x1: w * 0.28 + 45, y0: h - 22, y1: h },
+  ];
   for (const sh of [...shapes].sort((a, b) => Number(b.self) - Number(a.self) || b.size - a.size)) {
     if (!sh.label) continue;
-    const half = (sh.label.name.length * (sh.self ? 7 : 4.6)) / 2;
-    const box = { x0: sh.label.x - half, x1: sh.label.x + half, y0: sh.label.y - 7, y1: sh.label.y + 7 };
-    if (placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) sh.label = null;
+    // Generous glyph widths (13 px serif bold, 8.5 px sans) plus the white halo, so wide names such as
+    // "Ngqamakhwe" never print into the area's own name.
+    const half = (sh.label.name.length * (sh.self ? 8 : 5.3)) / 2 + 3;
+    const tall = sh.self ? 9 : 6;
+    // The area's own name is never dropped: it slides in from the frame's edge instead.
+    if (sh.self) sh.label = { ...sh.label, x: Math.min(Math.max(sh.label.x, half + 2), w - half - 2) };
+    const box = {
+      x0: sh.label.x - half,
+      x1: sh.label.x + half,
+      y0: sh.label.y - tall,
+      y1: sh.label.y + tall,
+    };
+    const outside = box.x0 < 2 || box.x1 > w - 2 || box.y0 < 2 || box.y1 > h - 2; // would be cut by the frame
+    if (outside || placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0))
+      sh.label = null;
     else placed.push(box);
   }
   // Draw the area itself last so its outline sits on top.
@@ -366,4 +382,41 @@ export function healthOutside(s: Station): string | null {
   if ((c.count ?? 0) > 0)
     return `${num(c.count)} ${c.count === 1 ? "clinic is" : "clinics are"} mapped inside the area under a tag this count leaves out; the nearest, ${c.nearest}, is ${km} from the centre.`;
   return `No clinic or hospital is mapped inside the boundary; the nearest mapped clinic, ${c.nearest}, is ${km} from the centre, outside the area.`;
+}
+
+/**
+ * Every figure placed among South Africa's areas, as the report and the area page weigh them for strengths and
+ * watch-outs: the safety figures, the people-and-place figures, then each topic's. One list, so both pages pick
+ * the same points.
+ */
+export function standOutFigs(s: Station, t: ReturnType<typeof areaTopics>): PlacedFig[] {
+  const pop = s.area?.population ?? null;
+  return [
+    ...t.safetyNums.map((k) =>
+      place({ ...k, label: k.label.replace(/, (up \d+%|down \d+%|no change)$/, "") }),
+    ),
+    ...(pop
+      ? [
+          place({
+            value: num(Math.round(pop / 100) * 100),
+            label: "Residents (Census 2022)",
+            dist: "residents",
+            v: pop,
+          }),
+        ]
+      : []),
+    ...(s.area?.density
+      ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
+      : []),
+    ...t.livingNums.filter((k) => !k.label.startsWith("Residents")).map(place),
+    ...t.schoolFigs.map(place),
+    ...t.envNums.slice(0, 3).map(place),
+    ...t.svcNums.slice(0, 3).map(place),
+    ...t.councilNums.map(place),
+  ];
+}
+
+/** The strengths and watch-outs for an area: the report's and the area page's "What stands out". */
+export function standOut(s: Station, t: ReturnType<typeof areaTopics>, n: number) {
+  return highlights(t.card, standOutFigs(s, t), n, amenityKinds(s));
 }

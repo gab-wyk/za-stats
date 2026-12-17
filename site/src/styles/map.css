@@ -12,6 +12,7 @@
 }
 .zmap-profile {
   --zmap-h: min(70vh, 560px);
+  container: zmap / inline-size;
 }
 /* Inside the home page's map + sidebar row. */
 .explore > .zmap {
@@ -35,6 +36,16 @@
   padding: 1rem;
   color: var(--ink-2);
   font-size: 0.9rem;
+}
+/* Until the national map draws, its message sits in the middle, clear of the key in the corner. Laid over
+   the frame, not in the flow, so it never pushes the map down; the map draws on top of it. */
+.zmap-explore .zmap-canvas > .zmap-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* Floating panels share one look: paper with an ink hairline, square, no shadow. */
@@ -463,10 +474,10 @@
   border: 1px solid var(--ink);
   box-shadow: none;
 }
-/* Wide screens: the key covers the left of the profile map, so centre the button in what shows. */
-@media (min-width: 641px) {
+/* With the key beside the map (sheet.css), centre the button in the map part. */
+@container zmap (min-width: 50rem) {
   .zmap-profile .zmap-load {
-    left: calc(50% + 9rem);
+    left: calc(50% + 8.5rem);
   }
 }
 
@@ -478,10 +489,18 @@
 .maplibregl-ctrl-attrib.maplibregl-compact:not(.zmap-attrib-ready) {
   visibility: hidden;
 }
-/* Phones: the layer keys describe a map that is not there yet; they appear when it is asked for. */
-@media (max-width: 640px) {
+/* A narrow map (phones, tablets): the layer keys go under it, and only once the live map is asked for,
+   since they describe a map that is not there yet. */
+@container zmap (max-width: 49.99rem) {
   .zmap-profile:not(.is-live) .zmap-panel {
     display: none;
+  }
+  .zmap-profile .zmap-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    border-width: 1px 0 0;
+    background: var(--surface);
   }
 }
 /* A map that is loading says so inside its frame. */

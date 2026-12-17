@@ -1,7 +1,6 @@
 /**
  * Round 3 acceptance, in a real browser: lived-in business districts back in the area finder with their visitor
- * caveat (judge Sprint 2, next step), the murder estimate beside few cases labelled (F9), and refused agent
- * details never printed, and never deleted unseen (F8; Red Team round 3, S1).
+ * caveat (judge Sprint 2, next step), and the murder estimate beside few cases labelled (F9).
  */
 import { expect, test } from "@playwright/test";
 
@@ -62,48 +61,9 @@ test("F9: Hamburg's 0 murders read as a count with plain words everywhere on the
   await expect(bar).not.toContainText("×");
 });
 
-test("F8: refused stored details are kept but not printed, with a message; real names print", async ({
-  page,
-}) => {
-  const saps = JSON.stringify({ name: "Sandton SAPS Crime Intelligence", agency: "", phone: "10111" });
-  await page.addInitScript((v) => {
-    if (!sessionStorage.getItem("seeded")) {
-      sessionStorage.setItem("seeded", "1");
-      localStorage.setItem("zastats-agent", v);
-    }
-  }, saps);
-  await page.goto("./area/douglasdale/report/");
-  const panel = page.locator("[data-agent-panel]");
-  if ((await panel.count()) === 0) return; // branding off: nothing prints, nothing to type into
-  // Never a silent deletion (Red Team round 3, S1): kept in storage, not printed, and the panel says why.
-  await expect(panel.locator("[data-agent-error]")).toContainText(
-    "still kept in this browser, but are not printed",
-  );
-  await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toBe(saps);
-  // A real name that the round 3 prefix screen refused now prints.
-  await panel.locator('[data-agent-field="name"]').fill("Safeer Patel");
-  await panel.locator('[data-agent-field="agency"]').fill("");
-  // The seeded phone, 10111, is the police's: still refused.
-  await expect(panel.locator("[data-agent-error]")).toContainText("police emergency number");
-  await panel.locator('[data-agent-field="phone"]').fill("");
-  await expect(panel.locator("[data-agent-error]")).toBeHidden();
-  await expect(page.locator("[data-agent-line] [data-agent-text]").first()).toHaveText("“Safeer Patel”");
-  // A typed claim prints nothing and is not saved; what was saved before stays.
-  await panel.locator('[data-agent-field="agency"]').fill("SafeHomes Realty");
-  await expect(panel.locator("[data-agent-error]")).toBeVisible();
-  await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).not.toContain("SafeHomes");
-  await panel.locator('[data-agent-field="agency"]').fill("Veilig Eiendomme");
-  await expect(panel.locator("[data-agent-error]")).toBeVisible();
-  await panel.locator('[data-agent-field="agency"]').fill("\ua731\u1d00\ua730\u1d07 Homes");
-  await expect(panel.locator("[data-agent-error]")).toBeVisible();
-  await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
-});
-
 const pdfPages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
 
-test("reports with the longer F9 notes still print on exactly two A4 pages, branded or not", async ({
+test("reports with the longer F9 notes still print on exactly two A4 pages", async ({
   page,
   browserName,
 }) => {
@@ -113,29 +73,8 @@ test("reports with the longer F9 notes still print on exactly two A4 pages, bran
   for (const id of ids) {
     await page.goto(`./area/${id}/report/`);
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-    expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), `${id} unbranded`).toBe(2);
+    expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), id).toBe(2);
   }
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "zastats-agent",
-      JSON.stringify({
-        name: "Pieter Vandermerwe-Testagent",
-        agency: "Kliprivier Testhuis Eiendomme",
-        phone: "082 555 0199",
-      }),
-    ),
-  );
-  for (const id of ids) {
-    await page.goto(`./area/${id}/report/`);
-    await expect(page.locator("[data-agent-line]").first()).toBeVisible();
-    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-    expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), `${id} branded`).toBe(2);
-  }
-  // A pack of three back-filled business districts.
-  await page.goto("./pack/?ids=sandton,bramley,brooklyn");
-  await expect(page.locator("[data-agent-line]").first()).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-  expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), "pack").toBe(2);
 });
 
 test("Final pass: the finder says why Sandton is not in Families; its page says it is in the finder", async ({

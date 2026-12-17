@@ -1,5 +1,6 @@
 // Fails the build when a page prints a value the data did not have: "NaN", "undefined", "null" as text,
-// or a percentage with no number ("% of areas"). Run after `astro build`.
+// a percentage with no number ("% of areas"), or an acronym lower-cased by a sentence helper ("of sa areas",
+// "the sa rate", "Vryheidsfront Plus | Freedom Front Plus"). Run after `astro build`.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,6 +12,9 @@ const BAD = [
   /\bundefined\s*</,
   />\s*null\s*</,
   />\s*%\s*of areas/,
+  /\bsa (areas|rate)\b/,
+  /\bsaps\b(?![-./_"])/,
+  />[^<]*\| Freedom Front/,
 ];
 let pages = 0;
 const hits = [];

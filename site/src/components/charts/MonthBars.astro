@@ -1,7 +1,8 @@
 ---
 /**
  * Serious crimes recorded each month, as static bars (no chart library). Zero baseline, one
- * label on the top gridline, a month label every third bar.
+ * label on the top gridline, a month label every few bars: few enough that two never meet on a
+ * 320 px phone (e2e/layout.spec.ts).
  */
 import { num } from "../../lib/format";
 
@@ -17,6 +18,7 @@ const known = vals.filter((v): v is number => v !== null);
 const max = Math.max(1, ...known);
 const mag = 10 ** Math.floor(Math.log10(max));
 const top = Math.ceil(max / mag) * mag;
+const every = n <= 12 ? 3 : n <= 24 ? 6 : 12;
 const hi = known.length ? Math.max(...known) : null;
 const lo = known.length ? Math.min(...known) : null;
 const hiAt = hi !== null ? months[vals.indexOf(hi)] : "";
@@ -44,7 +46,7 @@ const loAt = lo !== null ? months[vals.indexOf(lo)] : "";
   </div>
   <div class="mb-x" aria-hidden="true">
     {months.slice(0, n).map((m, i) => (
-      <span>{i % 3 === 0 ? m : ""}</span>
+      <span>{i % every === 0 ? m : ""}</span>
     ))}
   </div>
 </figure>

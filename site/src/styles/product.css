@@ -206,11 +206,6 @@
 .rank-list li:last-child {
   border-bottom: 0;
 }
-.rank-value {
-  float: right;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
 .rank-card h3 {
   margin-bottom: 0.15rem;
 }

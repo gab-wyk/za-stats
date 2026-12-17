@@ -1,5 +1,5 @@
 /**
- * The code agents paste to embed an area's scorecard. The iframe starts tall enough for
+ * The code a site owner pastes to embed an area's scorecard. The iframe starts tall enough for
  * a 320 px phone; the loader script then sizes it to its content, which the embed page
  * reports with postMessage (pages/area/[id]/embed.astro, public/embed.js). Unit-tested.
  */

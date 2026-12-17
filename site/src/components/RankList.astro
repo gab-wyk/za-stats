@@ -13,25 +13,28 @@ const { list, showWhere = false, level = 3 } = Astro.props;
 const H = level === 2 ? "h2" : "h3";
 ---
 
-<section class="card rank-card" aria-labelledby={`rank-${list.key}`}>
+<section class="card rank-card" id={`list-${list.key}`} aria-labelledby={`rank-${list.key}`} data-rank-list>
   <H id={`rank-${list.key}`}>{list.title}</H>
   <p class="small muted">{list.blurb}</p>
   {list.rows.length ? (
     <ol class="rank-list">
       {list.rows.map((r) => (
         <li>
-          <span>
-            <a href={areaUrl(r.s.id)}>{r.s.name}</a>
-            {showWhere && (
-              <span class="muted small"> {districtLabel(r.s.district).replace(/ District$/, "")}</span>
-            )}
-          </span>
-          <span class="rank-value small">{r.value}</span>
-          {r.caveat && (
-            <span class="rank-caveat small muted" data-visitor>
-              {r.caveat}
+          <div class="rank-body">
+            <span class="rank-name">
+              <a href={areaUrl(r.s.id)}>{r.s.name}</a>
+              {showWhere && (
+                <span class="muted small"> {districtLabel(r.s.district).replace(/ District$/, "")}</span>
+              )}
             </span>
-          )}
+            <span class="rank-value small">{r.value}</span>
+            {r.caveat && (
+              <details class="rank-tag" data-visitor>
+                <summary>Visitor area</summary>
+                <p class="small muted">{r.caveat}</p>
+              </details>
+            )}
+          </div>
           <button
             type="button"
             class="save-mini"

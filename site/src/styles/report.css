@@ -78,37 +78,7 @@
   color: var(--soft);
   margin-left: 2mm;
 }
-/* Agent branding (Sprint 2): the agent's own words, boxed and labelled as unverified, then za-stats' fixed
-   line on its own row, above the foot of each sheet. Filled in by scripts/agent.ts. */
-.rp .rp-agent-line {
-  margin-top: auto;
-  font-size: 7.5pt;
-  line-height: 1.35;
-  color: var(--ink);
-}
-.rp-agent-line[hidden] {
-  display: none;
-}
-.rp-agent-box {
-  display: inline-block;
-  border: 1px dashed var(--soft);
-  padding: 0.3mm 1.6mm;
-}
-.rp-agent-label {
-  font-size: 6.5pt;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-.rp-agent-who {
-  font-style: italic;
-}
-.rp-agent-za {
-  display: block;
-  margin-top: 0.6mm;
-  color: var(--soft);
-}
-.rp .rp-agent-line:not([hidden]) + .rp-foot {
+.rp-foot {
   margin-top: 0;
 }
 .rp-foot {
@@ -183,7 +153,8 @@
 .rp-glance {
   margin-top: 4mm !important;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a long hospital name in a label must not widen its column under the map. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 5mm;
 }
 .rp-glance > div {
@@ -193,7 +164,10 @@
 .rp-glance dt {
   font-size: 7.5pt;
   color: var(--soft);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -350,7 +324,6 @@
   font-weight: 500;
   font-size: 11pt;
   line-height: 1.1;
-  white-space: nowrap;
 }
 .rp-ratings li.tone-good .rw {
   color: var(--good);
@@ -547,6 +520,7 @@
 .rp-figs .fl {
   font-size: 7.8pt;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .rp-figs .fs {
   align-self: center;

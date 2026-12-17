@@ -17,19 +17,19 @@ test("search finds a renamed area by its old name", async ({ page }) => {
 
 test("area profile shows key figures, map controls and a chart", async ({ page }) => {
   await page.goto("./area/sandton/");
-  await expect(page.getByRole("heading", { name: "At a glance" })).toBeVisible();
+  await expect(page.locator(".answer-tile").first()).toBeVisible();
   await expect(page.getByText("Violent crime", { exact: true }).first()).toBeVisible();
   await expect(page.getByLabel("Shade the map by")).toHaveValue("none");
   await expect(page.locator(".zmap-profile [data-measure]")).toHaveCount(0);
-  await page.getByText(/More on living here/).click();
+  await page.locator("#sec-around > summary").click();
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
-  await page.getByText(/More on safety/).click();
+  await page.locator("#crime-more > summary").click();
   await expect(page.getByRole("table", { name: /Serious crimes each year/ })).toBeVisible();
 });
 
 test("area profile shows the analysis: findings, expected, peers and trends", async ({ page }) => {
   await page.goto("./area/gugulethu/");
-  await page.getByText(/More on safety/).click();
+  await page.locator("#crime-more > summary").click();
   await expect(page.getByRole("heading", { name: "What the numbers say" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Key findings" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
@@ -95,7 +95,6 @@ for (const path of [
   "./province/gauteng/",
   "./area/sea-point/report/",
   "./rankings/cape-town/",
-  "./agents/",
   "./finder/",
   "./map/",
   "./area/sea-point/embed/",
@@ -146,6 +145,9 @@ test("area maps are pictures until asked for, and only one is live at a time", a
   });
   await page.goto("./area/sea-point/");
   await expect(page.locator(".tmap .zmap-thumb").first()).toBeAttached();
+  // The topic maps sit in folded rows: open them as a visitor would.
+  await page.locator("#crime-more > summary").click();
+  await page.locator("#sec-schools > summary").click();
   const button = (i: number) => page.locator(".tmap").nth(i).locator("[data-load-map]");
   await button(0).scrollIntoViewIfNeeded();
   await button(0).click();
@@ -213,7 +215,7 @@ test("the report fits a phone screen without cutting off its right side", async 
 
 test("no sign-up box and no placeholder address until a sign-up target is set", async ({ page }) => {
   // CI builds with no PUBLIC_SIGNUP_URL / _EMAIL: the site collects nothing (lib/signup.ts).
-  for (const path of ["./agents/", "./area/sea-point/"]) {
+  for (const path of ["./", "./area/sea-point/"]) {
     await page.goto(path);
     await expect(page.locator(".signup")).toHaveCount(0);
     await expect(page.locator('a[href^="mailto:"][href*=".invalid"]')).toHaveCount(0);
@@ -245,14 +247,14 @@ test("area page answers the common questions and links to its report", async ({ 
   await expect(page.getByRole("heading", { name: "Questions about Sea Point" })).toBeVisible();
   await page.getByText("How much crime is recorded in Sea Point?").click();
   await expect(page.getByText(/Recorded violent crime \(murder/)).toBeVisible();
-  await page.getByRole("link", { name: "Printable report" }).click();
+  await page.getByRole("link", { name: "Report (PDF)" }).click();
   await expect(page).toHaveURL(/area\/sea-point\/report\/$/);
   await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
 });
 
 test("the shortlist follows you from an area to the home page and compare", async ({ page }) => {
   await page.goto("./area/sandton/");
-  const save = page.getByRole("button", { name: "Shortlist Sandton" });
+  const save = page.locator(".area-actions").getByRole("button", { name: "Save" });
   await save.click();
   await expect(save).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#shortlist-status")).toContainText(/Sandton/);
@@ -263,19 +265,26 @@ test("the shortlist follows you from an area to the home page and compare", asyn
   await expect(page).toHaveURL(/ids=sandton/);
 });
 
-test("rankings and agents pages render", async ({ page }) => {
+test("rankings pages render, and the agents pages are gone", async ({ page }) => {
   await page.goto("./rankings/cape-town/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cape Town: areas ranked");
+  // One list at a time: the tabs switch between them.
+  await expect(page.getByRole("heading", { name: "Best for families" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeHidden();
+  await page.locator("[data-rank-tabs]").getByRole("link", { name: "Violent crime" }).click();
   await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeVisible();
-  await page.goto("./agents/");
-  await expect(page.getByRole("heading", { name: "Free to use" })).toBeVisible();
-  await expect(page.getByText(/R249|Coming soon/)).toHaveCount(0);
+  await expect(page).toHaveURL(/#list-violent$/);
+  await expect(page.locator('a[href$="/agents/"], a[href*="/pack/"]')).toHaveCount(0);
 });
 
 test("area finder ranks areas for a preset and keeps it in the URL", async ({ page }) => {
   await page.goto("./finder/");
   await page.getByRole("button", { name: "Families" }).click();
-  await page.getByLabel("Where").selectOption({ label: "Cape Town" });
+  await page.getByRole("button", { name: "Cape Town", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Cape Town", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page).toHaveURL(/for=families/);
   await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
   await expect(page.locator("#finder-results li").first()).toContainText("% match");
@@ -283,7 +292,8 @@ test("area finder ranks areas for a preset and keeps it in the URL", async ({ pa
 
 test("area page shows a plain summary, safer alternatives and an embeddable scorecard", async ({ page }) => {
   await page.goto("./area/sea-point/");
-  await expect(page.locator(".rating:not(.rating-key)")).toHaveCount(5);
+  await expect(page.locator(".answer-tile")).toHaveCount(4);
+  await expect(page.locator(".stand-outs li").first()).toBeVisible();
   await expect(
     page.getByText(/The biggest problem is theft from cars: [\d\s]+ per 100 000 residents/),
   ).toBeVisible();
@@ -296,9 +306,9 @@ test("area page shows a plain summary, safer alternatives and an embeddable scor
 
 test("area page shows schools, getting around and council services", async ({ page }) => {
   await page.goto("./area/sea-point/");
-  await page.getByText(/More on schools/).click();
-  await page.getByText(/More on living here/).click();
-  await page.getByText(/More on the council/).click();
+  await page.locator("#sec-schools > summary").click();
+  await page.locator("#sec-around > summary").click();
+  await page.locator("#sec-council > summary").click();
   const schools = page.locator("#schools");
   await expect(schools.getByRole("heading", { name: "Schools" })).toBeVisible();
   await expect(schools.getByRole("cell", { name: "Sea Point High School" })).toBeVisible();
@@ -346,7 +356,7 @@ test("compare shows the ratings side by side, with residents and rates per resid
 
 test("the finder asks where first and says when its data fails", async ({ page }) => {
   await page.goto("./finder/");
-  await expect(page.locator("#finder-status")).toContainText("Choose a city or province");
+  await expect(page.locator("#finder-status")).toContainText("Pick a city above");
   await expect(page.locator("#finder-results li")).toHaveCount(0);
   await page.route(/finder-data\.json/, (route) => route.abort());
   await page.goto("./finder/?in=all");

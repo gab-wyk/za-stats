@@ -1,12 +1,9 @@
 /**
- * Every Sprint 1 and Sprint 2 truth gate, in one place (Red Team Sprint 2, B1). This file is the single source
- * of truth for "what must hold before za-stats prints a page under an agent's name":
+ * Every truth gate, in one place: what must hold before za-stats prints a page.
  *
  * - `tests/gates.test.ts` runs each gate here as its own test, so CI fails on any of them;
- * - `lib/branding.ts` runs the very same functions at build time, so a build in which any gate fails builds
- *   reports and packs with no agent branding, whatever path the deploy took;
- * - `tests/killswitch.test.ts` proves each gate can fail and turns branding off when it does, including the
- *   Red Team's own mutation ("...; break-ins are high" in the verdict).
+ * - `tests/killswitch.test.ts` proves each gate can fail, including the Red Team's own mutation
+ *   ("...; break-ins are high" in the verdict).
  *
  * Each gate reads the data and the text functions through a `GateCtx`, so a test can swap one function or one
  * area's data for a broken one and watch the gate trip. A gate returns its failures (empty when it holds); a
@@ -30,7 +27,6 @@ import {
   SHOWN,
   whyLeftOut,
 } from "./finder";
-import { agentProblem } from "./agent";
 import { analysisView } from "./analysisview";
 import { groups, rankLists } from "./rankings";
 import { areaTopics, FEW_MURDERS_KF } from "./topics";
@@ -70,7 +66,6 @@ export interface GateCtx {
   analysisView: typeof analysisView;
   finderPlacement: typeof finderPlacement;
   whyLeftOut: typeof whyLeftOut;
-  agentProblem: typeof agentProblem;
 }
 
 /** The real data and the real text functions. */
@@ -98,7 +93,6 @@ export function defaultCtx(): GateCtx {
     analysisView,
     finderPlacement,
     whyLeftOut,
-    agentProblem,
   };
 }
 
@@ -1150,30 +1144,6 @@ export const TRUTH_GATES: TruthGate[] = [
         ...atLeast(peers, 100, "similar areas with 0 to 4 murders"),
         ...atLeast(ranked, 100, "areas with a murder rank (5 or more)"),
       ];
-    },
-  },
-  {
-    id: "agent-ranks",
-    sprint: 3,
-    name: "agent screen: police ranks that are real surnames print (Thabo Sergeant, John Constable, Lerato Major); a rank beside a police word is refused (Sandton Station Commander)",
-    check: (ctx) => {
-      const out: string[] = [];
-      for (const ok of [
-        { name: "Thabo Sergeant" },
-        { name: "John Constable" },
-        { name: "Lerato Major", agency: "Major Properties" },
-        { name: "Commander Botha" },
-        { name: "Safeer Patel", agency: "Patel & Khan Properties" },
-      ])
-        if (ctx.agentProblem(ok)) out.push(`refuses ${JSON.stringify(ok)}`);
-      for (const bad of [
-        { name: "Sandton Station Commander" },
-        { name: "Sergeant Botha", agency: "Crime Intelligence" },
-        { name: "Captain Dlamini", agency: "Randburg Precinct" },
-        { name: "Thandi", agency: "SAPS Sandton" },
-      ])
-        if (!ctx.agentProblem(bad)) out.push(`prints ${JSON.stringify(bad)}`);
-      return out;
     },
   },
 ];
