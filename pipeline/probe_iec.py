@@ -1,55 +1,18 @@
-"""Temporary probe of the IEC downloads page (WebForms). Removed before merge."""
-import re
+"""Temporary probe of the IEC 2024 national zip. Removed before merge."""
+import io
+import zipfile
 
 import requests
 
-URL = "https://results.elections.org.za/home/Downloads/NPE-Results"
-B = "https://results.elections.org.za"
-s = requests.Session()
-s.headers["User-Agent"] = "za-stats-probe"
-
-
-def fields(html):
-    out = {}
-    for m in re.finditer(r"<input[^>]+>", html):
-        t = m.group(0)
-        n = re.search(r'name="([^"]+)"', t)
-        v = re.search(r'value="([^"]*)"', t)
-        typ = re.search(r'type="([^"]+)"', t)
-        if n and (not typ or typ.group(1) in ("hidden", "text")):
-            out[n.group(1)] = v.group(1) if v else ""
-    return out
-
-
-html = s.get(URL, timeout=300).text
-for m in re.finditer(r"<(input|select|a|button)\b[^>]*>", html):
-    t = m.group(0)
-    if "MainContent" in t:
-        print("FORM", re.sub(r"\s+", " ", t)[:300])
-data = fields(html)
-data.update({"__EVENTTARGET": "ctl00$MainContent$ddlElections", "__EVENTARGUMENT": "",
-             "ctl00$MainContent$rdElectionType": "1", "ctl00$MainContent$ddlElections": "1334"})
-r = s.post(URL, data=data, timeout=600)
-h2 = r.text
-print("POST", r.status_code, len(h2))
-for m in re.finditer(r"<(input|select|option|a|button)\b[^>]*>([^<]{0,100})", h2):
-    t = m.group(0)
-    if "MainContent" in t or re.search(r"\.(csv|zip|xlsx)|Report|Download|href=\"/home", t, re.I):
-        print("  ", re.sub(r"\s+", " ", t)[:300])
-print("LABELS", re.findall(r'<label for="MainContent_radReports_(\d)">([^<]+)', h2))
-base = fields(h2)
-for i, val in re.findall(r'id="MainContent_radReports_(\d)" type="radio" name="ctl00\$MainContent\$radReports" value="(\d+)"', h2):
-    d = dict(base)
-    d.update({"__EVENTTARGET": f"ctl00$MainContent$radReports${i}", "__EVENTARGUMENT": "",
-              "ctl00$MainContent$rdElectionType": "1", "ctl00$MainContent$ddlElections": "1334",
-              "ctl00$MainContent$radReports": val})
-    h3 = s.post(URL, data=d, timeout=600).text
-    print("== REPORT", i, val, len(h3))
-    seen = set()
-    for m in re.finditer(r"<(a|input|select|option|label)\b[^>]*>([^<]{0,100})", h3):
-        t = re.sub(r"\s+", " ", m.group(0))[:300]
-        if t in seen or "rdElectionType" in t or "ddlElections" in t or "radReports" in t:
-            continue
-        if re.search(r"MainContent|\.(csv|zip|xlsx)|Downloadable|PublicReports", t, re.I):
-            seen.add(t)
-            print("   ", t)
+u = "https://results.elections.org.za/home/NPEPublicReports/1334/National%20Ballot/Downloadable%20Results/National.zip"
+r = requests.get(u, timeout=1200, headers={"User-Agent": "za-stats-probe"})
+print("STATUS", r.status_code, len(r.content))
+z = zipfile.ZipFile(io.BytesIO(r.content))
+for i in z.infolist():
+    print("FILE", i.filename, i.file_size)
+for i in z.infolist()[:2]:
+    with z.open(i) as f:
+        head = f.read(3000).decode("utf-8-sig", "replace")
+    print("HEAD", i.filename)
+    for line in head.splitlines()[:12]:
+        print("   ", line[:400])
