@@ -1,0 +1,38 @@
+name: People and land-cover grid
+
+# Range-reads Meta's High Resolution Settlement Layer (people by age) and ESA WorldCover
+# (land cover) block by block, without downloading either whole, and writes them as two
+# cloud-optimised GeoTIFFs (site/public/grid) that the site's "Within 500 m" section reads
+# by HTTP range request in the browser. Both sources are fixed releases: run by hand only
+# when Meta or ESA publish a new one.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  grid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -c constraints.txt -e ".[population]"
+        working-directory: pipeline
+      - run: python -m zastats grid
+        working-directory: pipeline
+      - run: ls -la site/public/grid && cat site/public/grid/meta.json
+      - name: Commit grid
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add site/public/grid
+          git diff --cached --quiet || git commit -qm "data: people and land-cover grid (Meta HRSL, ESA WorldCover)"
+          git push

@@ -1,0 +1,504 @@
+---
+/**
+ * "Within 500 m of this spot": businesses, buildings and streets around one point, read live from
+ * Overture Maps in the visitor's browser when the section scrolls into view. Nothing here is
+ * pre-computed or stored by za-stats; see lib/live/overture.ts.
+ *
+ * Usage: <LiveNearby lat={-33.9175} lon={18.387} />. Fires a "zastats:nearby" event on the
+ * section with the places found ({ detail: NearbyResult }), so a host map can draw them.
+ */
+interface Props {
+  lat: number;
+  lon: number;
+  /** Starting radius in metres: 500 or 1000. */
+  radius?: 500 | 1000;
+  /** Heading level of the section title. */
+  level?: 2 | 3;
+  /** Preview only: let ?lat=..&lon=.. move the spot and ?fixture=1 use the recorded lookup. */
+  fromQuery?: boolean;
+}
+const { lat, lon, radius = 500, level = 2, fromQuery = false } = Astro.props;
+const H = level === 2 ? "h2" : "h3";
+const Sub = level === 2 ? "h3" : "h4";
+---
+
+<section
+  class="live-nearby"
+  data-live-nearby
+  data-lat={lat}
+  data-lon={lon}
+  data-radius={radius}
+  data-from-query={fromQuery ? "" : undefined}
+  aria-labelledby="live-nearby-h"
+>
+  <div class="ln-head">
+    <H id="live-nearby-h">
+      Within <span data-ln="radius">{radius >= 1000 ? "1 km" : `${radius} m`}</span> of this spot
+    </H>
+    <div class="ln-radius" role="group" aria-label="Distance">
+      <button type="button" class="chip" data-r="500" aria-pressed={radius === 500 ? "true" : "false"}>
+        500 m
+      </button>
+      <button type="button" class="chip" data-r="1000" aria-pressed={radius === 1000 ? "true" : "false"}>
+        1 km
+      </button>
+    </div>
+  </div>
+  <p class="small muted" data-ln="status" aria-live="polite">
+    Read live from Overture Maps when you reach this section.
+  </p>
+
+  <div class="ln-grid" data-ln="body" hidden>
+    <section class="card ln-card" aria-labelledby="ln-people-h">
+      <Sub id="ln-people-h">People</Sub>
+      <p class="ln-big">
+        <span class="num" data-ln="p-total">
+          –
+        </span>{" "}
+        <span class="ln-unit">people live here</span>
+      </p>
+      <dl class="facts">
+        <div>
+          <dt>Per km²</dt>
+          <dd class="num" data-ln="p-density">
+            –
+          </dd>
+        </div>
+      </dl>
+      <Sub class="ln-sub">Age groups</Sub>
+      <ul class="ln-bars" data-ln="p-ages"></ul>
+      <p class="small muted ln-note">
+        Estimate from Meta's High Resolution Settlement Layer (30 m, CC BY 4.0), which places census totals on
+        mapped buildings and splits them by age from census figures that predate Census 2022. Rounded; treat
+        as a guide, not a count.
+      </p>
+    </section>
+
+    <section class="card ln-card" aria-labelledby="ln-land-h">
+      <Sub id="ln-land-h">What covers the ground</Sub>
+      <ul class="ln-bars" data-ln="l-shares"></ul>
+      <p class="small muted ln-note">
+        Share of the circle by land-cover type, from ESA WorldCover 2021 (10 m satellite classification, CC BY
+        4.0). Sea counts as water. Gardens and street trees under 10 m across are often read as built-up.
+      </p>
+    </section>
+    <section class="card ln-card" aria-labelledby="ln-places-h">
+      <Sub id="ln-places-h">Businesses and services</Sub>
+      <p class="ln-big">
+        <span class="num" data-ln="places-total">
+          –
+        </span>{" "}
+        <span data-ln="places-unit">listed places</span>
+      </p>
+      <ul class="ln-bars" data-ln="places-groups"></ul>
+      <Sub class="ln-sub">Nearest named places</Sub>
+      <ol class="ln-near" data-ln="places-near"></ol>
+      <p class="small muted ln-note">
+        Listings come mostly from Meta (business pages) and other providers. Informal traders, spaza shops and
+        home businesses are often missing, so counts in townships and rural areas run low. Listings where
+        Overture's confidence that the place still exists is below 0.5 are left out
+        <span data-ln="places-dropped"></span>.
+      </p>
+    </section>
+
+    <section class="card ln-card" aria-labelledby="ln-bldg-h">
+      <Sub id="ln-bldg-h">Buildings</Sub>
+      <dl class="facts">
+        <div>
+          <dt>Buildings</dt>
+          <dd class="num" data-ln="b-count">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Per hectare</dt>
+          <dd class="num" data-ln="b-ha">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Middle footprint size</dt>
+          <dd class="num" data-ln="b-median">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Land under a roof</dt>
+          <dd class="num" data-ln="b-cover">
+            –
+          </dd>
+        </div>
+      </dl>
+      <Sub class="ln-sub">Footprint sizes</Sub>
+      <ul class="ln-bars" data-ln="b-bands"></ul>
+      <p class="small muted ln-note">
+        Footprints traced by <span data-ln="b-sources">–</span>. Machine-traced outlines can merge
+        neighbouring roofs or miss small structures in dense areas. Footprint is the ground area of a
+        building, not its floor area.
+      </p>
+    </section>
+
+    <section class="card ln-card" aria-labelledby="ln-streets-h">
+      <Sub id="ln-streets-h">Streets</Sub>
+      <dl class="facts">
+        <div>
+          <dt>Street length</dt>
+          <dd class="num" data-ln="s-km">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Street length per km²</dt>
+          <dd class="num" data-ln="s-density">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Junctions (3 or more ways)</dt>
+          <dd class="num" data-ln="s-junctions">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Junctions per km²</dt>
+          <dd class="num" data-ln="s-jdensity">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Footpaths and cycle paths</dt>
+          <dd class="num" data-ln="s-foot">
+            –
+          </dd>
+        </div>
+      </dl>
+      <p class="small muted ln-note">
+        Mapped by OpenStreetMap volunteers. Motorways and trunk roads are left out. Unmapped informal paths
+        are not counted.
+      </p>
+    </section>
+  </div>
+  <p class="small muted" data-ln="credit" hidden>
+    Source: <a href="https://overturemaps.org/">Overture Maps Foundation</a>, <span data-ln="release"></span>{" "}
+    release, including data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{" "}
+    (ODbL), Meta, Microsoft and Google. Read live by your browser: <span data-ln="bytes"></span> of map tiles
+    for this lookup. za-stats stores none of it.
+  </p>
+  <p data-ln="retry-wrap" hidden>
+    <button type="button" class="btn" data-ln="retry">
+      Try again
+    </button>
+  </p>
+</section>
+
+<script>
+  import { lookupNearby, releaseLabel, type NearbyResult } from "../lib/live/overture";
+  import { GROUP_LABELS } from "../lib/live/categories";
+  import { LAND_LABELS, lookupGrid, type GridResult } from "../lib/live/grid";
+  import {
+    bytesLabel,
+    distanceLabel,
+    peopleLabel,
+    plural,
+    radiusLabel,
+    shareLabel,
+    sourcesLabel,
+  } from "../lib/live/text";
+  import { num } from "../lib/format";
+
+  /** A labelled bar per row; `text` replaces the plain count, `max` fixes the scale (100 for shares). */
+  function bars(
+    list: HTMLElement,
+    rows: { label: string; count: number; text?: string }[],
+    fixedMax?: number,
+  ) {
+    list.replaceChildren();
+    const max = fixedMax ?? Math.max(1, ...rows.map((r) => r.count));
+    for (const r of rows) {
+      const li = document.createElement("li");
+      const label = document.createElement("span");
+      label.className = "ln-label";
+      label.textContent = r.label;
+      const value = document.createElement("span");
+      value.className = "num ln-value";
+      value.textContent = r.text ?? num(r.count);
+      const track = document.createElement("span");
+      track.className = "bar-track";
+      track.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("span");
+      fill.className = "bar-fill";
+      fill.style.width = `${Math.min(100, (r.count / max) * 100)}%`;
+      track.append(fill);
+      li.append(label, value, track);
+      list.append(li);
+    }
+  }
+
+  function setup(root: HTMLElement) {
+    const q = <T extends HTMLElement = HTMLElement>(k: string) => root.querySelector<T>(`[data-ln="${k}"]`)!;
+    if (root.dataset["fromQuery"] !== undefined) {
+      const qs = new URLSearchParams(location.search);
+      const qLat = Number(qs.get("lat"));
+      const qLon = Number(qs.get("lon"));
+      if (qs.has("lat") && qs.has("lon") && Number.isFinite(qLat) && Number.isFinite(qLon)) {
+        root.dataset["lat"] = String(qLat);
+        root.dataset["lon"] = String(qLon);
+      }
+      if (qs.get("fixture") === "1") root.dataset["fixture"] = "nearby-fixture";
+    }
+    const centre = { lat: Number(root.dataset["lat"]), lon: Number(root.dataset["lon"]) };
+    let radius = Number(root.dataset["radius"]) || 500;
+    let controller: AbortController | null = null;
+    let started = false;
+
+    function render(r: NearbyResult, g: GridResult | null) {
+      q("radius").textContent = radiusLabel(r.radiusM);
+      const pe = g?.people ?? null;
+      q("p-total").textContent = pe ? peopleLabel(pe.people) : "–";
+      q("p-density").textContent = pe ? peopleLabel(pe.perKm2) : "–";
+      bars(
+        q("p-ages"),
+        pe && pe.people >= 1
+          ? [
+              { label: "Under 5", count: (pe.under5 ?? 0) * 100, text: shareLabel(pe.under5 ?? 0) },
+              { label: "15 to 24", count: (pe.age15to24 ?? 0) * 100, text: shareLabel(pe.age15to24 ?? 0) },
+              { label: "60 and over", count: (pe.age60plus ?? 0) * 100, text: shareLabel(pe.age60plus ?? 0) },
+            ]
+          : [],
+        100,
+      );
+      const la = g?.land ?? null;
+      bars(
+        q("l-shares"),
+        la && la.covered > 0
+          ? la.shares
+              .filter((x) => x.share >= 0.005)
+              .sort((a, b) => b.share - a.share)
+              .map((x) => ({ label: LAND_LABELS[x.band], count: x.share * 100, text: shareLabel(x.share) }))
+          : [],
+        100,
+      );
+      const p = r.places;
+      q("places-total").textContent = p ? num(p.total) : "–";
+      q("places-unit").textContent = p && p.total === 1 ? "listed place" : "listed places";
+      bars(
+        q("places-groups"),
+        p ? p.groups.map((g) => ({ label: GROUP_LABELS[g.group], count: g.count })) : [],
+      );
+      const near = q("places-near");
+      near.replaceChildren();
+      for (const n of p?.nearest ?? []) {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "ln-name";
+        name.textContent = n.name;
+        const meta = document.createElement("span");
+        meta.className = "small muted";
+        meta.textContent = `${n.category} · ${distanceLabel(n.distanceM)}`;
+        li.append(name, meta);
+        near.append(li);
+      }
+      if (!p?.nearest.length) {
+        const li = document.createElement("li");
+        li.className = "muted";
+        li.textContent = "No named places listed this close.";
+        near.append(li);
+      }
+      q("places-dropped").textContent =
+        p && p.dropped ? ` (${plural(p.dropped, "listing", "listings")} here)` : "";
+
+      const b = r.buildings;
+      q("b-count").textContent = b ? num(b.count) : "–";
+      q("b-ha").textContent = b ? num(b.perHectare, b.perHectare < 10 ? 1 : 0) : "–";
+      q("b-median").textContent = b?.medianM2 ? `${num(b.medianM2)} m²` : "–";
+      q("b-cover").textContent = b ? shareLabel(b.coveredShare) : "–";
+      bars(q("b-bands"), b ? b.bands : []);
+      q("b-sources").textContent =
+        b && b.sources.length ? sourcesLabel(b.sources) : "no one yet: no buildings are mapped here";
+
+      const s = r.streets;
+      q("s-km").textContent = s ? `${num(s.streetKm, 1)} km` : "–";
+      q("s-density").textContent = s ? `${num(s.streetKmPerKm2, 0)} km` : "–";
+      q("s-junctions").textContent = s ? num(s.junctions) : "–";
+      q("s-jdensity").textContent = s ? num(s.junctionsPerKm2) : "–";
+      q("s-foot").textContent = s ? `${num(s.footKm, 1)} km` : "–";
+
+      q("release").textContent = releaseLabel(r.release);
+      q("bytes").textContent = bytesLabel(r.bytes);
+      q("body").hidden = false;
+      q("credit").hidden = false;
+      const missing = [
+        !pe && "people",
+        !la && "ground cover",
+        !p && "businesses",
+        !b && "buildings",
+        !s && "streets",
+      ].filter(Boolean);
+      q("status").textContent = missing.length
+        ? `Couldn't read ${missing.join(", ")} just now.`
+        : `Figures for a circle of ${radiusLabel(r.radiusM)} around the spot.`;
+      q("retry-wrap").hidden = missing.length === 0;
+      root.dispatchEvent(new CustomEvent("zastats:nearby", { detail: { ...r, grid: g }, bubbles: true }));
+    }
+
+    async function load() {
+      started = true;
+      controller?.abort();
+      controller = new AbortController();
+      const mine = controller;
+      root.setAttribute("aria-busy", "true");
+      q("status").textContent = `Reading what's within ${radiusLabel(radius)} from Overture Maps…`;
+      q("retry-wrap").hidden = true;
+      try {
+        // Tests and the preview page can hand in a recorded lookup instead of reading S3.
+        const fixture = root.dataset["fixture"] ? document.getElementById(root.dataset["fixture"]) : null;
+        let r: NearbyResult;
+        let g: GridResult | null;
+        if (fixture) {
+          const rec = JSON.parse(fixture.textContent ?? "{}") as NearbyResult & { grid: GridResult };
+          r = { ...rec, radiusM: radius };
+          g = rec.grid;
+        } else {
+          [r, g] = await Promise.all([
+            lookupNearby(centre, radius, { signal: mine.signal }),
+            lookupGrid(centre, radius, import.meta.env.BASE_URL, mine.signal).catch(() => null),
+          ]);
+        }
+        if (mine.signal.aborted) return;
+        render(r, g);
+      } catch (e) {
+        if (mine.signal.aborted) return;
+        console.warn("live nearby lookup failed", e);
+        q("status").textContent = "Couldn't reach Overture Maps just now.";
+        q("retry-wrap").hidden = false;
+      } finally {
+        if (controller === mine) root.removeAttribute("aria-busy");
+      }
+    }
+
+    root.querySelectorAll<HTMLButtonElement>("[data-r]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const r = Number(btn.dataset["r"]);
+        if (r === radius && started) return;
+        radius = r;
+        root
+          .querySelectorAll<HTMLButtonElement>("[data-r]")
+          .forEach((o) => o.setAttribute("aria-pressed", String(o === btn)));
+        q("radius").textContent = radiusLabel(radius);
+        void load();
+      }),
+    );
+    q<HTMLButtonElement>("retry").addEventListener("click", () => void load());
+
+    if (!Number.isFinite(centre.lat) || !Number.isFinite(centre.lon)) {
+      q("status").textContent = "No location given.";
+      return;
+    }
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            if (!started) void load();
+          }
+        },
+        { rootMargin: "300px 0px" },
+      );
+      io.observe(root);
+    } else void load();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-live-nearby]").forEach(setup);
+</script>
+
+<style>
+  .live-nearby {
+    margin: 2rem 0;
+  }
+  .ln-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .ln-head :is(h2, h3) {
+    margin: 0;
+  }
+  .ln-radius {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .ln-radius .chip[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+  }
+  .ln-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+  .ln-grid[hidden] {
+    display: none;
+  }
+  .ln-card :is(h3, h4) {
+    margin: 0 0 0.6rem;
+  }
+  .ln-card .ln-sub {
+    margin-top: 1rem;
+    font-size: 0.95rem;
+  }
+  .ln-big {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+  }
+  .ln-big :is([data-ln="places-unit"], .ln-unit) {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .ln-bars {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .ln-bars :global(li) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.2rem;
+    font-size: 0.9rem;
+  }
+  .ln-bars :global(.bar-track) {
+    grid-column: 1 / -1;
+  }
+  .ln-bars :global(.ln-label) {
+    min-width: 0;
+  }
+  .ln-bars :global(.ln-value) {
+    font-weight: 600;
+  }
+  .ln-near {
+    margin: 0;
+    padding-left: 1.3rem;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .ln-near :global(li > span) {
+    display: block;
+  }
+  .ln-near :global(.ln-name) {
+    font-weight: 600;
+  }
+  .ln-note {
+    margin: 1rem 0 0;
+  }
+  [data-ln="credit"] {
+    margin-top: 1rem;
+  }
+</style>
