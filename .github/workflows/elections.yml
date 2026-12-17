@@ -9,13 +9,36 @@ on:
       years:
         description: "Local election years, space separated (empty: 2021 and 2026)"
         required: false
+      probe:
+        description: "Temporary: list the IEC 2024 national download links"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
+  probe:
+    if: ${{ github.event.inputs.probe == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: List IEC download links
+        run: |
+          mkdir -p probe && cd probe
+          for u in "https://results.elections.org.za/home/Downloads/NPE-Results" "https://results.elections.org.za/home/Downloads" "https://results.elections.org.za/home/NPEPublicReports/1334/Downloadable%20Party%20Results/" ; do
+            echo "== $u"; curl -sL -m 300 -A za-stats-probe "$u" -o page.html -w '%{http_code} %{size_download}\n' || true
+            grep -oiE 'href="[^"]+"' page.html | sort -u | head -200 || true
+            cp page.html "$(echo "$u" | md5sum | cut -c1-8).html"
+          done
+          for y in 2024 2021; do curl -s -m 200 -o /dev/null -w "map $y %{http_code} %{size_download}\n" "https://results.elections.org.za/ElectionMap/MapData/$y/nationalWard.js" || true; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe
   elections:
+    if: ${{ github.event.inputs.probe != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
