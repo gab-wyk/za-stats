@@ -1,0 +1,93 @@
+---
+/**
+ * Facts at one spot: an address, a dropped pin or "my location". Everything at the point itself
+ * (people, ground cover, businesses and streets nearby) is read for that point; crime is shown as
+ * the figures of the police area the point is in, because SAPS publishes nothing finer.
+ * State lives in the URL: /place/?lat=-33.91&lon=18.38&label=… Not indexed: endless URLs.
+ */
+import Base from "../layouts/Base.astro";
+import LiveNearby from "../components/LiveNearby.astro";
+import { url } from "../lib/paths";
+
+const description =
+  "Type an address or drop a pin anywhere in South Africa: what is within 500 m of that spot, and the recorded crime of the police area it falls in.";
+---
+
+<Base title="Facts at a spot" description={description} noindex>
+  <h1 id="place-title">Facts at a spot</h1>
+  <p class="lede" id="place-sub">
+    Type an address or tap the map to drop a pin. You get what is around that spot, and the crime figures of
+    the police area it falls in.
+  </p>
+
+  <form id="place-search" class="place-search no-print" role="search">
+    <label for="place-q">Address or place</label>
+    <div class="place-search-row">
+      <input
+        id="place-q"
+        name="q"
+        type="search"
+        autocomplete="street-address"
+        placeholder="12 Main Road, Sea Point"
+      />
+      <button class="btn primary" type="submit">
+        Find
+      </button>
+    </div>
+    <button class="linklike small" type="button" id="place-locate">
+      Or use my location
+    </button>
+    <p id="place-status" class="small" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="place-map-wrap">
+    <div
+      id="place-map"
+      class="place-map"
+      data-layout-ignore
+      role="region"
+      aria-label="Map: tap to move the pin"
+    ></div>
+    <p class="small muted">Tap or click the map to move the pin. Map data © OpenStreetMap contributors.</p>
+  </div>
+
+  <section id="place-police" class="place-police" aria-labelledby="place-police-h" hidden>
+    <h2 id="place-police-h">
+      Recorded crime in the <span data-p="name"></span> police area
+    </h2>
+    <p class="caveat small">
+      SAPS publishes crime for each police area as a whole, not for streets or addresses. These figures are
+      for the whole <span data-p="name"></span> police area (<span data-p="residents"></span> residents), not
+      for this spot alone.
+    </p>
+    <p class="small muted" data-p="flag" hidden></p>
+    <dl class="place-figs" data-p="figs"></dl>
+    <p>
+      <a data-p="link" href="#">
+        The full <span data-p="name"></span> page
+      </a>
+    </p>
+  </section>
+
+  <section id="place-outside" class="caveat" hidden>
+    <p>
+      This spot is outside every mapped police area, or the area outlines didn't load. Move the pin onto land
+      in South Africa.
+    </p>
+  </section>
+
+  <div id="place-live" hidden>
+    <LiveNearby lat={-33.9249} lon={18.4241} fromQuery />
+  </div>
+
+  <p class="small muted place-foot">
+    Addresses are looked up with <a href="https://nominatim.openstreetmap.org/">OpenStreetMap Nominatim</a>{" "}
+    only when you press Find. Your location stays in your browser and in this page's link.{" "}
+    <a href={url("about/")}>Sources and methods</a>
+  </p>
+</Base>
+
+<script>
+  import { initPlace } from "../scripts/place";
+  initPlace();
+</script>

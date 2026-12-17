@@ -1,5 +1,4 @@
 /** Home page search. All DOM is built with textContent: no HTML strings, nothing to inject. */
-import { containingArea, nearest } from "../lib/geo";
 import {
   inUmbrella,
   matchedPlace,
@@ -8,12 +7,11 @@ import {
   umbrellaFor,
   type SuburbPage,
 } from "../lib/search";
-import { areaUrl, url } from "../lib/paths";
+import { areaUrl, placeHref, url } from "../lib/paths";
 import type { FinderRow } from "../lib/finder";
 import { bandTone, bandWord, districtLabel } from "../lib/scale";
 import type { IndexRow } from "../lib/types";
 import { geocode } from "./geocode";
-import { loadAreas } from "./areamap";
 import { loadIndex } from "./stations";
 import { loadRows } from "./rows";
 import { initSaveButtons, saveButton } from "./saved";
@@ -135,25 +133,6 @@ export function initSearch(): void {
   const sayLater = (msg: string) => {
     window.clearTimeout(sayTimer);
     sayTimer = window.setTimeout(() => say(msg), 400);
-  };
-
-  const showNearest = async (lat: number, lon: number, label: string) => {
-    const rows = await loadSearchRows();
-    const areas = await loadAreas().catch(() => undefined);
-    const inside = areas ? containingArea({ lat, lon }, areas.features) : undefined;
-    const home = inside ? rows.find((r) => r.id === inside.properties.id) : undefined;
-    const hits = nearest({ lat, lon }, rows, home ? 4 : 3)
-      .filter((h) => h.item.id !== home?.id)
-      .slice(0, 3);
-    const items = hits.map((h) => resultItem(h.item, `Nearby area · ${districtLabel(h.item.district)}`));
-    const where = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
-    if (home) {
-      say(`${where} is in the ${home.name} area. Nearby areas follow.`);
-      show([resultItem(home, `The area this address is in · ${districtLabel(home.district)}`), ...items]);
-    } else {
-      say(`${where} is outside every mapped area. The closest ones:`);
-      show(items);
-    }
   };
 
   // Area, town and suburb names: instant, local.
@@ -278,7 +257,8 @@ export function initSearch(): void {
         );
         return;
       }
-      await showNearest(hit.lat, hit.lon, hit.label);
+      // An address: the place page for that spot, with its police area's figures.
+      window.location.assign(placeHref(hit, hit.label.split(",").slice(0, 3).join(",")));
     } catch (err) {
       console.warn("Address lookup failed", err);
       say(
@@ -299,7 +279,9 @@ export function initSearch(): void {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         locate.disabled = false;
-        await showNearest(pos.coords.latitude, pos.coords.longitude, "your location");
+        window.location.assign(
+          placeHref({ lat: pos.coords.latitude, lon: pos.coords.longitude }, "Your location"),
+        );
       },
       (err) => {
         locate.disabled = false;

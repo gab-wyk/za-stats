@@ -30,6 +30,8 @@ export const LAYOUT_PAGES = [
   "./finder/",
   "./rankings/cape-town/?murder=20&matric=80",
   "./map/",
+  "./place/",
+  "./place/?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point",
   "./analysis/",
   "./about/",
   "./licences/",

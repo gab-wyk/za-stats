@@ -82,6 +82,9 @@ const suburbPages = getPilots().map((p) => ({
       <button class="linklike small" type="button" id="locate">
         Or use my location
       </button>
+      <a class="small home-pin" href={url("place/")}>
+        Or drop a pin on a map
+      </a>
       <div id="status" role="status" aria-live="polite" class="small"></div>
       <ul id="results" class="results" aria-label="Search results"></ul>
     </form>

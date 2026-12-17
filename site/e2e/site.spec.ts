@@ -383,3 +383,23 @@ test("the map page has a measure picker and a key; the home page links to it", a
   await expect(pick.locator("optgroup")).toHaveCount(2);
   await expect(page.locator(".zmap-explore [data-blurb]")).toContainText("Serious crime per resident");
 });
+
+test("the place page shows the police area's crime for a pin, clearly labelled", async ({ page }) => {
+  await page.route(/openfreemap|nominatim|overturemaps/, (route) => route.abort());
+  await page.goto("./place/?lat=-33.9175&lon=18.387&label=Regent%20Road");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regent Road");
+  const police = page.locator("#place-police");
+  await expect(police).toBeVisible();
+  await expect(police.getByRole("heading", { level: 2 })).toHaveText(
+    "Recorded crime in the Sea Point police area",
+  );
+  await expect(police).toContainText("not for streets or addresses");
+  await expect(police.getByRole("link", { name: /full Sea Point page/ })).toHaveAttribute(
+    "href",
+    /area\/sea-point\/$/,
+  );
+  // No pin: the page asks for one and shows no figures.
+  await page.goto("./place/");
+  await expect(page.locator("#place-police")).toBeHidden();
+  await expect(page.locator("#place-live")).toBeHidden();
+});
