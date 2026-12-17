@@ -1,0 +1,38 @@
+{
+ "elections": {
+  "2021-local": {
+   "file": "2021-local.fgb",
+   "year": 2021,
+   "kind": "local",
+   "outlines": 2021,
+   "wards": 4468,
+   "wards_without_outline": 0,
+   "ballot": "party list (PR) ballot",
+   "source": "Electoral Commission of South Africa, detailed results per voting district",
+   "built": "2026-12-17"
+  },
+  "2024-national": {
+   "file": "2024-national.fgb",
+   "year": 2024,
+   "kind": "national",
+   "outlines": 2021,
+   "wards": 4468,
+   "wards_without_outline": 0,
+   "ballot": "national ballot",
+   "source": "Electoral Commission of South Africa, detailed results per voting district",
+   "built": "2026-12-17",
+   "registered_with_known_ward": 0.9933
+  },
+  "2026-local": {
+   "file": "2026-local.fgb",
+   "year": 2026,
+   "kind": "local",
+   "outlines": 2026,
+   "wards": 4485,
+   "wards_without_outline": 0,
+   "ballot": "party list (PR) ballot",
+   "source": "Electoral Commission of South Africa, detailed results per voting district",
+   "built": "2026-12-17"
+  }
+ }
+}
