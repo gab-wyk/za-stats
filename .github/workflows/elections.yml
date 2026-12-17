@@ -24,11 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - name: List IEC download links
-        run: |
-          curl -sL -m 300 -A za-stats-probe "https://results.elections.org.za/home/Downloads/NPE-Results" -o page.html
-          grep -oiE "[^<>\"' ]{0,120}(NPE|Download|\.csv|\.zip|xlsx|ajax|url:|onclick|getJSON|fetch)[^<>]{0,200}" page.html | sort -u | head -150
-          sed -n '/<script/,/<\/script>/p' page.html | grep -v "^\s*$" | head -150
+        run: pip install requests && python pipeline/probe_iec.py
   elections:
     if: ${{ github.event.inputs.probe != 'true' }}
     runs-on: ubuntu-latest
