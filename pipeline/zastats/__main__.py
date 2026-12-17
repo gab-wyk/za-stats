@@ -14,6 +14,7 @@ amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses 
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
 elections  local election results per station ward (IEC)
+wards      every ward's results and outline per election, as FlatGeobuf for the site (IEC)
 schools    schools per area and their matric results (Department of Basic Education; needs areas)
 access     distance to the nearest train station, hospital, mall, university, airport and beach (OSM)
 census-muni  Census 2022 services, housing and education per municipality (Stats SA factsheet)
@@ -125,6 +126,13 @@ def cmd_grid_buildings(args: argparse.Namespace) -> int:
     from . import growth
 
     print(json.dumps(growth.run(args.out, args.areas)))
+    return 0
+
+
+def cmd_wards(args: argparse.Namespace) -> int:
+    from . import wards
+
+    print(json.dumps(wards.run(args.out, args.only or None))[:4000])
     return 0
 
 
@@ -262,6 +270,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "grid")
     p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
     p.set_defaults(func=cmd_grid_buildings)
+
+    p = sub.add_parser("wards")
+    p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "wards")
+    p.add_argument("--only", nargs="*", help="election keys, e.g. 2024-national (default: all)")
+    p.set_defaults(func=cmd_wards)
 
     p = sub.add_parser("areas")
     p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")
