@@ -128,6 +128,7 @@ def _land_block(west: float, north: float) -> np.ndarray:  # pragma: no cover - 
 
 def _write_cog(path: Path, data: np.ndarray, dtype: str, descriptions: list[str], nodata: float | None) -> None:
     import rasterio
+    import rasterio.shutil
     from rasterio.io import MemoryFile
     from rasterio.transform import from_origin
 
@@ -199,7 +200,6 @@ def run(out_dir: Path, areas_geojson: Path, workers: int = 6) -> dict:  # pragma
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     import rasterio
-    import rasterio.shutil  # noqa: F401  (used by _write_cog)
 
     os.environ.update({k: v for k, v in GDAL_ENV.items() if k not in os.environ})
     out_dir.mkdir(parents=True, exist_ok=True)

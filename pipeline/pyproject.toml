@@ -18,8 +18,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "shapely>=2.0", "osmium>=4.0", "pdfplumber>=0.11", "pillow>=10"]
 nightlights = ["xarray>=2024.9", "zarr>=3", "obstore>=0.3", "numpy>=2", "pillow>=10"]
-population = ["rasterio>=1.4", "numpy>=2", "pillow>=10", "requests>=2.31"]
-areas = ["shapely>=2.0", "numpy>=2", "osmium>=4.0", "pdfplumber>=0.11"]
+population = ["rasterio>=1.4", "numpy>=2", "pillow>=10", "requests>=2.31", "pyproj>=3.6"]
+areas = ["shapely>=2.0", "numpy>=2", "osmium>=4.0", "pdfplumber>=0.11", "pyogrio>=0.10"]
 
 [tool.setuptools]
 packages = ["zastats"]

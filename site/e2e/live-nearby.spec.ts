@@ -46,6 +46,34 @@ test("switches the circle to 1 km", async ({ page }) => {
   await expect(page.locator("#live-nearby-h")).toHaveText("Within 1 km of this spot");
 });
 
+test("shows how the ward voted in each election, figures only", async ({ page }) => {
+  await page.goto(PAGE);
+  const section = page.locator("[data-ward-at-spot]");
+  await section.scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-wd="credit"]')).toBeVisible();
+  const cards = section.locator(".wd-card");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toContainText("2026 local election");
+  await expect(cards.nth(0)).toContainText("Ward 54, City of Cape Town");
+  await expect(cards.nth(0).locator('[data-fact="winner"]')).toContainText("Democratic Alliance");
+  await expect(cards.nth(1)).toContainText("2024 national election");
+  await expect(cards.nth(1)).toContainText("2021 outline");
+  await expect(cards.nth(1).locator('[data-fact="winner"]')).toHaveCount(0);
+  await expect(cards.nth(2)).toContainText("2021 local election");
+  const text = (await section.innerText()).toLowerCase();
+  for (const word of ["stronghold", "swing", "safe seat", "score", "rating", "best", "worst"])
+    expect(text, `verdict word "${word}"`).not.toContain(word);
+});
+
+test("finds the ward by range-reading the site's own ward files", async ({ page }) => {
+  await page.goto("./lab/nearby/?lat=-33.9175&lon=18.387");
+  const section = page.locator("[data-ward-at-spot]");
+  await section.scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-wd="credit"]')).toBeVisible({ timeout: 20_000 });
+  await expect(section.locator(".wd-card").nth(0)).toContainText("Ward 54, City of Cape Town");
+  await expect(section.locator(".wd-card").nth(1)).toContainText("IEC ward 19100054");
+});
+
 test("nothing overlaps or overflows at any width", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Widths are set below; one browser is enough.");
   const failures: string[] = [];
@@ -54,6 +82,8 @@ test("nothing overlaps or overflows at any width", async ({ page }, info) => {
     await page.goto(PAGE);
     await page.locator("[data-live-nearby]").scrollIntoViewIfNeeded();
     await expect(page.locator('[data-ln="credit"]')).toBeVisible();
+    await page.locator("[data-ward-at-spot]").scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-wd="credit"]')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     for (const p of await page.evaluate(findLayoutProblems)) {
       failures.push(`${width}px ${p.kind}: ${p.a}${p.b ? ` × ${p.b}` : ""}`);

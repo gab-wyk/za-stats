@@ -23,6 +23,7 @@ import {
   type SegmentPiece,
 } from "../src/lib/live/overture";
 import * as grid from "../src/lib/live/grid";
+import { middle, REFERENCE } from "../src/lib/live/reference";
 import { distanceLabel, peopleLabel, radiusLabel, shareLabel, sourcesLabel } from "../src/lib/live/text";
 
 const fixture = (name: string) =>
@@ -308,5 +309,15 @@ describe("our own grid files", () => {
     expect(peopleLabel(6507)).toMatch(/^6\s500$/);
     expect(peopleLabel(64)).toBe("64");
     expect(peopleLabel(0.3)).toBe("0");
+  });
+});
+
+describe("SA reference values", () => {
+  it("are only given at the radius they were measured at, and only with enough spots", () => {
+    expect(middle("people", 1000)).toBeNull();
+    expect(middle("no-such-figure", REFERENCE.radiusM)).toBeNull();
+    const v = middle("people", REFERENCE.radiusM);
+    if (REFERENCE.spots >= 50) expect(v).toBeGreaterThan(0);
+    else expect(v).toBeNull();
   });
 });
