@@ -93,15 +93,16 @@ const thisRow = a?.rates.find((r) => r.key === "total");
       <div class="card">
         <h3>Crime per resident, {latest}</h3>
         <p class="small muted">
-          Per 100 000 of the {num(a.population)} residents, with the 95% range that chance alone allows. The
-          bar is where the area ranks nationally after small-population noise is allowed for.
+          Recorded per 100 000 of the {num(a.population)} residents, before smoothing, with the 95% range that
+          chance alone allows. Elsewhere on this page rates are smoothed for small populations, so they can
+          differ slightly. The bar is where the area ranks nationally after that smoothing.
         </p>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Crime per resident">
           <table class="compact">
             <thead>
               <tr>
                 <th>Crime</th>
-                <th class="r">Rate</th>
+                <th class="r">Recorded rate</th>
                 <th class="r">95% range</th>
                 <th class="r">South Africa</th>
                 <th>Higher than</th>

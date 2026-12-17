@@ -5,7 +5,7 @@
 import { categoryLabel, getIndex, getMeta } from "./data";
 import type { DistKey } from "./dist";
 import { aroundText } from "./extras";
-import { lowerText, monthLabel, num } from "./format";
+import { finYear, lowerText, monthLabel, num } from "./format";
 import { shortLabel } from "./labels";
 import {
   commuteLine,
@@ -317,7 +317,7 @@ export function areaTopics(s: Station) {
           ? `${muniName}: ${
               lastAudit.code === "unqualified" && (cleanRun === -1 || cleanRun > 1)
                 ? `${cleanRun === -1 ? audit.length : cleanRun} clean audits in a row`
-                : `${lowerText(lastAudit.label)} in ${lastAudit.year}`
+                : `${lowerText(lastAudit.label)} in ${finYear(lastAudit.year)}`
             }.`
           : `${muniName}.`,
         collected !== null

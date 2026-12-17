@@ -43,7 +43,8 @@ export function wsaShort(name: string): string {
 
 export function waterLine(wq: WaterQuality | null | undefined): string {
   if (!wq || wq.blue === null) return "";
-  return `${wsaShort(wq.wsa)}, which runs the tap water, scored ${n0(wq.blue)}% on the government's Blue Drop audit (${blueWord(wq.blue)}).`;
+  // The score is about managing drinking-water quality; it says nothing about whether the taps run.
+  return `${wsaShort(wq.wsa)}, which runs the tap water, scored ${n0(wq.blue)}% for managing drinking-water quality in the government's Blue Drop audit. The audit does not measure water cuts.`;
 }
 
 export function serviceLede(s: Station, _meta: AreaMeta | null): string {
@@ -63,7 +64,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   if (wq?.blue !== null && wq?.blue !== undefined)
     out.push({
       value: `${n0(wq.blue)}%`,
-      label: `${wsaShort(wq.wsa)}: Blue Drop water score, ${meta?.water_quality?.blue_year ?? ""}`,
+      label: `${wsaShort(wq.wsa)}: Blue Drop drinking-water quality score, ${meta?.water_quality?.blue_year ?? ""}`,
       dist: "blue",
       v: wq.blue,
     });

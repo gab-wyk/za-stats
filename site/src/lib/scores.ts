@@ -11,7 +11,7 @@ import { getAnalysis, getIndex, getMeta, getStation } from "./data";
 import { nearest } from "./geo";
 import type { Station } from "./types";
 import { METROS, type FinderRow } from "./finder";
-import { lowerText, monthRange, num } from "./format";
+import { finYear, lowerText, monthRange, num } from "./format";
 import {
   amenityTone,
   amenityWord,
@@ -669,7 +669,7 @@ function govReading(s: Station): Reading | null {
     pct,
     word,
     tone,
-    detail: `${muni}, Auditor-General ${a.year}: ${lowerText(a.label)}.${water}`,
+    detail: `${muni}, Auditor-General ${finYear(a.year)}: ${lowerText(a.label)}.${water}`,
   };
 }
 
