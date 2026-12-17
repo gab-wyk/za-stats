@@ -36,15 +36,20 @@ for m in re.finditer(r"<(input|select|option|a|button)\b[^>]*>([^<]{0,100})", h2
     t = m.group(0)
     if "MainContent" in t or re.search(r"\.(csv|zip|xlsx)|Report|Download|href=\"/home", t, re.I):
         print("  ", re.sub(r"\s+", " ", t)[:300])
-for path in ["/home/NPEPublicReports/1334/Downloadable%20Party%20Results/GP.csv",
-             "/home/NPEPublicReports/1334/Downloadable%20Party%20Results/Gauteng.csv",
-             "/home/NPEPublicReports/1334/Downloadable%20Party%20Results/National/GP.csv",
-             "/home/NPEPublicReports/1334/Downloadable%20Party%20Results/National.csv"]:
-    try:
-        rr = s.get(B + path, timeout=300, stream=True)
-        print("TRY", rr.status_code, rr.headers.get("content-length"), path)
-        if rr.status_code == 200:
-            print(next(rr.iter_content(600)).decode("utf-8", "replace"))
-        rr.close()
-    except Exception as e:
-        print("TRY ERR", path, e)
+print("LABELS", re.findall(r'<label for="MainContent_radReports_(\d)">([^<]+)', h2))
+base = fields(h2)
+for i, val in re.findall(r'id="MainContent_radReports_(\d)" type="radio" name="ctl00\$MainContent\$radReports" value="(\d+)"', h2):
+    d = dict(base)
+    d.update({"__EVENTTARGET": f"ctl00$MainContent$radReports${i}", "__EVENTARGUMENT": "",
+              "ctl00$MainContent$rdElectionType": "1", "ctl00$MainContent$ddlElections": "1334",
+              "ctl00$MainContent$radReports": val})
+    h3 = s.post(URL, data=d, timeout=600).text
+    print("== REPORT", i, val, len(h3))
+    seen = set()
+    for m in re.finditer(r"<(a|input|select|option|label)\b[^>]*>([^<]{0,100})", h3):
+        t = re.sub(r"\s+", " ", m.group(0))[:300]
+        if t in seen or "rdElectionType" in t or "ddlElections" in t or "radReports" in t:
+            continue
+        if re.search(r"MainContent|\.(csv|zip|xlsx)|Downloadable|PublicReports", t, re.I):
+            seen.add(t)
+            print("   ", t)
