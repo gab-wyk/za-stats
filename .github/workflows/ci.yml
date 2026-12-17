@@ -76,7 +76,10 @@ jobs:
       - run: npm run format:check
       - run: npm run check
       - run: npm test
+      # ZASTATS_LAB=1 adds the preview pages (src/lab/) that e2e/live-nearby.spec.ts tests.
       - run: npm run build
+        env:
+          ZASTATS_LAB: "1"
       - run: node scripts/check-html.mjs dist
       # Sprint 1 release gates, the same as deploy.yml: no ".invalid" address, and no sign-up box without a
       # named responsible party. PR builds set no sign-up target, so they collect nothing.

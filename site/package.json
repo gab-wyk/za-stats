@@ -14,9 +14,12 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
     "astro": "^7.4.14",
     "chart.js": "^4.6.2",
-    "maplibre-gl": "^6.21.0"
+    "maplibre-gl": "^6.21.0",
+    "pbf": "^5.2.1",
+    "pmtiles": "^4.5.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

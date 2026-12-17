@@ -17,11 +17,27 @@ const outside = [
   "https://tiles.openfreemap.org",
   "https://nominatim.openstreetmap.org",
   "https://s3.amazonaws.com",
+  // Overture Maps PMTiles, read live by components/LiveNearby.astro.
+  "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com",
   ...(countHost ? [countHost] : []),
 ];
 
+// ZASTATS_LAB=1 adds preview pages for components that no page mounts yet (src/lab/). Tests build
+// with it; the deployed site does not.
+const lab = process.env.ZASTATS_LAB === "1";
+/** @type {import("astro").AstroIntegration} */
+const labPages = {
+  name: "zastats-lab",
+  hooks: {
+    "astro:config:setup": ({ injectRoute }) => {
+      if (lab) injectRoute({ pattern: "/lab/nearby", entrypoint: "./src/lab/nearby.astro" });
+    },
+  },
+};
+
 export default defineConfig({
   site,
+  integrations: [labPages],
   base,
   trailingSlash: "always",
   build: { format: "directory", inlineStylesheets: "auto" },
