@@ -863,7 +863,7 @@ details:not(.more)[open] > summary::before {
 }
 /* The key sits beside the map only when the map's own box is wide enough for both: on a 768 px tablet the
    area page's label column leaves the map ~460 px, and a 17rem key beside it left a 190 px sliver. */
-@container zmap (min-width: 44rem) {
+@container zmap (min-width: 50rem) {
   .zmap-profile .zmap-stage {
     display: grid;
     grid-template-columns: 17rem minmax(0, 1fr);

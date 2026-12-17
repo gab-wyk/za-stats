@@ -37,10 +37,7 @@ test("A2: searching 'Bryanston' lands on its suburb page, which names its precin
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/suburb\/bryanston\/$/);
 });
 
-test("reports still print on exactly two A4 pages, with the new notes", async ({
-  page,
-  browserName,
-}) => {
+test("reports still print on exactly two A4 pages, with the new notes", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "PDF printing needs Chromium");
   // Bramley: the F1 clinic line; Point: the F2 theft-from-cars note; Rondebosch: the F4 fragile label.
   // Steenberg and Calitzdorp: the F5 "About the SA rate, but ..." words (Red Team Sprint 2, S3).

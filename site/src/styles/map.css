@@ -475,7 +475,7 @@
   box-shadow: none;
 }
 /* With the key beside the map (sheet.css), centre the button in the map part. */
-@container zmap (min-width: 44rem) {
+@container zmap (min-width: 50rem) {
   .zmap-profile .zmap-load {
     left: calc(50% + 8.5rem);
   }
@@ -491,7 +491,7 @@
 }
 /* A narrow map (phones, tablets): the layer keys go under it, and only once the live map is asked for,
    since they describe a map that is not there yet. */
-@container zmap (max-width: 43.99rem) {
+@container zmap (max-width: 49.99rem) {
   .zmap-profile:not(.is-live) .zmap-panel {
     display: none;
   }

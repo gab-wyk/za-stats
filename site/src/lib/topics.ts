@@ -376,7 +376,7 @@ export function areaTopics(s: Station) {
           ? [
               {
                 value: `${num(m.pct, 0)}%`,
-                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}`,
+                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}${ratedSchools ? "" : " (too few to rate the area)"}`,
                 ...(ratedSchools ? { dist: "matric" as DistKey, v: m.pct } : {}),
               },
             ]

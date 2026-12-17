@@ -123,7 +123,7 @@ export async function initFinder(): Promise<void> {
     status.classList.remove("error");
     status.textContent =
       r === ""
-        ? "Choose a city or province to see its areas ranked."
+        ? "Pick a city above to see its best areas."
         : !any
           ? "Pick at least one thing that matters."
           : `${ranked.length ? `Top ${ranked.length}` : "No"} matches out of ${pool.length} areas${
@@ -185,8 +185,10 @@ export async function initFinder(): Promise<void> {
         );
         // The visitor caveat beside the result, as on the area page (business districts that are lived in).
         if (x.caveat) {
-          const cv = el("span", "finder-caveat small muted", x.caveat);
+          // A short tag that opens to the full caveat, as in the rankings (the text is always on the page).
+          const cv = el("details", "rank-tag finder-caveat");
           cv.setAttribute("data-visitor", "");
+          cv.append(el("summary", undefined, "Visitor area"), el("p", "small muted", x.caveat));
           li.append(cv);
         }
         if (preset && (preset.weights.schools ?? 0) > 0 && (x.schools === null || x.schools === undefined))
@@ -243,6 +245,18 @@ export async function initFinder(): Promise<void> {
       render(true);
     });
   region.addEventListener("change", () => render(true));
+  // City buttons: a shortcut for the select, which stays the one source of the choice.
+  const cities = [...document.querySelectorAll<HTMLButtonElement>("[data-city]")];
+  const paintCities = () => {
+    for (const c of cities) c.setAttribute("aria-pressed", String(c.dataset.city === region.value));
+  };
+  for (const c of cities)
+    c.addEventListener("click", () => {
+      region.value = c.dataset.city ?? "";
+      region.dispatchEvent(new Event("change"));
+    });
+  region.addEventListener("change", paintCities);
+  paintCities();
   form.addEventListener("submit", (e) => e.preventDefault());
 
   readUrl();

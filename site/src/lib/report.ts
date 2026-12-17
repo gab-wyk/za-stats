@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { measureOf, shareBelow, spreadOf } from "./dist";
 import type { KeyNum } from "./living";
 import { polylabel } from "./polylabel";
-import { getScorecards, type Scorecard } from "./scores";
+import { amenityKinds, getScorecards, type Scorecard } from "./scores";
+import type { areaTopics } from "./topics";
 import { num } from "./format";
 import { betterShare, displayName } from "./scale";
 import type { Station } from "./types";
@@ -381,4 +382,41 @@ export function healthOutside(s: Station): string | null {
   if ((c.count ?? 0) > 0)
     return `${num(c.count)} ${c.count === 1 ? "clinic is" : "clinics are"} mapped inside the area under a tag this count leaves out; the nearest, ${c.nearest}, is ${km} from the centre.`;
   return `No clinic or hospital is mapped inside the boundary; the nearest mapped clinic, ${c.nearest}, is ${km} from the centre, outside the area.`;
+}
+
+/**
+ * Every figure placed among South Africa's areas, as the report and the area page weigh them for strengths and
+ * watch-outs: the safety figures, the people-and-place figures, then each topic's. One list, so both pages pick
+ * the same points.
+ */
+export function standOutFigs(s: Station, t: ReturnType<typeof areaTopics>): PlacedFig[] {
+  const pop = s.area?.population ?? null;
+  return [
+    ...t.safetyNums.map((k) =>
+      place({ ...k, label: k.label.replace(/, (up \d+%|down \d+%|no change)$/, "") }),
+    ),
+    ...(pop
+      ? [
+          place({
+            value: num(Math.round(pop / 100) * 100),
+            label: "Residents (Census 2022)",
+            dist: "residents",
+            v: pop,
+          }),
+        ]
+      : []),
+    ...(s.area?.density
+      ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
+      : []),
+    ...t.livingNums.filter((k) => !k.label.startsWith("Residents")).map(place),
+    ...t.schoolFigs.map(place),
+    ...t.envNums.slice(0, 3).map(place),
+    ...t.svcNums.slice(0, 3).map(place),
+    ...t.councilNums.map(place),
+  ];
+}
+
+/** The strengths and watch-outs for an area: the report's and the area page's "What stands out". */
+export function standOut(s: Station, t: ReturnType<typeof areaTopics>, n: number) {
+  return highlights(t.card, standOutFigs(s, t), n, amenityKinds(s));
 }

@@ -1,11 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Delta from "../../components/Delta.astro";
 import { getIndex, getMeta } from "../../lib/data";
-import { num, slug as toSlug } from "../../lib/format";
+import { slug as toSlug } from "../../lib/format";
 import { areaUrl } from "../../lib/paths";
 import { districtLabel } from "../../lib/scale";
 import { allStations, getScorecard } from "../../lib/scores";
+import { groups } from "../../lib/rankings";
+import { url } from "../../lib/paths";
 
 export function getStaticPaths() {
   return [...new Set(getIndex().map((r) => r.province))].map((p) => ({
@@ -21,7 +22,12 @@ const rows = getIndex()
   .filter((r) => r.province === province)
   .map((r) => ({ r, c: getScorecard(r.id), pop: stations.get(r.id)?.area?.population ?? null }))
   .sort((a, b) => a.r.name.localeCompare(b.r.name));
-const districts = [...new Set(rows.map((x) => x.r.district))].sort();
+const districts = [...new Set(rows.map((x) => x.r.district))].sort((a, b) =>
+  districtLabel(a)
+    .replace(/^City of /, "")
+    .localeCompare(districtLabel(b).replace(/^City of /, "")),
+);
+const ranked = groups().find((g) => g.kind === "province" && g.name === province);
 const word = (x: (typeof rows)[number], key: "violent" | "property") =>
   x.c[key]?.word ??
   (x.c.status.status === "no_data"
@@ -36,68 +42,99 @@ const word = (x: (typeof rows)[number], key: "violent" | "property") =>
   description={`All ${rows.length} areas of ${province}, with the towns and suburbs each takes in, its residents and how its violent crime and break-ins per resident compare with the rest of South Africa.`}
 >
   <h1>{province}</h1>
-  <p class="muted">
-    {rows.length} areas in {districts.length} districts, A to Z. Violent crime and break-ins use the same
-    words as each area's page: per resident, against every rated area in South Africa ({meta.latest_year}).
+  <p class="lede">
+    {rows.length} areas in {districts.length} districts.
   </p>
-  <div class="card no-print" style="margin-bottom:1rem">
-    <label for="filter" class="small muted">
-      Filter by area, town, suburb or district
-    </label>
-    <input id="filter" type="search" placeholder="Type to filter" style="margin-top:.35rem" />
+  <div class="actions prov-actions no-print">
+    {ranked && (
+      <a class="btn primary" href={url(`rankings/${ranked.slug}/`)}>
+        The best areas in {province}
+      </a>
+    )}
+    <a class="btn" href={url("finder/")}>
+      Find areas that suit you
+    </a>
   </div>
-  <p id="filter-status" class="small muted" role="status"></p>
-  <div class="card table-wrap" tabindex="0" role="region" aria-label="Areas in this province">
-    <table id="areas">
-      <thead>
-        <tr>
-          <th>Area</th>
-          <th>District</th>
-          <th class="r">Residents</th>
-          <th>Violent crime</th>
-          <th>Break-ins</th>
-          <th class="r">Serious crimes, change on {meta.previous_year}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((x) => (
-          <tr
-            data-search={`${x.r.name} ${x.r.district} ${x.r.aliases.join(" ")} ${(x.r.places ?? []).join(" ")}`.toLowerCase()}
-          >
-            <td>
-              <a href={areaUrl(x.r.id)}>{x.r.name}</a>
-              {x.c.status.nonres && <span class="small muted"> (business or visitor area)</span>}
-              {x.r.places && x.r.places.length > 0 && (
-                <div class="small muted">
-                  {x.r.places.slice(0, 4).join(", ")}
-                  {x.r.places.length > 4 ? ", …" : ""}
-                </div>
-              )}
-            </td>
-            <td class="small muted">{districtLabel(x.r.district).replace(/ District$/, "")}</td>
-            <td class="r num">{num(x.pop)}</td>
-            <td class={`tone-${x.c.violent?.tone ?? "none"}`}>{word(x, "violent")}</td>
-            <td class={`tone-${x.c.property?.tone ?? "none"}`}>{word(x, "property")}</td>
-            <td class="r">
-              <Delta change={x.c.status.status === "ok" ? x.r.yoy : null} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+
+  <div class="prov-filter no-print">
+    <label for="filter">Find an area, town or suburb in {province}</label>
+    <input id="filter" type="search" placeholder="Type to filter" />
+    <p id="filter-status" class="small muted" role="status"></p>
+  </div>
+
+  <p class="small muted prov-key">
+    Violent crime and break-ins per resident, against every rated area in South Africa ({meta.latest_year}).
+  </p>
+  <div id="areas">
+    {districts.map((d) => {
+      const inD = rows.filter((x) => x.r.district === d);
+      return (
+        <details class="row prov-district" data-district>
+          <summary>
+            <h2 class="row-title">{districtLabel(d)}</h2>
+            <span class="row-answer">
+              {inD.length} {inD.length === 1 ? "area" : "areas"}:{" "}
+              {inD
+                .slice(0, 5)
+                .map((x) => x.r.name)
+                .join(", ")}
+              {inD.length > 5 ? ", …" : ""}
+            </span>
+          </summary>
+          <ul class="row-body prov-list">
+            {inD.map((x) => (
+              <li
+                data-search={`${x.r.name} ${x.r.district} ${x.r.aliases.join(" ")} ${(x.r.places ?? []).join(" ")}`.toLowerCase()}
+              >
+                <span class="prov-name">
+                  <a href={areaUrl(x.r.id)}>{x.r.name}</a>
+                  {x.c.status.nonres && <span class="small muted"> (business or visitor area)</span>}
+                  {x.r.places && x.r.places.length > 0 && (
+                    <span class="small muted prov-places">
+                      {x.r.places.slice(0, 4).join(", ")}
+                      {x.r.places.length > 4 ? ", …" : ""}
+                    </span>
+                  )}
+                </span>
+                <span class="prov-rate small">
+                  <span class="prov-k">Violent crime</span>{" "}
+                  <b class={`tone-${x.c.violent?.tone ?? "none"}`}>{word(x, "violent")}</b>
+                </span>
+                <span class="prov-rate small">
+                  <span class="prov-k">Break-ins</span>{" "}
+                  <b class={`tone-${x.c.property?.tone ?? "none"}`}>{word(x, "property")}</b>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      );
+    })}
   </div>
 </Base>
 
 <script>
   const input = document.getElementById("filter") as HTMLInputElement | null;
-  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#areas tbody tr")];
+  const groups = [...document.querySelectorAll<HTMLDetailsElement>("[data-district]")];
   input?.addEventListener("input", () => {
     const q = input.value.trim().toLowerCase();
-    for (const tr of rows) tr.hidden = q.length > 0 && !(tr.dataset["search"] ?? "").includes(q);
-    const shown = rows.filter((tr) => !tr.hidden).length;
+    let shown = 0;
+    let total = 0;
+    for (const g of groups) {
+      const items = [...g.querySelectorAll<HTMLLIElement>("li[data-search]")];
+      let n = 0;
+      for (const li of items) {
+        li.hidden = q.length > 0 && !(li.dataset["search"] ?? "").includes(q);
+        if (!li.hidden) n++;
+      }
+      total += items.length;
+      shown += n;
+      g.hidden = n === 0;
+      g.open = q.length > 0 && n > 0;
+    }
     const status = document.getElementById("filter-status");
     if (status)
       status.textContent =
-        q.length === 0 ? "" : shown ? `Showing ${shown} of ${rows.length} areas` : "No areas match";
+        q.length === 0 ? "" : shown ? `Showing ${shown} of ${total} areas` : "No areas match";
   });
 </script>

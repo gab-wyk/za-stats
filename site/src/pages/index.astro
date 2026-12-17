@@ -1,9 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getIndex, getMeta, getPilots, inlineJson } from "../lib/data";
+import { getIndex, getMeta, getPilots, getStation, inlineJson } from "../lib/data";
 import { METROS } from "../lib/rankings";
 import { shownPresets } from "../lib/presets";
-import { getScorecard } from "../lib/scores";
+import { getScorecard, verdict } from "../lib/scores";
+import { glanceTiles } from "../lib/glance";
 import { num } from "../lib/format";
 import { districtLabel } from "../lib/scale";
 import { areaUrl, url } from "../lib/paths";
@@ -39,6 +40,12 @@ const jsonLd = {
   url: new URL(url(""), Astro.site).href,
   description,
 };
+// One real area as an example of what a page answers, beside the search on wide screens.
+const sampleId = getIndex().some((r) => r.id === "sea-point") ? "sea-point" : getIndex()[0]!.id;
+const sample = getStation(sampleId);
+const sampleCard = getScorecard(sampleId);
+const sampleLead = (verdict(sample, sampleCard).match(/^.+?[.!?](?=\s|$)/) ?? [""])[0];
+const sampleTiles = glanceTiles(sample, sampleCard).filter((t) => t.key !== "gov");
 // The suburb pilot pages, for the search box (a few KB): "Bryanston" lands on its own page.
 const suburbPages = getPilots().map((p) => ({
   slug: p.slug,
@@ -80,6 +87,21 @@ const suburbPages = getPilots().map((p) => ({
       <div id="status" role="status" aria-live="polite" class="small"></div>
       <ul id="results" class="results" aria-label="Search results"></ul>
     </form>
+    <aside class="home-sample" aria-labelledby="sample-h">
+      <p class="small muted">What an area page answers, for example</p>
+      <h2 id="sample-h">
+        <a href={areaUrl(sample.id)}>{sample.name}</a>
+      </h2>
+      <p class="home-sample-lead">{sampleLead}</p>
+      <ul>
+        {sampleTiles.map((t) => (
+          <li>
+            <span class="small muted">{t.label}</span>
+            <b class={`tone-${t.tone}`}>{t.word}</b>
+          </li>
+        ))}
+      </ul>
+    </aside>
   </section>
 
   <section id="saved" class="home-section" aria-labelledby="saved-h" hidden>
@@ -237,5 +259,7 @@ const suburbPages = getPilots().map((p) => ({
   import { initSearch } from "../scripts/search";
   import { renderSaved } from "../scripts/saved";
   renderSaved(document.getElementById("saved"), document.getElementById("saved-list"));
+  // The header's search button links here with #q.
+  if (location.hash === "#q") document.querySelector<HTMLInputElement>("#q")?.focus();
   initSearch();
 </script>

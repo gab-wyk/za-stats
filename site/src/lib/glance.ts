@@ -41,7 +41,7 @@ export const TILE_SECTION: Record<Tile["key"], string> = {
   violent: "h-safety",
   property: "h-safety",
   schools: "h-schools",
-  convenience: "h-living",
+  convenience: "h-around",
   gov: "h-council",
 };
 

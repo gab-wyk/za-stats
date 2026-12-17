@@ -124,7 +124,10 @@ describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async 
 describe("WhatsApp share link (lib/share.ts)", async () => {
   const { whatsappHref } = await import("../src/lib/share");
   it("carries only the page address and a fixed text", () => {
-    const h = whatsappHref("Douglasdale: crime, schools and services", "https://example.org/area/douglasdale/");
+    const h = whatsappHref(
+      "Douglasdale: crime, schools and services",
+      "https://example.org/area/douglasdale/",
+    );
     expect(h).toBe(
       "https://wa.me/?text=Douglasdale%3A%20crime%2C%20schools%20and%20services%3A%20https%3A%2F%2Fexample.org%2Farea%2Fdouglasdale%2F",
     );

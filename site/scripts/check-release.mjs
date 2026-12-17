@@ -362,7 +362,8 @@ for (const p of pilotData) {
 // ---- share links: every WhatsApp link is wa.me with only a page address --------------------------------
 let whatsapp = 0;
 function checkShare(rel, html) {
-  if (/data-agent-|\/pack\/\?ids=|href="[^"]*\/agents\/"/.test(html)) fail(`${rel}: still links to agent tools`);
+  if (/data-agent-|\/pack\/\?ids=|href="[^"]*\/agents\/"/.test(html))
+    fail(`${rel}: still links to agent tools`);
   for (const m of html.matchAll(/href="(https:\/\/wa\.me\/[^"]*)"/g)) {
     whatsapp++;
     const href = m[1].replace(/&amp;/g, "&");

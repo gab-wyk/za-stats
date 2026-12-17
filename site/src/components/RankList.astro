@@ -13,7 +13,7 @@ const { list, showWhere = false, level = 3 } = Astro.props;
 const H = level === 2 ? "h2" : "h3";
 ---
 
-<section class="card rank-card" aria-labelledby={`rank-${list.key}`}>
+<section class="card rank-card" id={`list-${list.key}`} aria-labelledby={`rank-${list.key}`} data-rank-list>
   <H id={`rank-${list.key}`}>{list.title}</H>
   <p class="small muted">{list.blurb}</p>
   {list.rows.length ? (
@@ -29,9 +29,10 @@ const H = level === 2 ? "h2" : "h3";
             </span>
             <span class="rank-value small">{r.value}</span>
             {r.caveat && (
-              <span class="rank-caveat small muted" data-visitor>
-                {r.caveat}
-              </span>
+              <details class="rank-tag" data-visitor>
+                <summary>Visitor area</summary>
+                <p class="small muted">{r.caveat}</p>
+              </details>
             )}
           </div>
           <button

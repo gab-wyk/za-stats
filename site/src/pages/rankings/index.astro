@@ -15,13 +15,8 @@ const description = `South African areas ranked by violent crime per resident, t
 <Base title={`South African areas ranked, ${meta.latest_year}`} description={description}>
   <h1>Rankings</h1>
   <p class="lede">
-    Where violent crime per resident is lowest, where recorded crime has fallen most clearly, and where
-    everyday places are closest. Harbours and airports, areas with fewer than {num(MIN_RESIDENTS)} residents
-    and areas without SAPS figures are left out; business districts where many people also live appear only in
-    the "Best for" lists, and only when no crime residents bear at home is at twice the SA rate or more, with
-    a note that visitors push their street crime per resident up. There is no national list: recorded crime is
-    lowest where little is reported, often quiet rural places, so a list for one city or province is the fair
-    comparison.
+    The best areas in each city and province: for families, young professionals and retirees, the lowest
+    recorded crime, the clearest fall in crime and the most everyday places nearby. Pick a city or province.
   </p>
 
   <h2>By city</h2>
@@ -47,4 +42,9 @@ const description = `South African areas ranked by violent crime per resident, t
       </li>
     ))}
   </ul>
+  <p class="small muted" style="margin-top:2rem">
+    There is no national list: recorded crime is lowest where little is reported, often quiet rural places, so
+    a list for one city or province is the fair comparison. Harbours, airports, areas with fewer than{" "}
+    {num(MIN_RESIDENTS)} residents and areas without SAPS figures are left out.
+  </p>
 </Base>
