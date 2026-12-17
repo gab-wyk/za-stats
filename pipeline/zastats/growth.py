@@ -117,7 +117,7 @@ def _read_tile(tile: dict, to_ll: Any) -> tuple[np.ndarray, np.ndarray, np.ndarr
     return np.asarray(lon), np.asarray(lat), a[rows, cols]
 
 
-def run(out_dir: Path, areas_geojson: Path, workers: int = 12) -> dict:  # pragma: no cover - network
+def run(out_dir: Path, areas_geojson: Path, workers: int = 24) -> dict:  # pragma: no cover - network
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from pyproj import Transformer
@@ -127,7 +127,14 @@ def run(out_dir: Path, areas_geojson: Path, workers: int = 12) -> dict:  # pragm
     names = _list_names()
     out = np.zeros((len(YEARS), grid.ROWS, grid.COLS), dtype=np.float64)
     tiles_read = {}
+    out_dir.mkdir(parents=True, exist_ok=True)
     for i, year in enumerate(YEARS):
+        # A finished year is kept beside the output, so a failure later does not cost the whole read.
+        part = out_dir / f".buildings_{year}.npy"
+        if part.exists():
+            out[i] = np.load(part)
+            tiles_read[year] = "from an earlier run"
+            continue
         tiles = [t for n in manifest_names(names, year) for t in tiles_from_manifest(_manifest(n))]
         to_ll = {z: Transformer.from_crs(int(z), 4326, always_xy=True) for z in ZONES}
         tiles = [t for t in tiles if _tile_in_blocks(t, blocks, to_ll[str(t["epsg"])])]
@@ -145,6 +152,7 @@ def run(out_dir: Path, areas_geojson: Path, workers: int = 12) -> dict:  # pragm
                 accumulate(out[i], lon, lat, v)
                 if n % 200 == 0:
                     print(f"{year}: {n}/{len(tiles)} tiles, {out[i].sum():,.0f} buildings so far", flush=True)
+        np.save(part, out[i])
 
     out_dir.mkdir(parents=True, exist_ok=True)
     grid._write_cog(
@@ -162,4 +170,6 @@ def run(out_dir: Path, areas_geojson: Path, workers: int = 12) -> dict:  # pragm
         "bytes": (out_dir / "buildings.tif").stat().st_size,
     }
     meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    for year in YEARS:
+        (out_dir / f".buildings_{year}.npy").unlink(missing_ok=True)
     return meta["buildings"]

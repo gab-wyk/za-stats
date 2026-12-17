@@ -23,6 +23,7 @@ import {
   type SegmentPiece,
 } from "../src/lib/live/overture";
 import * as grid from "../src/lib/live/grid";
+import { middle, REFERENCE } from "../src/lib/live/reference";
 import { distanceLabel, peopleLabel, radiusLabel, shareLabel, sourcesLabel } from "../src/lib/live/text";
 
 const fixture = (name: string) =>
@@ -304,9 +305,30 @@ describe("our own grid files", () => {
     expect(l.covered).toBeCloseTo(1);
   });
 
+  it("counts buildings in 2016 and 2023 and gives a change only above a minimum base", () => {
+    const c = grid.cellCentre(100, 100);
+    const w = { col0: 100, row0: 100, width: 1, height: 1 };
+    const g = grid.summariseGrowth({ ...w, bands: [[200], [250]] }, c, 100);
+    expect(g.y2016).toBe(200);
+    expect(g.y2023).toBe(250);
+    expect(g.change).toBeCloseTo(0.25);
+    const small = grid.summariseGrowth({ ...w, bands: [[grid.MIN_GROWTH_BASE - 1], [40]] }, c, 100);
+    expect(small.change).toBeNull();
+  });
+
   it("rounds people estimates to two figures", () => {
     expect(peopleLabel(6507)).toMatch(/^6\s500$/);
     expect(peopleLabel(64)).toBe("64");
     expect(peopleLabel(0.3)).toBe("0");
+  });
+});
+
+describe("SA reference values", () => {
+  it("are only given at the radius they were measured at, and only with enough spots", () => {
+    expect(middle("people", 1000)).toBeNull();
+    expect(middle("no-such-figure", REFERENCE.radiusM)).toBeNull();
+    const v = middle("people", REFERENCE.radiusM);
+    if (REFERENCE.spots >= 50) expect(v).toBeGreaterThan(0);
+    else expect(v).toBeNull();
   });
 });

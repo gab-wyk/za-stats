@@ -7,6 +7,8 @@
 import Base from "../layouts/Base.astro";
 import LiveNearby from "../components/LiveNearby.astro";
 import fixture from "./nearby-fixture.json";
+import WardAtSpot from "../components/WardAtSpot.astro";
+import wardsFixture from "./wards-fixture.json";
 ---
 
 <Base title="Live nearby preview" description="Preview of the live within-500-m figures." noindex>
@@ -17,5 +19,7 @@ import fixture from "./nearby-fixture.json";
     </p>
     <LiveNearby lat={-33.9175} lon={18.387} fromQuery />
     <script type="application/json" id="nearby-fixture" set:html={JSON.stringify(fixture)} />
+    <WardAtSpot lat={-33.9175} lon={18.387} fromQuery />
+    <script type="application/json" id="wards-fixture" set:html={JSON.stringify(wardsFixture)} />
   </div>
 </Base>
