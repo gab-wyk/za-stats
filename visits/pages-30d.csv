@@ -1,4 +1,15 @@
 path,title,visits
 /za-stats,"za-stats: recorded crime, schools and services for any area in South Africa",2
+/za-stats/rankings,"South African areas ranked, 2025/26 | za-stats",2
 /za-stats/rankings/east-london,"East London (Buffalo City) areas ranked: violent crime, schools and amenities, 2025/26 | za-stats",2
-/za-stats/rankings,"South African areas ranked, 2025/26 | za-stats",1
+/za-stats/area/cambridge,"Cambridge: crime, schools and services, from public data | za-stats",1
+/za-stats/area/claremont,"Claremont: crime, schools and services, from public data | za-stats",1
+/za-stats/area/claremont/report,Claremont: printable summary | za-stats,1
+/za-stats/area/sea-point,"Sea Point: crime, schools and services, from public data | za-stats",1
+/za-stats/area/sea-point/report,Sea Point area report | za-stats,1
+/za-stats/compare,Compare areas | za-stats,1
+/za-stats/finder,Filter areas by figures | za-stats,1
+/za-stats/map,Map of South Africa's areas | za-stats,1
+/za-stats/place/?label=Your+location&lat=-33.95694&lon=18.48754,Facts at a spot | za-stats,1
+/za-stats/place/?lat=-33.79781&lon=18.87171,Facts at a spot | za-stats,1
+/za-stats/place/?lat=-33.9579&lon=18.50368,Facts at a spot | za-stats,1

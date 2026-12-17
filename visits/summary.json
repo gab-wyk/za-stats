@@ -1,13 +1,13 @@
 {
   "site": "https://gab-wyk.goatcounter.com",
-  "updated_utc": "2026-12-17T12:49:25Z",
+  "updated_utc": "2026-12-17T18:19:08Z",
   "time_zone": "Africa/Johannesburg",
   "today": "2026-12-17",
   "visits": {
-    "today": 5,
-    "last_7_days": 5,
-    "last_30_days": 5,
-    "since_counting_began": 5
+    "today": 17,
+    "last_7_days": 17,
+    "last_30_days": 17,
+    "since_counting_began": 17
   },
   "counting_began": "2026-12-17",
   "top_pages_30d": [
@@ -17,13 +17,48 @@
       "visits": 2
     },
     {
+      "path": "/za-stats/rankings",
+      "title": "South African areas ranked, 2025/26 | za-stats",
+      "visits": 2
+    },
+    {
       "path": "/za-stats/rankings/east-london",
       "title": "East London (Buffalo City) areas ranked: violent crime, schools and amenities, 2025/26 | za-stats",
       "visits": 2
     },
     {
-      "path": "/za-stats/rankings",
-      "title": "South African areas ranked, 2025/26 | za-stats",
+      "path": "/za-stats/area/cambridge",
+      "title": "Cambridge: crime, schools and services, from public data | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/area/claremont",
+      "title": "Claremont: crime, schools and services, from public data | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/area/claremont/report",
+      "title": "Claremont: printable summary | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/area/sea-point",
+      "title": "Sea Point: crime, schools and services, from public data | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/area/sea-point/report",
+      "title": "Sea Point area report | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/compare",
+      "title": "Compare areas | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/finder",
+      "title": "Filter areas by figures | za-stats",
       "visits": 1
     }
   ]
