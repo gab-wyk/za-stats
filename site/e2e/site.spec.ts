@@ -247,7 +247,7 @@ test("area page answers the common questions and links to its report", async ({ 
   await expect(page.getByRole("heading", { name: "Questions about Sea Point" })).toBeVisible();
   await page.getByText("How much crime is recorded in Sea Point?").click();
   await expect(page.getByText(/Recorded violent crime \(murder/)).toBeVisible();
-  await page.getByRole("link", { name: "Report (PDF)" }).click();
+  await page.getByRole("link", { name: "Print summary" }).click();
   await expect(page).toHaveURL(/area\/sea-point\/report\/$/);
   await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
 });
@@ -265,41 +265,47 @@ test("the shortlist follows you from an area to the home page and compare", asyn
   await expect(page).toHaveURL(/ids=sandton/);
 });
 
-test("rankings pages render, and the agents pages are gone", async ({ page }) => {
+test("area tables sort and filter by figures, and the agents pages are gone", async ({ page }) => {
   await page.goto("./rankings/cape-town/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cape Town: areas ranked");
-  // One list at a time: the tabs switch between them.
-  await expect(page.getByRole("heading", { name: "Best for families" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeHidden();
-  await page.locator("[data-rank-tabs]").getByRole("link", { name: "Violent crime" }).click();
-  await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeVisible();
-  await expect(page).toHaveURL(/#list-violent$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every area in Cape Town");
+  await expect(page.locator("main")).not.toContainText(/Best for|% match/);
+  const rows = page.locator("table.area-table tbody tr");
+  const total = await rows.count();
+  expect(total).toBeGreaterThan(30);
+  // Sorting by murder rate puts the highest first; empty values go last.
+  await page.locator('button[data-sort-col="3"]').click();
+  await expect(page.locator('th[aria-sort="descending"]')).toHaveCount(1);
+  const first = Number(await rows.first().locator("td").nth(2).getAttribute("data-sort"));
+  const second = Number(await rows.nth(1).locator("td").nth(2).getAttribute("data-sort"));
+  expect(first).toBeGreaterThanOrEqual(second);
+  // A filter hides rows, says how many show and keeps the choice in the URL.
+  await page.selectOption('select[name="murder"]', "20");
+  await expect(page).toHaveURL(/murder=20/);
+  await expect(page.locator("[data-filter-status]")).toContainText(new RegExp(`of ${total} areas`));
+  for (const v of await page
+    .locator("table.area-table tbody tr:not([hidden]) td:nth-of-type(3)")
+    .evaluateAll((tds) => tds.map((td) => Number((td as HTMLElement).dataset.sort))))
+    expect(v).toBeLessThanOrEqual(20);
   await expect(page.locator('a[href$="/agents/"], a[href*="/pack/"]')).toHaveCount(0);
 });
 
-test("area finder ranks areas for a preset and keeps it in the URL", async ({ page }) => {
+test("the finder has no presets or match scores and sends old links to the area table", async ({ page }) => {
   await page.goto("./finder/");
-  await page.getByRole("button", { name: "Families" }).click();
-  await page.getByRole("button", { name: "Cape Town", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Cape Town", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page).toHaveURL(/for=families/);
-  await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
-  await expect(page.locator("#finder-results li").first()).toContainText("% match");
+  await expect(page.locator("main")).not.toContainText(/% match|Families|Retirees/);
+  await page.goto(`./finder/?in=${encodeURIComponent("metro:Johannesburg District")}&for=families`);
+  await expect(page).toHaveURL(/\/rankings\/johannesburg\/$/);
 });
 
-test("area page shows a plain summary, safer alternatives and an embeddable scorecard", async ({ page }) => {
+test("area page shows a plain summary, no less-crime suggestions and an embed", async ({ page }) => {
   await page.goto("./area/sea-point/");
   await expect(page.locator(".answer-tile")).toHaveCount(4);
   await expect(page.locator(".stand-outs li").first()).toBeVisible();
   await expect(
     page.getByText(/The biggest problem is theft from cars: [\d\s]+ per 100 000 residents/),
   ).toBeVisible();
-  // Sea Point has no neighbour or peer that is lower on both kinds of crime; Brixton does.
+  // Credibility audit: no page suggests other areas "with less crime".
   await page.goto("./area/brixton/");
-  await expect(page.getByRole("heading", { name: "Like Brixton, with less crime" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /with less crime/ })).toHaveCount(0);
   await page.goto("./area/sea-point/embed/");
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
 });
@@ -352,15 +358,6 @@ test("compare shows the ratings side by side, with residents and rates per resid
     ).toHaveCount(1);
   }
   await expect(page.locator("#out")).not.toContainText(/National rank|Overall crime level/);
-});
-
-test("the finder asks where first and says when its data fails", async ({ page }) => {
-  await page.goto("./finder/");
-  await expect(page.locator("#finder-status")).toContainText("Pick a city above");
-  await expect(page.locator("#finder-results li")).toHaveCount(0);
-  await page.route(/finder-data\.json/, (route) => route.abort());
-  await page.goto("./finder/?in=all");
-  await expect(page.locator("#finder-status")).toContainText("didn't load");
 });
 
 test("the map page has a measure picker and a key; the home page links to it", async ({ page }) => {

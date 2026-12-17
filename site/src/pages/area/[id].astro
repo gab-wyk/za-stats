@@ -17,8 +17,7 @@ import { keyPoints, standOut } from "../../lib/report";
 import MonthBars from "../../components/charts/MonthBars.astro";
 import { schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
-import { finderRows, getScorecard, provinceRateSeries, regionOf, verdict } from "../../lib/scores";
-import { finderPlacement } from "../../lib/finder";
+import { getScorecard, provinceRateSeries, regionOf, verdict } from "../../lib/scores";
 import { SIGNUP_LISTS } from "../../lib/signup";
 import { carNoteText, visitorText } from "../../lib/glance";
 import { districtLabel, FEW_CASES_NOTE, fewMurders } from "../../lib/scale";
@@ -316,13 +315,7 @@ const jsonLd = {
     <div class="area-notes">
       {card.visitor && (
         <p class="caveat" data-visitor>
-          <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}
-          {st.nonres && (
-            <>
-              {" "}
-              <span data-placement>{finderPlacement(finderRows().find((r) => r.id === s.id))}</span>
-            </>
-          )}{" "}
+          <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}{" "}
           <a href={`${url("about/")}#visitors`}>The rule</a>
         </p>
       )}

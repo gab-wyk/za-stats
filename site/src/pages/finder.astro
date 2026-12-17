@@ -1,117 +1,63 @@
 ---
+/**
+ * The old area finder ranked areas with presets and a "% match". After the credibility audit (Dec 2026)
+ * it is a way into the "Every area in X" tables, where the reader filters by figures they choose.
+ * Old links (/finder/?in=metro:CPT, ?for=families) land here and are sent to the matching table.
+ */
 import Base from "../layouts/Base.astro";
-import { getIndex } from "../lib/data";
-import { FACTORS, METROS, MIN_RESIDENTS } from "../lib/finder";
-import { shownPresets } from "../lib/presets";
+import { groups, METROS } from "../lib/rankings";
 import { num } from "../lib/format";
 import { url } from "../lib/paths";
 
-const provinces = [...new Set(getIndex().map((r) => r.province))].sort();
+const all = groups();
+const metros = all.filter((g) => g.kind === "metro");
+const provinces = all.filter((g) => g.kind === "province");
+// The old finder's ?in= values: "metro:<district>" and "prov:<province>".
+const targets = Object.fromEntries([
+  ...METROS.map((m) => [`metro:${m.district}`, url(`rankings/${m.slug}/`)]),
+  ...provinces.map((g) => [`prov:${g.name}`, url(`rankings/${g.slug}/`)]),
+]);
 const description =
-  "Find the South African areas that suit you: pick what matters (low crime, amenities, quiet or lively, a well-run council) and a city, and get a ranked list. Free.";
+  "Filter South African areas by the figures you care about: murder rate, reported burglary, matric results and everyday places, in one table per city or province. Free, from official data.";
 ---
 
-<Base title="Area finder: where should I live?" description={description}>
-  <h1>Find areas that suit you</h1>
-  <p class="lede">Pick a city and who it's for. We rank its areas on public figures.</p>
-
-  <form id="finder" class="finder card">
-    <p class="finder-step" id="step-where">
-      Where are you looking?
-    </p>
-    <div class="finder-cities" role="group" aria-labelledby="step-where">
-      {METROS.map((m) => (
-        <button type="button" class="toggle" data-city={`metro:${m.district}`} aria-pressed="false">
-          {m.name}
-        </button>
-      ))}
-    </div>
-    <label for="region" class="finder-region">
-      <span>Or a province</span>
-      <select id="region" name="in">
-        <option value="">Choose a city or province</option>
-        <optgroup label="Cities">
-          {METROS.map((m) => (
-            <option value={`metro:${m.district}`}>{m.name}</option>
-          ))}
-        </optgroup>
-        <optgroup label="Provinces">
-          {provinces.map((p) => (
-            <option value={`prov:${p}`}>{p}</option>
-          ))}
-        </optgroup>
-      </select>
-    </label>
-
-    <p class="finder-step" id="step-who">
-      Who is it for?
-    </p>
-    <div class="finder-presets" role="group" aria-labelledby="step-who">
-      {shownPresets().map((p) => (
-        <button type="button" class="toggle" data-preset={p.key} data-blurb={p.blurb} aria-pressed="false">
-          {p.label}
-        </button>
-      ))}
-    </div>
-    <p id="preset-blurb" class="small muted finder-blurb"></p>
-
-    <details class="finder-tune" id="finder-tune">
-      <summary>Fine-tune what matters ({FACTORS.length} things)</summary>
-      <fieldset class="finder-factors">
-        <legend class="visually-hidden">What matters to you</legend>
-        {FACTORS.map((f) => (
-          <div class="factor">
-            <label for={`w-${f.key}`}>
-              <strong>{f.label}</strong>
-              <span class="small muted">{f.help}</span>
-            </label>
-            <input
-              id={`w-${f.key}`}
-              name={f.key}
-              type="range"
-              min="0"
-              max="3"
-              step="1"
-              value={
-                f.key === "violent" ? "3" : f.key === "property" ? "2" : f.key === "amenities" ? "1" : "0"
-              }
-            />
-            <span class="small factor-level" data-level={f.key} aria-hidden="true" />
-          </div>
-        ))}
-      </fieldset>
-    </details>
-  </form>
-
-  <p id="finder-status" role="status" aria-live="polite" class="small muted">
-    Pick a city above to see its best areas.
+<Base title="Filter areas by figures" description={description}>
+  <h1>Filter areas by the figures you care about</h1>
+  <p class="lede">
+    Pick a city or province. Its table lists every area's official figures, and you choose the limits: a
+    murder rate at most so high, a matric pass rate at least so high. za-stats does not score or rank areas.
   </p>
-  <ol id="finder-results" class="finder-results" aria-label="Matching areas"></ol>
-  <p id="finder-why" class="small finder-why" data-why hidden></p>
 
-  <details class="row finder-how">
-    <summary>
-      <span class="row-title">How matching works</span>
-    </summary>
-    <div class="row-body small muted">
-      <p>
-        Left out: areas with fewer than {num(MIN_RESIDENTS)} residents, harbours and airports, and areas SAPS
-        publishes no figures for. Business districts where many people also live are in, each with a note
-        beside it: visitors push their crime per resident up.
-      </p>
-      <p>
-        A match of 100% would mean the best area in the country on everything you picked. Where an area has no
-        figure for something you picked, it is matched on the rest and the result says so. Each preset's
-        minimums are in its description, and every area it lists is checked against that description when the
-        site is built. Crime is recorded crime against the SA rate. Each reading is explained in{" "}
-        <a href={url("about/#scorecard")}>how the ratings work</a>. Recorded burglary is often low where few
-        homes are insured, so treat that factor with care.
-      </p>
-    </div>
-  </details>
+  <h2>By city</h2>
+  <ul class="tile-links">
+    {metros.map((g) => (
+      <li>
+        <a href={url(`rankings/${g.slug}/`)}>
+          <strong>{g.name}</strong>
+          <span class="small muted">{num(g.ids.length)} areas</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <h2>By province</h2>
+  <ul class="tile-links">
+    {provinces.map((g) => (
+      <li>
+        <a href={url(`rankings/${g.slug}/`)}>
+          <strong>{g.name}</strong>
+          <span class="small muted">{num(g.ids.length)} areas</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <div hidden id="finder-targets" data-targets={JSON.stringify(targets)}></div>
 </Base>
 
 <script>
-  import { initFinder } from "../scripts/finder";
-  initFinder();
+  // Old finder links (?in=metro:<district> or prov:<province>) go to that place's table.
+  const el = document.getElementById("finder-targets");
+  const want = new URLSearchParams(location.search).get("in");
+  const targets = JSON.parse(el?.dataset.targets ?? "{}") as Record<string, string>;
+  if (want && targets[want]) location.replace(targets[want]);
 </script>

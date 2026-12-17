@@ -180,13 +180,11 @@ export function initSearch(): void {
       const li = el("li", "result-group");
       li.append(el("b", undefined, `${u.label} is covered by ${covered} areas. `));
       if (u.rankings) {
-        const a = el("a", undefined, `See them ranked`);
+        const a = el("a", undefined, `See every one in a table`);
         a.href = url(`rankings/${u.rankings}/`);
-        li.append(a, document.createTextNode(" or "));
+        li.append(a, document.createTextNode(". "));
       }
-      const f = el("a", undefined, u.rankings ? "use the area finder" : "Use the area finder");
-      f.href = url("finder/");
-      li.append(f, document.createTextNode(". The biggest areas:"));
+      li.append(document.createTextNode("The biggest areas:"));
       group.push(li);
     }
     const sub = suburbPageFor(pages, q);

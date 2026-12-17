@@ -28,7 +28,7 @@ export const LAYOUT_PAGES = [
   "./compare/",
   "./compare/?ids=sea-point,moroka,weza",
   "./finder/",
-  "./finder/?p=families",
+  "./rankings/cape-town/?murder=20&matric=80",
   "./map/",
   "./analysis/",
   "./about/",

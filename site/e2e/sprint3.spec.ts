@@ -1,5 +1,5 @@
 /**
- * Round 3 acceptance, in a real browser: lived-in business districts back in the area finder with their visitor
+ * Round 3 acceptance, in a real browser: lived-in business districts in the area tables with their visitor
  * caveat (judge Sprint 2, next step), and the murder estimate beside few cases labelled (F9).
  */
 import { expect, test } from "@playwright/test";
@@ -8,41 +8,16 @@ test.beforeEach(async ({ page }) => {
   await page.route(/openfreemap|nominatim|elevation-tiles-prod/, (route) => route.abort());
 });
 
-test("A4: the finder lists Sandton, Bramley and Randburg, each with the visitor caveat beside it", async ({
+test("A4: the Johannesburg table lists Sandton, Bramley and Randburg, each with the visitor note", async ({
   page,
 }) => {
-  await page.goto(`./finder/?in=${encodeURIComponent("metro:Johannesburg District")}&amenities=3`);
-  await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
+  await page.goto("./rankings/johannesburg/");
   for (const name of ["Sandton", "Bramley", "Randburg"]) {
-    const row = page.locator("#finder-results li", {
-      has: page.locator("strong", { hasText: new RegExp(`^${name}$`) }),
+    const row = page.locator("table.area-table tbody tr", {
+      has: page.locator("th a", { hasText: new RegExp(`^${name}$`) }),
     });
     await expect(row).toHaveCount(1);
-    await expect(row.locator("[data-visitor]")).toContainText(
-      "far more people work, shop or travel through it than live in it",
-    );
-  }
-  await expect(page.locator("#finder-status")).not.toContainText("business");
-});
-
-test("S3: Pretoria Central's finder chip names its armed robbery; Brooklyn is in no preset", async ({
-  page,
-}) => {
-  await page.goto(`./finder/?in=${encodeURIComponent("metro:Tshwane District")}&for=retirees`);
-  await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
-  const pc = page.locator("#finder-results li", {
-    has: page.locator("strong", { hasText: /^Pretoria Central$/ }),
-  });
-  if (await pc.count()) {
-    await expect(pc).toContainText(/Recorded violent crime: about the SA rate, but armed robbery [\d,]+×/);
-    await expect(pc.locator("[data-visitor]")).toContainText(
-      "Home burglary, murder, rape and assault are not discounted",
-    );
-  }
-  for (const preset of ["families", "young-professionals", "retirees", "safety"]) {
-    await page.goto(`./finder/?in=${encodeURIComponent("metro:Tshwane District")}&for=${preset}`);
-    await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
-    await expect(page.locator("#finder-results li strong", { hasText: /^Brooklyn/ }), preset).toHaveCount(0);
+    await expect(row.locator(".row-flag")).toContainText(/per resident reads? high/);
   }
 });
 
@@ -75,24 +50,6 @@ test("reports with the longer F9 notes still print on exactly two A4 pages", asy
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
     expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), id).toBe(2);
   }
-});
-
-test("Final pass: the finder says why Sandton is not in Families; its page says it is in the finder", async ({
-  page,
-}) => {
-  await page.goto(`./finder/?in=${encodeURIComponent("metro:Johannesburg District")}&for=families`);
-  await expect(page.locator("#finder-status")).toContainText(/out of \d+ areas/);
-  await expect(page.locator("#finder-why")).toBeVisible();
-  await expect(page.locator("#finder-why")).toContainText(
-    /Sandton is left out of Families because home burglary is [\d,]+× the SA rate\./,
-  );
-  // No reason is given for an area the list shows.
-  for (const name of await page.locator("#finder-results li strong").allInnerTexts())
-    await expect(page.locator("#finder-why")).not.toContainText(`${name} is left out`);
-  await page.goto("./area/sandton/");
-  const note = page.locator("[data-visitor]");
-  await expect(note).toContainText("It is in the area finder with this note");
-  await expect(note).not.toContainText("left out of rankings and the finder");
 });
 
 test("J2: Hamburg's analysis section gives no murder rank, ratio or smoothed rate from 0 to 4 cases", async ({
