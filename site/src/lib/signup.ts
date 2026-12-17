@@ -49,7 +49,7 @@ export function requireResponsibleParty(env: Env): ResponsibleParty | null {
   return p;
 }
 
-export type ListKey = "alerts" | "agents";
+export type ListKey = "alerts";
 
 /** What each list is for, word for word on the form and the privacy page. */
 export const SIGNUP_LISTS: Record<
@@ -62,12 +62,5 @@ export const SIGNUP_LISTS: Record<
       "One email each quarter, when SAPS publishes new crime figures: what changed in your city or province, with the line for the area you signed up from. Nothing else.",
     forArea: (area, region) =>
       `One email each quarter, when SAPS publishes new crime figures: what changed in ${region}, with ${area}'s line in it. Nothing else.`,
-  },
-  agents: {
-    name: "Free agent pack",
-    purpose:
-      "One email, once, when the free agent pack opens. Then we delete your address unless you sign up for something else.",
-    forArea: () =>
-      "One email, once, when the free agent pack opens. Then we delete your address unless you sign up for something else.",
   },
 };

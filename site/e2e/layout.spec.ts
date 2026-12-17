@@ -32,8 +32,6 @@ export const LAYOUT_PAGES = [
   "./map/",
   "./analysis/",
   "./about/",
-  "./agents/",
-  "./pack/",
   "./licences/",
   "./privacy/",
   "./404.html",

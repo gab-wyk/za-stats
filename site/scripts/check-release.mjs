@@ -3,7 +3,7 @@
 //
 // Always enforced (CI on every pull request, and deploy):
 //   - no workflow sets ZASTATS_NONCOMMERCIAL to "1" (Ookla speed tests are CC BY-NC-SA: off);
-//   - no "is it safe" in any <title> or <h1>, nor in the agents page headline;
+//   - no "is it safe" in any <title> or <h1>;
 //   - no GDELT protests, no Ookla credit, no R249 / Pro plan / "coming soon" branded links;
 //   - the home page carries no national map (it lives at /map/), and /analysis/ is in no navigation;
 //   - the finder has no "All of South Africa" option and the rankings no national lowest-crime list;
@@ -273,8 +273,9 @@ if (!read("map/index.html")) fail("map/index.html: the national map page is miss
 for (const m of home.matchAll(/<nav[\s\S]*?<\/nav>/g))
   if (/analysis\//.test(m[0])) fail("index.html: /analysis/ is linked from a navigation bar");
 
-const agents = read("agents/index.html") ?? "";
-if (/is it safe/i.test(text(agents))) fail('agents/index.html: still says "is it safe"');
+// The agents page, the area pack and agent branding were removed (Dec 2026): nothing may link to them.
+for (const gone of ["agents/index.html", "pack/index.html", "branding.json"])
+  if (read(gone)) fail(`${gone}: still built`);
 
 const finder = read("finder/index.html") ?? "";
 if (/value="all"|All of South Africa/.test(finder))
@@ -358,31 +359,10 @@ for (const p of pilotData) {
     fail(`suburb/${p.slug}: no suburb-specific schools and places`);
 }
 
-// ---- Sprint 2: the agent pack -------------------------------------------------------------------------
-// Branding only while every truth gate passes (lib/branding.ts publishes branding.json); the agent's fields
-// can never be submitted (no name, in no form); every WhatsApp link is wa.me with only a page address.
-const brandingState = JSON.parse(read("branding.json") ?? "null");
-if (!brandingState && agents) fail("branding.json: missing (lib/branding.ts did not run)");
-let brandedPages = 0;
+// ---- share links: every WhatsApp link is wa.me with only a page address --------------------------------
 let whatsapp = 0;
-function checkAgent(rel, html) {
-  if (/data-agent-panel/.test(html)) {
-    brandedPages++;
-    if (!brandingState?.on || brandingState.gates.some((g) => !g.ok))
-      fail(`${rel}: carries the agent panel while a truth gate fails (${brandingState?.reason})`);
-    for (const m of html.matchAll(/<input[^>]*data-agent-field[^>]*>/g))
-      if (/\sname=/.test(m[0])) fail(`${rel}: an agent field has a name, so a form could submit it`);
-    for (const f of html.matchAll(/<form[\s\S]*?<\/form>/g))
-      if (/data-agent-field/.test(f[0])) fail(`${rel}: an agent field sits inside a <form>`);
-    if (!/data-agent-line/.test(html)) fail(`${rel}: the agent panel without the locked line`);
-    for (const m of html.matchAll(/<p class="rp-agent-line"[\s\S]*?<\/p>/g)) {
-      if (!/Issued /.test(text(m[0])))
-        fail(`${rel}: the agent line lacks the za-stats address and issue date`);
-      // The agent's words sit under the "unverified" label; za-stats' sentence is on its own row (S2).
-      if (!/Agent(&#39;|'|’)s details \(unverified\):/.test(m[0]) || !/class="rp-agent-za"/.test(m[0]))
-        fail(`${rel}: the agent's details are not set apart as unverified`);
-    }
-  }
+function checkShare(rel, html) {
+  if (/data-agent-|\/pack\/\?ids=|href="[^"]*\/agents\/"/.test(html)) fail(`${rel}: still links to agent tools`);
   for (const m of html.matchAll(/href="(https:\/\/wa\.me\/[^"]*)"/g)) {
     whatsapp++;
     const href = m[1].replace(/&amp;/g, "&");
@@ -390,22 +370,14 @@ function checkAgent(rel, html) {
       fail(`${rel}: WhatsApp link carries more than a text: ${href}`);
   }
 }
-for (const rel of [
-  "pack/index.html",
-  "agents/index.html",
-  "area/douglasdale/report/index.html",
-  "area/douglasdale/index.html",
-])
-  checkAgent(rel, read(rel) ?? "");
+checkShare("index.html", home);
 if (existsSync(areaDir))
   for (const id of readdirSync(areaDir)) {
-    const r = read(`area/${id}/report/index.html`);
-    if (r) checkAgent(`area/${id}/report`, r);
+    for (const rel of [`area/${id}/index.html`, `area/${id}/report/index.html`]) {
+      const r = read(rel);
+      if (r) checkShare(rel, r);
+    }
   }
-if (/R249|per month|\/month|Pro plan/i.test(text(agents))) fail("agents: pricing is still shown");
-if (agents && !/Free to use .*no paid plan/.test(text(agents)))
-  fail('agents: no "Free to use ... no paid plan"');
-if (/what would you pay|in beta/i.test(text(agents))) fail("agents: still asks what people would pay");
 
 const privacy = read("privacy/index.html") ?? "";
 const envTarget = Boolean(process.env.PUBLIC_SIGNUP_URL?.trim() || process.env.PUBLIC_SIGNUP_EMAIL?.trim());
@@ -426,5 +398,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages, branding ${brandingState?.on ? `on in ${brandedPages} pages` : "off"}, ${whatsapp} WhatsApp links) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages, ${whatsapp} WhatsApp links) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );

@@ -1,6 +1,6 @@
 ---
 /**
- * Email sign-up (area alerts, agent pack). Posts a plain HTML form to PUBLIC_SIGNUP_URL (any form
+ * Email sign-up (area alerts). Posts a plain HTML form to PUBLIC_SIGNUP_URL (any form
  * service), or offers an email link to PUBLIC_SIGNUP_EMAIL. With neither set, it renders nothing: the
  * site collects no email address until the owner sets a target and names the responsible party
  * (lib/signup.ts; the build fails if a target is set without a party).
@@ -9,7 +9,7 @@ import { url } from "../lib/paths";
 import { requireResponsibleParty, signupTarget, SIGNUP_LISTS } from "../lib/signup";
 
 interface Props {
-  list: "alerts" | "agents";
+  list: "alerts";
   /** For area alerts: the area, and the metro or province whose quarterly figures the email covers. */
   area?: { id: string; name: string; region: string };
   title: string;
@@ -23,14 +23,8 @@ if (target) requireResponsibleParty(env);
 const fid = `signup-${list}${area ? `-${area.id}` : ""}`;
 // Exactly what will be sent, from lib/signup.ts (the privacy page lists the same purposes).
 const purpose = area ? SIGNUP_LISTS[list].forArea(area.name, area.region) : SIGNUP_LISTS[list].purpose;
-const subject =
-  list === "agents"
-    ? "za-stats: free agent pack"
-    : `za-stats quarterly figures: ${area?.region ?? "my area"}`;
-const body =
-  list === "agents"
-    ? "Please email me once when the free agent pack opens.\n"
-    : `Please email me each quarter when new figures for ${area?.region ?? "my area"} come out, with ${area?.name ?? "my area"}'s line.\n`;
+const subject = `za-stats quarterly figures: ${area?.region ?? "my area"}`;
+const body = `Please email me each quarter when new figures for ${area?.region ?? "my area"} come out, with ${area?.name ?? "my area"}'s line.\n`;
 const mailto =
   target?.kind === "email"
     ? `mailto:${target.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`

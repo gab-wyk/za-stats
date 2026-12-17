@@ -17,9 +17,7 @@ import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
 import { healthOutside, highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
 import { areaUrl } from "../../../lib/paths";
-import AgentPanel from "../../../components/AgentPanel.astro";
-import { AGENT_LABEL, whatsappHref, ZA_LINE } from "../../../lib/agent";
-import { branding } from "../../../lib/branding";
+import { whatsappHref } from "../../../lib/share";
 import "../../../styles/report.css";
 import "../../../styles/report-screen.css";
 
@@ -44,8 +42,6 @@ const partialBefore =
 const pageUrl = new URL(areaUrl(id), Astro.site).href;
 const shortUrl = pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
-// The free agent pack (Sprint 2): only while every truth gate passes (lib/branding.ts).
-const branded = branding().on;
 const verdictText = verdict(s, card);
 // Caveats sit beside the verdict, or under the map when there is one, where the sheet has room.
 const notes = [
@@ -278,7 +274,6 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       Print / Save as PDF
     </button>
   </div>
-  {branded && <AgentPanel />}
 
   <div class="rp" role="region" aria-label={`${s.name} area report, two A4 pages`} tabindex="0">
     <!-- ================================ page 1 ================================ -->
@@ -455,16 +450,6 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         </ol>
       </section>
 
-      {branded && (
-        <p class="rp-agent-line" data-agent-line hidden>
-          <span class="rp-agent-box">
-            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
-          </span>
-          <span class="rp-agent-za">
-            {ZA_LINE} {shortUrl} · Issued {issued}
-          </span>
-        </p>
-      )}
       <footer class="rp-foot">
         <span>
           Full profile, maps and methods: <b>{shortUrl}</b>
@@ -677,16 +662,6 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         ))}
       </div>
 
-      {branded && (
-        <p class="rp-agent-line" data-agent-line hidden>
-          <span class="rp-agent-box">
-            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
-          </span>
-          <span class="rp-agent-za">
-            {ZA_LINE} {shortUrl} · Issued {issued}
-          </span>
-        </p>
-      )}
       <footer class="rp-foot rp-sources">
         <p>
           <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA, own processing); ©
@@ -709,12 +684,9 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 </Base>
 
 <script>
-  import { fitPages, fitReport } from "../../../scripts/reportscale";
-  import { initAgentPanel } from "../../../scripts/agent";
+  import { fitReport } from "../../../scripts/reportscale";
 
   const sheets = document.querySelector<HTMLElement>(".rp");
   fitReport(sheets);
-  // Branding exists on the page only while every truth gate passes (lib/branding.ts).
-  if (sheets && document.querySelector("[data-agent-line]")) initAgentPanel(() => fitPages(sheets));
   document.getElementById("print")?.addEventListener("click", () => window.print());
 </script>

@@ -2152,26 +2152,6 @@ body.has-tray .site-footer {
   }
 }
 
-/* Agents: show the product beside the pitch. */
-.agents-hero {
-  display: grid;
-  gap: 2rem;
-  align-items: center;
-}
-.agents-sample img {
-  display: block;
-  width: 100%;
-  max-width: 26rem;
-  height: auto;
-  border: 1px solid var(--rule);
-  background: #fff;
-}
-@media (min-width: 900px) {
-  .agents-hero {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  }
-}
-
 /* Secondary lines under a crime rating: the national and city positions. */
 .rating-line {
   display: block;

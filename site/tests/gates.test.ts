@@ -1,8 +1,7 @@
 /**
  * Sprint 1, 2 and 3 merge gates (phase-1 judge ruling; Sprint 1 judge follow-ups), checked over the real
  * generated data. The gates themselves live in src/lib/truthgates.ts, once: this file runs each as its own
- * test, and lib/branding.ts runs the same functions at build time to decide agent branding (Red Team Sprint 2,
- * B1). tests/killswitch.test.ts proves each one can fail. Skipped when the data has not been built (CI builds
+ * test. tests/killswitch.test.ts proves each one can fail. Skipped when the data has not been built (CI builds
  * it before these run, and fails here if it did not).
  */
 import { existsSync } from "node:fs";
@@ -27,9 +26,4 @@ describe.skipIf(!HAVE)("truth gates (lib/truthgates.ts), over the built data", a
           expect(g.check(ctx)).toEqual([]);
         });
     });
-  it("the branding switch runs every one of these gates, and they all pass today", async () => {
-    const { brandingGates, branding } = await import("../src/lib/branding");
-    expect(brandingGates().map((g) => g.id)).toEqual(TRUTH_GATES.map((g) => g.id));
-    expect(branding().on).toBe(true);
-  });
 });

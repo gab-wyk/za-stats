@@ -95,7 +95,6 @@ for (const path of [
   "./province/gauteng/",
   "./area/sea-point/report/",
   "./rankings/cape-town/",
-  "./agents/",
   "./finder/",
   "./map/",
   "./area/sea-point/embed/",
@@ -213,7 +212,7 @@ test("the report fits a phone screen without cutting off its right side", async 
 
 test("no sign-up box and no placeholder address until a sign-up target is set", async ({ page }) => {
   // CI builds with no PUBLIC_SIGNUP_URL / _EMAIL: the site collects nothing (lib/signup.ts).
-  for (const path of ["./agents/", "./area/sea-point/"]) {
+  for (const path of ["./", "./area/sea-point/"]) {
     await page.goto(path);
     await expect(page.locator(".signup")).toHaveCount(0);
     await expect(page.locator('a[href^="mailto:"][href*=".invalid"]')).toHaveCount(0);
@@ -263,13 +262,11 @@ test("the shortlist follows you from an area to the home page and compare", asyn
   await expect(page).toHaveURL(/ids=sandton/);
 });
 
-test("rankings and agents pages render", async ({ page }) => {
+test("rankings pages render, and the agents pages are gone", async ({ page }) => {
   await page.goto("./rankings/cape-town/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cape Town: areas ranked");
   await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeVisible();
-  await page.goto("./agents/");
-  await expect(page.getByRole("heading", { name: "Free to use" })).toBeVisible();
-  await expect(page.getByText(/R249|Coming soon/)).toHaveCount(0);
+  await expect(page.locator('a[href$="/agents/"], a[href*="/pack/"]')).toHaveCount(0);
 });
 
 test("area finder ranks areas for a preset and keeps it in the URL", async ({ page }) => {

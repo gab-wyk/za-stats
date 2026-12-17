@@ -326,12 +326,7 @@ export async function initCompare(): Promise<void> {
     const wrap = el("div");
     wrap.style.marginTop = "1.5rem";
     card.style.marginTop = "1rem";
-    // The 3-area pack: the same areas on two A4 pages, to print (pages/pack.astro).
-    const pack = el("p", "no-print");
-    const packLink = el("a", "btn", "Print as a pack (two A4 pages)");
-    packLink.href = url(`pack/?ids=${ids.join(",")}`);
-    pack.append(packLink);
-    wrap.append(short, pack, tableCard, stack, card);
+    wrap.append(short, tableCard, stack, card);
     const from =
       fromShortlist && !shownShortlistNote ? el("p", "small muted", "Comparing your shortlist.") : null;
     shownShortlistNote = true;
