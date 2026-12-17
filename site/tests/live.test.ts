@@ -22,7 +22,8 @@ import {
   type PlaceFeature,
   type SegmentPiece,
 } from "../src/lib/live/overture";
-import { distanceLabel, radiusLabel, shareLabel, sourcesLabel } from "../src/lib/live/text";
+import * as grid from "../src/lib/live/grid";
+import { distanceLabel, peopleLabel, radiusLabel, shareLabel, sourcesLabel } from "../src/lib/live/text";
 
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
@@ -253,5 +254,59 @@ describe("release discovery and wording", () => {
     expect(shareLabel(0.004)).toBe("under 1%");
     expect(shareLabel(0.238)).toBe("24%");
     expect(sourcesLabel([{ source: "OpenStreetMap", share: 0.97 }])).toBe("OpenStreetMap volunteers 97%");
+  });
+});
+
+describe("our own grid files", () => {
+  const { windowFor, cellsInCircle, summarisePeople, summariseLand, cellCentre } = grid;
+
+  it("finds the cells around a spot", () => {
+    const c = { lat: -33.9175, lon: 18.387 };
+    const w = windowFor(c, 500)!;
+    expect(w[2] - w[0]).toBeGreaterThanOrEqual(4);
+    expect(w[3] - w[1]).toBeGreaterThanOrEqual(4);
+    const cc = cellCentre(w[0], w[1]);
+    expect(cc.lon).toBeLessThan(c.lon);
+    expect(cc.lat).toBeGreaterThan(c.lat);
+    expect(windowFor({ lat: 10, lon: 10 }, 500)).toBeNull();
+    const idx = cellsInCircle({ col0: w[0], row0: w[1], width: w[2] - w[0], height: w[3] - w[1] }, c, 500);
+    // A 500 m circle is about 0.79 km²; a cell here is about 0.063 km².
+    expect(idx.length).toBeGreaterThan(8);
+    expect(idx.length).toBeLessThan(18);
+  });
+
+  it("sums people and shares only over cells inside the circle", () => {
+    const c = grid.cellCentre(100, 100);
+    const w = { col0: 99, row0: 99, width: 3, height: 3 };
+    const people = [0, 0, 0, 0, 1000, 0, 0, 0, 5000]; // centre cell, and a corner outside 300 m
+    const s = summarisePeople(
+      {
+        ...w,
+        bands: [people, people.map((p) => p * 0.1), people.map((p) => p * 0.2), people.map((p) => p * 0.05)],
+      },
+      c,
+      200,
+    );
+    expect(s.people).toBe(1000);
+    expect(s.under5).toBeCloseTo(0.1);
+    expect(s.age15to24).toBeCloseTo(0.2);
+    expect(s.age60plus).toBeCloseTo(0.05);
+    const empty = summarisePeople({ ...w, bands: [new Array(9).fill(0), [], [], []] }, c, 200);
+    expect(empty.people).toBe(0);
+    expect(empty.under5).toBeNull();
+  });
+
+  it("averages land-cover shares", () => {
+    const c = grid.cellCentre(100, 100);
+    const w = { col0: 100, row0: 100, width: 1, height: 1 };
+    const l = summariseLand({ ...w, bands: [[40], [10], [0], [50], [0], [0]] }, c, 100);
+    expect(l.shares.find((x) => x.band === "built")!.share).toBeCloseTo(0.5);
+    expect(l.covered).toBeCloseTo(1);
+  });
+
+  it("rounds people estimates to two figures", () => {
+    expect(peopleLabel(6507)).toMatch(/^6\s500$/);
+    expect(peopleLabel(64)).toBe("64");
+    expect(peopleLabel(0.3)).toBe("0");
   });
 });

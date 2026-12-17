@@ -50,3 +50,11 @@ export function sourcesLabel(sources: { source: string; share: number }[]): stri
 export function plural(n: number, one: string, many: string): string {
   return `${num(n)} ${n === 1 ? one : many}`;
 }
+
+/** People estimates, rounded to what a modelled figure supports: 6 507 -> "6 500", 64 -> "60", 0.4 -> "0". */
+export function peopleLabel(n: number): string {
+  if (!Number.isFinite(n) || n < 0.5) return "0";
+  const digits = Math.floor(Math.log10(n)) + 1;
+  const step = 10 ** Math.max(0, digits - 2);
+  return num(Math.round(n / step) * step);
+}

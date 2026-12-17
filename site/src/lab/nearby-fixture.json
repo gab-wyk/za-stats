@@ -104,5 +104,25 @@
     "junctions": 189,
     "junctionsPerKm2": 240.64227395494575
   },
-  "bytes": 5879975
+  "bytes": 5879975,
+  "grid": {
+    "people": {
+      "people": 5991.720794677734,
+      "under5": 0.044981028592121594,
+      "age15to24": 0.10030925247462769,
+      "age60plus": 0.289294503905477,
+      "perKm2": 7786.179838170618
+    },
+    "land": {
+      "shares": [
+        { "band": "trees", "share": 0.034999999999999996 },
+        { "band": "shrubs_grass", "share": 0.041666666666666664 },
+        { "band": "cropland", "share": 0 },
+        { "band": "built", "share": 0.7025 },
+        { "band": "water_wetland", "share": 0.18666666666666668 },
+        { "band": "bare", "share": 0.034166666666666665 }
+      ],
+      "covered": 1
+    }
+  }
 }

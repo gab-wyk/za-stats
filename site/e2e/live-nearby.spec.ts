@@ -27,6 +27,8 @@ test("shows the recorded figures with their source, and no verdict words", async
   await expect(page.locator('[data-ln="credit"]')).toBeVisible();
   await expect(page.locator('[data-ln="places-total"]')).toHaveText("416");
   await expect(page.locator('[data-ln="b-count"]')).toHaveText("676");
+  await expect(page.locator('[data-ln="p-total"]')).toHaveText(/^6\s000$/);
+  await expect(page.locator('[data-ln="l-shares"] li')).toHaveCount(5);
   await expect(page.locator('[data-ln="places-near"] li')).toHaveCount(8);
   await expect(page.locator('[data-ln="credit"]')).toContainText("Overture Maps Foundation");
   await expect(page.locator('[data-ln="credit"]')).toContainText("Dec 2026");
