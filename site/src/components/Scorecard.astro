@@ -1,5 +1,5 @@
 ---
-/** The five ratings, compact, for the embed widget. The same tiles as the area page (lib/glance.ts). */
+/** The headline figures, compact, for the embed widget (no colours or better/worse meters there). The same tiles as the area page (lib/glance.ts). */
 import type { Scorecard } from "../lib/scores";
 import type { Station } from "../lib/types";
 import { glanceTiles } from "../lib/glance";
@@ -17,15 +17,15 @@ const { station, card, compact = false, explain = false } = Astro.props;
 const tiles = glanceTiles(station, card);
 ---
 
-<ul class:list={["scorecard", { compact }]} aria-label="Ratings">
+<ul class:list={["scorecard", { compact }]} aria-label="Figures">
   {tiles.map((x, i) => (
-    <li class:list={["score", `tone-${x.tone}`]}>
+    <li class:list={["score", `tone-${compact ? "none" : x.tone}`]}>
       <div class="score-label">{x.label}</div>
       <div class="score-word">{x.word}</div>
-      {x.level !== undefined && (
+      {!compact && x.level !== undefined && (
         <Meter level={x.level} tone={x.tone === "none" ? "neutral" : x.tone} label={x.meter} />
       )}
-      {x.level !== undefined && i === tiles.findIndex((y) => y.level !== undefined) && (
+      {!compact && x.level !== undefined && i === tiles.findIndex((y) => y.level !== undefined) && (
         <div class="score-scale" aria-hidden="true">
           <span>Worse</span>
           <span>Better</span>

@@ -45,7 +45,7 @@ export const METRIC_LIST: MetricInfo[] = [
   },
   {
     key: "cluster",
-    label: "Crime hotspots",
+    label: "Crime clusters",
     group: "Safety",
     blurb:
       "Areas whose crime rate clusters with their neighbours' (local Moran's I, 999 permutations, p < 0.05).",
@@ -110,16 +110,16 @@ export const TIER_NAMES: Record<string, string> = {
 
 export const CLUSTERS = ["hot", "high-outlier", "low-outlier", "cold"] as const;
 export const CLUSTER_NAMES: Record<string, string> = {
-  hot: "Hotspot",
+  hot: "High, with high neighbours",
   "high-outlier": "High outlier",
   "low-outlier": "Low outlier",
-  cold: "Cold spot",
+  cold: "Low, with low neighbours",
 };
 const CLUSTER_TEXT: Record<string, string> = {
-  hot: "Hotspot: high crime, surrounded by high crime",
+  hot: "High recorded crime, as in the areas around it",
   "high-outlier": "High crime among low-crime neighbours",
   "low-outlier": "Low crime among high-crime neighbours",
-  cold: "Cold spot: low crime, surrounded by low crime",
+  cold: "Low recorded crime, as in the areas around it",
 };
 
 const fmt = new Intl.NumberFormat("en-ZA");

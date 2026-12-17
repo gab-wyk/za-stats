@@ -70,7 +70,7 @@ const jsonLd = {
 
 <Base
   title="Sources and methods"
-  description="Where za-stats gets its data (SAPS, Stats SA, DBE, IEC, OpenStreetMap, MindEarth, Municipal Money) and how ratings, rates, models, trends and hotspots are computed."
+  description="Where za-stats gets its data (SAPS, Stats SA, DBE, IEC, OpenStreetMap, MindEarth, Municipal Money) and how ratings, rates, models, trends and clusters are computed."
   jsonLd={jsonLd}
 >
   <article style="max-width:46rem">
@@ -394,7 +394,7 @@ const jsonLd = {
             months are compared with the twelve before them; a change is called notable when it stands out
             from how much areas typically move, after allowing for the national shift.
           </dd>
-          <dt>Hotspots</dt>
+          <dt>Clusters</dt>
           <dd>
             Local Moran's I on log rates, using neighbouring areas (ones that share an edge), with 999
             conditional permutations. A hotspot is a high-rate area surrounded by high-rate areas, at p below

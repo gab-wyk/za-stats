@@ -113,6 +113,8 @@ export function highlights(
     const r = card[key as "violent"];
     if (!t) continue;
     if (!r || r.tone === "fair" || r.tone === "neutral") continue;
+    // Schools: the tile gives the pass rate itself; "better than most areas" is a judgement.
+    if (key === "schools") continue;
     // A low recorded break-in rate is never a selling point: many break-ins go unreported.
     if (key === "property" && r.tone === "good") continue;
     // Crime readings: high percentile = more crime. Others: high = better.
@@ -135,7 +137,12 @@ export function highlights(
     if (!text) continue;
     cands.push({
       key,
-      head: `${t.label}: ${lcFirst(r.word)}.`,
+      // Crime and trend readings are comparisons with the SA rate or a tested direction; the others
+      // carry their figures in the text, so the head names the topic only (no "excellent", "sound").
+      head:
+        key === "violent" || key === "property" || key === "direction"
+          ? `${t.label}: ${lcFirst(r.word)}.`
+          : `${t.label}:`,
       text,
       tone: r.tone,
       // Ratings outrank single figures at the same distance from the middle.

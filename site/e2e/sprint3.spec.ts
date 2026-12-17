@@ -58,10 +58,6 @@ test("J2: Hamburg's analysis section gives no murder rank, ratio or smoothed rat
   await page.goto("./area/hamburg/");
   const section = page.locator("section.analysis");
   await expect(section).not.toContainText(/\d+ of \d+ on murder/);
-  const exp = section.locator(".exp-row", { has: page.locator("span", { hasText: /^Murder$/ }) });
-  await expect(exp).toContainText("0 cases: too few cases to compare reliably");
-  await expect(exp).not.toContainText("×");
-  const vr = section.locator("tr", { has: page.locator("a", { hasText: /^Van Reenen$/ }) });
-  await expect(vr).toContainText("too few cases to compare reliably");
-  await expect(vr).not.toContainText("55,4");
+  // No peer table or model expectation at all (credibility audit, Dec 2026).
+  await expect(section).not.toContainText(/Actual against expected|most similar areas|Van Reenen/);
 });

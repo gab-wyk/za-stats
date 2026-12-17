@@ -27,13 +27,26 @@ test("area profile shows key figures, map controls and a chart", async ({ page }
   await expect(page.getByRole("table", { name: /Serious crimes each year/ })).toBeVisible();
 });
 
-test("area profile shows the analysis: findings, expected, peers and trends", async ({ page }) => {
+test("key figures use the full width of their column", async ({ page }) => {
+  await page.goto("./area/sea-point/");
+  const item = page.locator(".stand-outs li > span").first();
+  const list = page.locator(".stand-outs ul");
+  const [w, lw] = await Promise.all([
+    item.evaluate((e) => e.getBoundingClientRect().width),
+    list.evaluate((e) => e.getBoundingClientRect().width),
+  ]);
+  expect(w).toBeGreaterThan(lw * 0.9);
+});
+
+test("area profile shows the analysis: findings and trends, no peers or model expectation", async ({
+  page,
+}) => {
   await page.goto("./area/gugulethu/");
   await page.locator("#crime-more > summary").click();
   await expect(page.getByRole("heading", { name: "What the numbers say" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Key findings" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Compared with the most similar areas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Actual against expected" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Compared with the most similar areas" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Ten-year trends" })).toBeVisible();
   await expect(page.getByLabel("Shade the map by").locator('option[value="pop"]')).toHaveText(
     "Where people live",

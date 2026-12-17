@@ -127,12 +127,18 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
     : {
         key: "schools",
         label: "Schools",
-        word: gated ? "Not rated" : s.schools ? "Too few to rate" : unplaced ? "Not mapped" : "No schools",
+        word: gated
+          ? "Too few results published"
+          : s.schools
+            ? "Too few wrote matric"
+            : unplaced
+              ? "Not mapped"
+              : "No schools",
         tone: "none",
         note: gated
           ? SCHOOLS_GATED_NOTE(counts.rated, counts.high)
           : s.schools
-            ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a rating needs ${MIN_RATED_SCHOOLS}`
+            ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a pass rate needs ${MIN_RATED_SCHOOLS}`
             : unplaced
               ? `The DBE list gives no locations for ${s.province} schools`
               : undefined,

@@ -8,7 +8,7 @@ import Base from "../../../layouts/Base.astro";
 import Meter from "../../../components/Meter.astro";
 import Logo from "../../../components/Logo.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
-import { lowerText, monthLabel, monthRange, num } from "../../../lib/format";
+import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
 import { carNoteText, glanceTiles, visitorText } from "../../../lib/glance";
@@ -259,7 +259,6 @@ const line = (xs: (number | null)[]) =>
     )
     .join("");
 const yrLabel = (y: string | undefined) => (y ?? "").replace(/^20(\d\d)\/(\d\d)$/, "’$1/$2");
-const alts = [...t.saferNear, ...t.saferPeers].slice(0, 5);
 const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <= 40 ? "poor" : "fair");
 ---
 
@@ -398,7 +397,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
       <section class="rp-ratings" aria-labelledby="h-ratings">
         <h2 id="h-ratings">
-          Ratings{" "}
+          Headline figures{" "}
           <span>
             As on the area page. Crime: recorded per resident against the SA rate, then national and local
             position.
@@ -575,29 +574,9 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
           </div>
         )}
         <p class="rp-cap">
-          Rates are smoothed where counts are small, so one or two cases do not swing them. The dot sits
-          further right the better {s.name} does.
+          Rates are smoothed where counts are small, so one or two cases do not swing them. Further right
+          means less recorded crime per resident.
         </p>
-        {alts.length > 0 && (
-          <p class="rp-alts">
-            <b>Nearby or similar, with less crime (against the SA rate):</b>{" "}
-            {alts.map((x, i) => (
-              <span>
-                {x.row!.name}{" "}
-                <span class="muted">
-                  (violent {lowerText(x.c!.violent!.word.replace(/ the SA rate$/, ""))};{" "}
-                  {x
-                    .c!.property!.note?.replace(/^Recorded: /, "")
-                    .replace("home burglary", "burglary")
-                    .replace("theft from cars", "car theft")
-                    .replace(/ the SA rate$/, "")}
-                  )
-                </span>
-                {i < alts.length - 1 ? "; " : ""}
-              </span>
-            ))}
-          </p>
-        )}
       </section>
 
       <div class="rp-topics">

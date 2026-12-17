@@ -296,6 +296,10 @@
   border-bottom: 1px solid var(--rule-soft);
   line-height: 1.45;
 }
+/* Key figures: no ✓/! mark column, so the text takes the full width. */
+.points-plain li {
+  grid-template-columns: minmax(0, 1fr);
+}
 .points li:first-child {
   padding-top: 0;
 }
