@@ -385,14 +385,14 @@ export const TRUTH_GATES: TruthGate[] = [
   {
     id: "recorded-lines",
     sprint: 1,
-    name: "says 'recorded', with the national and city positions as secondary lines",
+    name: "says 'recorded', with the national position (in fifths) as a secondary line",
     check: (ctx) =>
       rated(ctx)
         .filter(([id]) => {
           const t = tile(ctx, id, "violent");
           return (
             !/^Recorded/.test(t.note ?? "") ||
-            !/Nationally: (worse|better) than/.test((t.lines ?? []).join(" "))
+            !/Nationally: (among|below|around|above) (the )?/.test((t.lines ?? []).join(" "))
           );
         })
         .map(([id]) => id),

@@ -113,6 +113,8 @@ export function highlights(
     const r = card[key as "violent"];
     if (!t) continue;
     if (!r || r.tone === "fair" || r.tone === "neutral") continue;
+    // A low recorded break-in rate is never a selling point: many break-ins go unreported.
+    if (key === "property" && r.tone === "good") continue;
     // Crime readings: high percentile = more crime. Others: high = better.
     const crime = key === "violent" || key === "property" || key === "direction";
     // Council and trend are categories: they count, but never outrank a far-from-middle percentile.
@@ -147,6 +149,8 @@ export function highlights(
     // Blue Drop scores how a water authority manages drinking-water quality, not whether the taps run:
     // a high score is never sold as a strength (Johannesburg scored 98% in 2023 amid months of outages).
     if (f.dist === "blue" && f.better >= 85) continue;
+    // Likewise a low recorded crime figure: recorded crime is lowest where little is reported.
+    if (f.dist.startsWith("rate-") && f.better >= 85) continue;
     if (f.better > 15 && f.better < 85) continue;
     cands.push({
       key: f.dist,
@@ -422,4 +426,14 @@ export function standOutFigs(s: Station, t: ReturnType<typeof areaTopics>): Plac
 /** The strengths and watch-outs for an area: the report's and the area page's "What stands out". */
 export function standOut(s: Station, t: ReturnType<typeof areaTopics>, n: number) {
   return highlights(t.card, standOutFigs(s, t), n, amenityKinds(s));
+}
+
+/** The key figures as one neutral list: the furthest from the national middle first, no strengths or warnings. */
+export function keyPoints(h: { good: Point[]; watch: Point[] }, n: number): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; out.length < n && (i < h.watch.length || i < h.good.length); i++) {
+    if (h.watch[i]) out.push(h.watch[i]!);
+    if (out.length < n && h.good[i]) out.push(h.good[i]!);
+  }
+  return out;
 }

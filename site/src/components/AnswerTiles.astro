@@ -23,7 +23,7 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 // The main line: where the area stands nationally, when there is a position; otherwise the note.
 const main = (t: (typeof tiles)[number]) =>
   t.lines?.[0]
-    ? cap(t.lines[0].replace(/^Nationally: /, "")) + " nationally"
+    ? cap(t.lines[0].replace(/^Nationally: /, ""))
     : t.key === "schools" && t.word === "Not rated"
       ? "Too few high schools publish matric results to rate them"
       : (t.note ?? "");

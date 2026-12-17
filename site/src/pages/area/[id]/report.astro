@@ -15,7 +15,15 @@ import { carNoteText, glanceTiles, visitorText } from "../../../lib/glance";
 import { districtLabel, FEW_CASES_NOTE, fewMurders } from "../../../lib/scale";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
-import { healthOutside, highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
+import {
+  healthOutside,
+  highlights,
+  keyPoints,
+  place,
+  questions,
+  reportMap,
+  type PlacedFig,
+} from "../../../lib/report";
 import { areaUrl } from "../../../lib/paths";
 import { whatsappHref } from "../../../lib/share";
 import "../../../styles/report.css";
@@ -176,6 +184,7 @@ const amenities = (meta.area?.amenities?.categories ?? [])
 const clinicLine = healthOutside(s);
 const { good, watch } = highlights(card, allFigs, 3, amenityKinds(s));
 const asks = questions(watch);
+const keys = keyPoints({ good, watch }, 5);
 
 // ---- page two: crime per resident -------------------------------------------------------------
 const CRIMES = [
@@ -254,7 +263,10 @@ const alts = [...t.saferNear, ...t.saferPeers].slice(0, 5);
 const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <= 40 ? "poor" : "fair");
 ---
 
-<Base title={`${s.name} area report`} description={`A two-page report on ${s.name}: ${verdictText}`}>
+<Base
+  title={`${s.name}: printable summary`}
+  description={`A two-page printable summary for ${s.name}: ${verdictText}`}
+>
   <div class="report-tools no-print">
     <a href={areaUrl(id)}>← {s.name}</a>
     <span class="small muted">
@@ -275,15 +287,16 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     </button>
   </div>
 
-  <div class="rp" role="region" aria-label={`${s.name} area report, two A4 pages`} tabindex="0">
+  <div class="rp" role="region" aria-label={`${s.name} printable summary, two A4 pages`} tabindex="0">
     <!-- ================================ page 1 ================================ -->
     <article class="rp-page">
       <header class="rp-head">
         <div class="rp-brand">
-          <Logo /> za-stats <span>Area report</span>
+          <Logo /> za-stats <span>Printable summary</span>
         </div>
         <div class="rp-issue">
-          Issued {issued} · Crime data to {partial ? monthLabel(partial.last_month) : latest}
+          Generated {issued} from public data, not an assessment · Crime data to{" "}
+          {partial ? monthLabel(partial.last_month) : latest}
         </div>
       </header>
 
@@ -406,40 +419,20 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         </ul>
       </section>
 
-      <div class="rp-hl">
-        <section aria-labelledby="h-good">
-          <h2 id="h-good" class="tone-good">
-            Strengths
-          </h2>
-          {good.length ? (
-            <ul>
-              {good.map((p) => (
-                <li>
-                  <b>{p.head}</b> {p.text}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p class="muted">Nothing stands far above the national middle.</p>
-          )}
-        </section>
-        <section aria-labelledby="h-watch">
-          <h2 id="h-watch" class="tone-poor">
-            Watch out for
-          </h2>
-          {watch.length ? (
-            <ul>
-              {watch.map((p) => (
-                <li>
-                  <b>{p.head}</b> {p.text}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p class="muted">Nothing stands far below the national middle.</p>
-          )}
-        </section>
-      </div>
+      <section class="rp-keys" aria-labelledby="h-keys">
+        <h2 id="h-keys">Key figures</h2>
+        {keys.length ? (
+          <ul>
+            {keys.map((p) => (
+              <li>
+                <b>{p.head}</b> {p.text}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted">No figure stands far from the national middle.</p>
+        )}
+      </section>
 
       <section class="rp-topic rp-ask" aria-labelledby="h-ask">
         <h2 id="h-ask">Check in person</h2>
@@ -464,7 +457,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         <div class="rp-brand">
           <Logo /> za-stats <span>{s.name}</span>
         </div>
-        <div class="rp-issue">Issued {issued}</div>
+        <div class="rp-issue">Generated {issued}</div>
       </header>
 
       <section class="rp-topic rp-safety" aria-labelledby="h-safety">

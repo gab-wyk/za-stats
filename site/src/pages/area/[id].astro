@@ -13,7 +13,7 @@ import SchoolDots from "../../components/charts/SchoolDots.astro";
 import AuditRow from "../../components/charts/AuditRow.astro";
 import DistanceBars from "../../components/charts/DistanceBars.astro";
 import AnswerTiles from "../../components/AnswerTiles.astro";
-import { standOut } from "../../lib/report";
+import { keyPoints, standOut } from "../../lib/report";
 import MonthBars from "../../components/charts/MonthBars.astro";
 import { schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
@@ -123,8 +123,6 @@ const {
   card,
   ratioRows,
   dataTo,
-  saferPeers,
-  saferNear,
   safetyLede,
   safetyNums,
   livingLede,
@@ -138,7 +136,7 @@ const {
   schoolFigs,
   muniName,
 } = topicsOf;
-const { good: strengths, watch: watchOuts } = standOut(s, topicsOf, 2);
+const keyFigs = keyPoints(standOut(s, topicsOf, 2), 4);
 /** The first sentence of a lede: the answer a closed row shows. */
 const firstSentence = (x: string) => x.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? x;
 // A lede that opens with the head count leads with what follows instead (the count is at the top already).
@@ -285,7 +283,7 @@ const jsonLd = {
         </button>
         {!noData && (
           <a class="btn" href={`${areaUrl(s.id)}report/`}>
-            Report (PDF)
+            Print summary
           </a>
         )}
         <button type="button" class="btn" data-share data-text={shareText} hidden>
@@ -345,28 +343,13 @@ const jsonLd = {
   )}
 
   <div class="area-two">
-    {(watchOuts.length > 0 || strengths.length > 0) && (
+    {keyFigs.length > 0 && (
       <section class="stand-outs" aria-labelledby="h-stand">
-        <h2 id="h-stand">What stands out</h2>
-        <ul class="points">
-          {watchOuts.map((x) => (
-            <li class="pt-watch">
-              <span class="pt-mark" aria-hidden="true">
-                !
-              </span>
+        <h2 id="h-stand">Key figures</h2>
+        <ul class="points points-plain">
+          {keyFigs.map((x) => (
+            <li>
               <span>
-                <span class="visually-hidden">Watch out: </span>
-                <strong>{x.head}</strong> {x.text}
-              </span>
-            </li>
-          ))}
-          {strengths.map((x) => (
-            <li class="pt-good">
-              <span class="pt-mark" aria-hidden="true">
-                ✓
-              </span>
-              <span>
-                <span class="visually-hidden">Strength: </span>
                 <strong>{x.head}</strong> {x.text}
               </span>
             </li>
@@ -1016,54 +999,6 @@ const jsonLd = {
       </details>
     )}
   </section>
-
-  {(saferPeers.length > 0 || saferNear.length > 0) && (
-    <section aria-labelledby="h-alts" class="alts">
-      <h2 id="h-alts">Like {s.name}, with less crime</h2>
-      <div class="grid grid-2">
-        {saferPeers.length > 0 && (
-          <div class="card">
-            <h3>Similar areas elsewhere</h3>
-            <p class="small muted">
-              Most alike in residents, density, night-time activity and amenities, with lower violent and
-              property crime.
-            </p>
-            <ul class="alt-list">
-              {saferPeers.map((x) => (
-                <li>
-                  <a href={areaUrl(x.id)}>{x.row!.name}</a> <span class="small muted">{x.row!.province}</span>
-                  <span class="small">
-                    Violent crime {lcFirst(x.c!.violent!.word)};{" "}
-                    {x.c!.property!.note?.replace(/^Recorded: /, "")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {saferNear.length > 0 && (
-          <div class="card">
-            <h3>Next door</h3>
-            <p class="small muted">Neighbouring areas with lower violent and property crime.</p>
-            <ul class="alt-list">
-              {saferNear.map((x) => (
-                <li>
-                  <a href={areaUrl(x.id)}>{x.row!.name}</a>
-                  <span class="small">
-                    Violent crime {lcFirst(x.c!.violent!.word)};{" "}
-                    {x.c!.property!.note?.replace(/^Recorded: /, "")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      <p class="small">
-        <a href={url("finder/")}>Find areas that suit you →</a>
-      </p>
-    </section>
-  )}
 
   {faq.length > 0 && (
     <section aria-labelledby="questions" class="faq">

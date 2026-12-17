@@ -343,31 +343,21 @@
   color: var(--soft);
 }
 
-/* Strengths / watch-outs */
-.rp-hl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7mm;
-}
-.rp-hl h2.tone-good {
-  color: var(--good);
-  border-color: var(--good);
-}
-.rp-hl h2.tone-poor {
-  color: var(--poor);
-  border-color: var(--poor);
-}
-.rp-hl ul {
+/* Key figures: one neutral list, two columns */
+.rp-keys ul {
   list-style: none;
   padding: 0;
+  columns: 2;
+  column-gap: 7mm;
 }
-.rp-hl li {
+.rp-keys li {
+  break-inside: avoid;
   padding: 1.2mm 0;
   border-bottom: 1px solid var(--rule-soft);
   font-size: 8.5pt;
   line-height: 1.33;
 }
-.rp-hl li b {
+.rp-keys li b {
   font-weight: 600;
 }
 

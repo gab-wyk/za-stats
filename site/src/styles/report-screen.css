@@ -16,11 +16,14 @@
     padding: 1rem 0.9rem 1.25rem;
     margin: 0 0 1.25rem;
   }
-  .rp:not(.rp-measure) :is(.rp-intro, .rp-hl, .rp-topics, .rp-safety-grid) {
+  .rp:not(.rp-measure) :is(.rp-intro, .rp-keys, .rp-topics, .rp-safety-grid) {
     display: block;
   }
-  .rp:not(.rp-measure) :is(.rp-hl, .rp-topics) > * + * {
+  .rp:not(.rp-measure) :is(.rp-keys, .rp-topics) > * + * {
     margin-top: 4mm;
+  }
+  .rp:not(.rp-measure) .rp-keys ul {
+    columns: 1;
   }
   .rp:not(.rp-measure) .rp-map {
     margin-top: 4mm;
