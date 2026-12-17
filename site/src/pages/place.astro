@@ -7,6 +7,7 @@
  */
 import Base from "../layouts/Base.astro";
 import LiveNearby from "../components/LiveNearby.astro";
+import WardAtSpot from "../components/WardAtSpot.astro";
 import { url } from "../lib/paths";
 
 const description =
@@ -78,6 +79,7 @@ const description =
 
   <div id="place-live" hidden>
     <LiveNearby lat={-33.9249} lon={18.4241} fromQuery />
+    <WardAtSpot lat={-33.9249} lon={18.4241} fromQuery />
   </div>
 
   <p class="small muted place-foot">
