@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getAnalysis, getMeta, inlineJson } from "../lib/data";
-import { lowerText, num, pct, pValue, times } from "../lib/format";
+import { lowerText, num, pct, pValue } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
@@ -42,7 +42,7 @@ const peaks = chartData.seasonality.map((c) => {
   const i = vals.reduce<number>((best, v, j) => ((v ?? 0) > (vals[best] ?? 0) ? j : best), 0);
   return `${lowerText(c.label)} in ${monthsFy[i]} (${num(vals[i], 2)})`;
 });
-const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, where crime clusters, ten-year trends and the areas furthest from what their make-up predicts.`;
+const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, where crime clusters and ten-year trends.`;
 ---
 
 <Base title="National analysis" description={description}>
@@ -50,8 +50,9 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
   <p class="lede" style="max-width:48rem">
     Crime per resident in the {num(a.n)} of South Africa's {num(meta.station_count)} areas that have an
     outline and a Census 2022 population, {meta.latest_year}: how concentrated it is, what goes with it, where
-    it clusters, which way it is moving and which areas sit far from what their make-up predicts. This page is
-    written for readers who want the statistics; the area pages say the same in plain words.
+    it clusters and which way it is moving. These are associations across areas, not causes, and crime per
+    resident counts crimes against visitors and commuters too. This page is for readers who want the
+    statistics; the area pages give the same figures in plain words.
   </p>
 
   <div class="card">
@@ -117,7 +118,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     </div>
   </div>
 
-  <h2 id="drivers">What goes with higher crime rates</h2>
+  <h2 id="drivers">What goes with higher recorded crime per resident</h2>
   {total && (
     <div class="card">
       <h3>The model</h3>
@@ -181,8 +182,10 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         </table>
       </div>
       <p class="small muted">
-        These are associations across areas, not causes. Night-time light stands in for economic activity and
-        visitors as much as for lighting.
+        These are associations across areas, not causes. Night-time light marks shops, offices, transport and
+        nightlife: crime that falls on the people who come there is divided by the few who live there, so
+        bright areas read high per resident. Read the light figure as a visitor effect, not as street lighting
+        doing harm. The model has no income or employment data.
       </p>
     </div>
   )}
@@ -192,7 +195,8 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
       <h3>Night-time light and serious crime</h3>
       <p class="small muted">
         One dot per area, both axes on a log scale. Serious crime per 100 000 residents (smoothed) against
-        mean night-time radiance within 5 km of the area's main centre.
+        mean night-time radiance within 5 km of the area's main centre. Bright areas draw visitors, which
+        raises crime per resident; it does not show that light brings crime.
       </p>
       <div class="chart-box tall-chart">
         <canvas
@@ -223,7 +227,8 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     <p class="small muted">
       Spearman rank correlation between each area characteristic and each crime rate per resident (−1 to 1).
       Red: higher with more crime; blue: higher with less. Rank correlation is not thrown by a few extreme
-      areas.
+      areas. With over a thousand areas even weak links pass a significance test, so only values beyond ±0,45
+      are shown in full; the rest are greyed.
     </p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Correlations">
       <table class="compact heat">
@@ -423,66 +428,6 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         aria-label="Month-of-year index for serious crime, murder, home burglary and carjacking."
       ></canvas>
     </div>
-  </div>
-
-  <h2 id="expected">Furthest from expected</h2>
-  <p class="small muted" style="max-width:48rem">
-    Areas whose {meta.latest_year} count is furthest from what the model predicts for an area with their
-    residents, density, night-time light, amenities and province, with at least 5 cases expected. A big gap
-    says the model is missing something about the area (visitors, income, policing, reporting), not that crime
-    there is unexplained.
-  </p>
-  <div class="grid grid-2">
-    {["total", "murder"].map((k) => {
-      const e = a.expected[k];
-      if (!e) return null;
-      return (
-        <>
-          {(["above", "below"] as const).map((side) => (
-            <div class="card">
-              <h3>
-                {label(k)}: {side === "above" ? "far above" : "far below"} expected
-              </h3>
-              {e[side].length === 0 ? (
-                <p class="muted">
-                  No area is far enough {side === "above" ? "above" : "below"} what is expected to list here.
-                </p>
-              ) : (
-                <div
-                  class="table-wrap"
-                  tabindex="0"
-                  role="region"
-                  aria-label={`${label(k)}: ${side === "above" ? "far above" : "far below"} expected`}
-                >
-                  <table class="compact">
-                    <thead>
-                      <tr>
-                        <th>Area</th>
-                        <th class="r">Recorded</th>
-                        <th class="r">Expected</th>
-                        <th class="r">Ratio</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {e[side].map((r) => (
-                        <tr>
-                          <td>
-                            <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
-                          </td>
-                          <td class="r num">{num(r.actual)}</td>
-                          <td class="r num">{num(r.expected)}</td>
-                          <td class={`r num delta ${side === "above" ? "up" : "down"}`}>{times(r.ratio)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          ))}
-        </>
-      );
-    })}
   </div>
 
   <p class="small muted" style="margin-top:2rem">
