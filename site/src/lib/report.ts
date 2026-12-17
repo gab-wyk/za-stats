@@ -126,7 +126,7 @@ export function highlights(
           ? convenienceText(r.tone, kinds)
           : key === "gov"
             ? // The council's own outcome and, where it counts, its water cuts: never a catch-all reason.
-              (r.detail ?? "")
+              (r.detail ?? "").replace(/^.*?, Auditor-General /, "Auditor-General ")
             : r.tone === "good"
               ? t.good
               : t.poor;
