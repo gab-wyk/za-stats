@@ -305,17 +305,6 @@ describe("our own grid files", () => {
     expect(l.covered).toBeCloseTo(1);
   });
 
-  it("counts buildings in 2016 and 2023 and gives a change only above a minimum base", () => {
-    const c = grid.cellCentre(100, 100);
-    const w = { col0: 100, row0: 100, width: 1, height: 1 };
-    const g = grid.summariseGrowth({ ...w, bands: [[200], [250]] }, c, 100);
-    expect(g.y2016).toBe(200);
-    expect(g.y2023).toBe(250);
-    expect(g.change).toBeCloseTo(0.25);
-    const small = grid.summariseGrowth({ ...w, bands: [[grid.MIN_GROWTH_BASE - 1], [40]] }, c, 100);
-    expect(small.change).toBeNull();
-  });
-
   it("rounds people estimates to two figures", () => {
     expect(peopleLabel(6507)).toMatch(/^6\s500$/);
     expect(peopleLabel(64)).toBe("64");

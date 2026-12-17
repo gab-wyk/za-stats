@@ -142,35 +142,6 @@ const Sub = level === 2 ? "h3" : "h4";
       </p>
     </section>
 
-    <section class="card ln-card" aria-labelledby="ln-growth-h">
-      <Sub id="ln-growth-h">Buildings, 2016 and 2023</Sub>
-      <dl class="facts">
-        <div>
-          <dt>Mid-2016</dt>
-          <dd class="num" data-ln="g-2016">
-            –
-          </dd>
-        </div>
-        <div>
-          <dt>Mid-2023</dt>
-          <dd class="num" data-ln="g-2023">
-            –
-          </dd>
-        </div>
-        <div class="wide">
-          <dt>Change</dt>
-          <dd class="num" data-ln="g-change">
-            –
-          </dd>
-        </div>
-      </dl>
-      <p class="small muted ln-note">
-        Buildings Google's model detects from Sentinel-2 satellite images each year (Open Buildings 2.5D
-        Temporal, CC BY 4.0). The same model both years, so the change is like for like, but its counts differ
-        from the traced footprints above. Change is shown only where at least 25 buildings stood in 2016.
-      </p>
-    </section>
-
     <section class="card ln-card" aria-labelledby="ln-streets-h">
       <Sub id="ln-streets-h">Streets</Sub>
       <dl class="facts">
@@ -237,7 +208,7 @@ const Sub = level === 2 ? "h3" : "h4";
     shareLabel,
     sourcesLabel,
   } from "../lib/live/text";
-  import { num, pct } from "../lib/format";
+  import { num } from "../lib/format";
   import { middle } from "../lib/live/reference";
 
   /** A labelled bar per row; `text` replaces the plain count, `max` fixes the scale (100 for shares). */
@@ -313,10 +284,6 @@ const Sub = level === 2 ? "h3" : "h4";
           : [],
         100,
       );
-      const gr = g?.growth ?? null;
-      q("g-2016").textContent = gr ? peopleLabel(gr.y2016) : "–";
-      q("g-2023").textContent = gr ? peopleLabel(gr.y2023) : "–";
-      q("g-change").textContent = gr && gr.change !== null ? pct(gr.change, 0) : "–";
       const la = g?.land ?? null;
       bars(
         q("l-shares"),
@@ -392,10 +359,9 @@ const Sub = level === 2 ? "h3" : "h4";
         ["b-ha", "perHectare", (v) => num(v, v < 10 ? 1 : 0)],
         ["b-median", "medianM2", (v) => `${num(v)} m²`],
         ["b-cover", "coveredShare", shareLabel],
-        ["g-change", "growth", (v) => pct(v, 0)],
         ["s-density", "streetKmPerKm2", (v) => `${num(v)} km`],
         ["s-jdensity", "junctionsPerKm2", (v) => num(v)],
-        ["s-foot", "footKm", (v) => `${num(v, 1)} km`],
+        ["s-foot", "footKm", (v) => (v === 0 ? "none mapped" : `${num(v, 1)} km`)],
       ];
       for (const [el, key, fmt] of refs) refLine(q(el), middle(key, R), fmt);
       const listRefs: [string, readonly string[] | null][] = [

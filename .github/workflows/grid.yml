@@ -1,19 +1,12 @@
-name: People, land-cover and buildings grid
+name: People and land-cover grid
 
 # Range-reads Meta's High Resolution Settlement Layer (people by age) and ESA WorldCover
-# (land cover) block by block, and Google Open Buildings 2.5D Temporal (buildings in 2016
-# and 2023) from an overview of each tile, without downloading any of them whole, and
-# writes them as cloud-optimised GeoTIFFs (site/public/grid) that the site's "Within 500 m" section reads
+# (land cover) block by block, without downloading either whole, and writes them as two
+# cloud-optimised GeoTIFFs (site/public/grid) that the site's "Within 500 m" section reads
 # by HTTP range request in the browser. Both sources are fixed releases: run by hand only
 # when Meta or ESA publish a new one.
 on:
   workflow_dispatch:
-    inputs:
-      what:
-        description: "Which grid: all, people-land or buildings"
-        type: choice
-        options: [all, people-land, buildings]
-        default: all
 
 permissions:
   contents: write
@@ -25,7 +18,7 @@ defaults:
 jobs:
   grid:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,10 +27,6 @@ jobs:
       - run: pip install -c constraints.txt -e ".[population]"
         working-directory: pipeline
       - run: python -m zastats grid
-        if: ${{ inputs.what != 'buildings' }}
-        working-directory: pipeline
-      - run: python -m zastats grid-buildings
-        if: ${{ inputs.what != 'people-land' }}
         working-directory: pipeline
       - run: ls -la site/public/grid && cat site/public/grid/meta.json
       - name: Commit grid
@@ -45,5 +34,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
           git add site/public/grid
-          git diff --cached --quiet || git commit -qm "data: grid (Meta HRSL, ESA WorldCover, Google Open Buildings Temporal)"
+          git diff --cached --quiet || git commit -qm "data: people and land-cover grid (Meta HRSL, ESA WorldCover)"
           git push

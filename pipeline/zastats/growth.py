@@ -10,7 +10,13 @@ full-resolution count in tests) instead of downloading the tiles, and sums it on
 
 Writes site/public/grid/buildings.tif (float32, 2 bands: buildings_2016, buildings_2023) and adds a
 "buildings" entry to meta.json. Run with ``python -m zastats grid-buildings`` (``[population]``
-extra plus pyproj); about an hour with 12 threads.
+extra plus pyproj); 30 to 60 minutes with 24 threads.
+
+NOT SHOWN ON THE SITE (2026-12-17). The yearly counts climb even where little was built: within
+500 m, Sea Point went 1,435 (2016) -> 1,489 -> 1,627 (2018) -> 1,619 (2020) -> 1,844 (2023), +28%,
+and Kirstenbosch garden 235 -> 263. Much of the change is the model seeing more in later imagery
+(Sentinel-2B only joined in 2017), not new buildings, so a per-spot "change since 2016" would
+mislead. Kept for a later, better-calibrated release or a comparison against the SA-wide drift.
 """
 
 from __future__ import annotations

@@ -80,7 +80,7 @@ const inSA = (x, y) =>
 
 // --- Population-weighted draw over the grid.
 const tifs = {};
-for (const name of ["people", "land", "buildings"])
+for (const name of ["people", "land"])
   tifs[name] = await (await fromFile(`${root}public/grid/${name}.tif`)).getImage();
 const [pop] = await tifs.people.readRasters({ samples: [0] });
 const cum = new Float64Array(pop.length);
@@ -116,7 +116,6 @@ async function gridAt(centre) {
   return {
     people: grid.summarisePeople(await read(tifs.people), centre, RADIUS),
     land: grid.summariseLand(await read(tifs.land), centre, RADIUS),
-    growth: grid.summariseGrowth(await read(tifs.buildings), centre, RADIUS),
   };
 }
 const rows = [];
@@ -148,7 +147,6 @@ async function worker(queue) {
           built: land.built,
           water_wetland: land.water_wetland,
           bare: land.bare,
-          growth: g.growth.change,
         });
         break;
       } catch (e) {
