@@ -26,17 +26,9 @@ jobs:
     steps:
       - name: List IEC download links
         run: |
-          mkdir -p probe && cd probe
-          for u in "https://results.elections.org.za/home/Downloads/NPE-Results" "https://results.elections.org.za/home/Downloads" "https://results.elections.org.za/home/NPEPublicReports/1334/Downloadable%20Party%20Results/" ; do
-            echo "== $u"; curl -sL -m 300 -A za-stats-probe "$u" -o page.html -w '%{http_code} %{size_download}\n' || true
-            grep -oiE 'href="[^"]+"' page.html | sort -u | head -200 || true
-            cp page.html "$(echo "$u" | md5sum | cut -c1-8).html"
-          done
-          for y in 2024 2021; do curl -s -m 200 -o /dev/null -w "map $y %{http_code} %{size_download}\n" "https://results.elections.org.za/ElectionMap/MapData/$y/nationalWard.js" || true; done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe
-          path: probe
+          curl -sL -m 300 -A za-stats-probe "https://results.elections.org.za/home/Downloads/NPE-Results" -o page.html
+          grep -oiE "[^<>\"' ]{0,120}(NPE|Download|\.csv|\.zip|xlsx|ajax|url:|onclick|getJSON|fetch)[^<>]{0,200}" page.html | sort -u | head -150
+          sed -n '/<script/,/<\/script>/p' page.html | grep -v "^\s*$" | head -150
   elections:
     if: ${{ github.event.inputs.probe != 'true' }}
     runs-on: ubuntu-latest

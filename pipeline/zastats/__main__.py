@@ -8,6 +8,7 @@ nightlights  summarise SUPR-NTL night-time light around each station
 nightlight-tiles  map tiles of SUPR-NTL light over South Africa
 population-tiles  map tiles of where people live (WorldPop 100 m)
 grid       people by age and land cover, as COGs the site range-reads (Meta HRSL, ESA WorldCover)
+grid-buildings  buildings per grid cell in 2016 and 2023 (Google Open Buildings Temporal)
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
@@ -117,6 +118,13 @@ def cmd_grid(args: argparse.Namespace) -> int:
 
     meta = grid.run(args.out, args.areas)
     print(json.dumps({k: meta[k] for k in ("built", "bytes")}), meta["people"]["total_people"])
+    return 0
+
+
+def cmd_grid_buildings(args: argparse.Namespace) -> int:
+    from . import growth
+
+    print(json.dumps(growth.run(args.out, args.areas)))
     return 0
 
 
@@ -249,6 +257,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "grid")
     p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
     p.set_defaults(func=cmd_grid)
+
+    p = sub.add_parser("grid-buildings")
+    p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "grid")
+    p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
+    p.set_defaults(func=cmd_grid_buildings)
 
     p = sub.add_parser("areas")
     p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")

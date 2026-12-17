@@ -44,6 +44,10 @@ const Sub = level === 2 ? "h3" : "h4";
       </button>
     </div>
   </div>
+  <p class="small muted" data-ln="ref-note" hidden>
+    "SA middle" is the middle value of the same figure around 400 spots picked at random where South Africans
+    live (weighted by population), for comparison only.
+  </p>
   <p class="small muted" data-ln="status" aria-live="polite">
     Read live from Overture Maps when you reach this section.
   </p>
@@ -138,6 +142,35 @@ const Sub = level === 2 ? "h3" : "h4";
       </p>
     </section>
 
+    <section class="card ln-card" aria-labelledby="ln-growth-h">
+      <Sub id="ln-growth-h">Buildings, 2016 and 2023</Sub>
+      <dl class="facts">
+        <div>
+          <dt>Mid-2016</dt>
+          <dd class="num" data-ln="g-2016">
+            –
+          </dd>
+        </div>
+        <div>
+          <dt>Mid-2023</dt>
+          <dd class="num" data-ln="g-2023">
+            –
+          </dd>
+        </div>
+        <div class="wide">
+          <dt>Change</dt>
+          <dd class="num" data-ln="g-change">
+            –
+          </dd>
+        </div>
+      </dl>
+      <p class="small muted ln-note">
+        Buildings Google's model detects from Sentinel-2 satellite images each year (Open Buildings 2.5D
+        Temporal, CC BY 4.0). The same model both years, so the change is like for like, but its counts differ
+        from the traced footprints above. Change is shown only where at least 25 buildings stood in 2016.
+      </p>
+    </section>
+
     <section class="card ln-card" aria-labelledby="ln-streets-h">
       <Sub id="ln-streets-h">Streets</Sub>
       <dl class="facts">
@@ -204,18 +237,20 @@ const Sub = level === 2 ? "h3" : "h4";
     shareLabel,
     sourcesLabel,
   } from "../lib/live/text";
-  import { num } from "../lib/format";
+  import { num, pct } from "../lib/format";
+  import { middle } from "../lib/live/reference";
 
   /** A labelled bar per row; `text` replaces the plain count, `max` fixes the scale (100 for shares). */
   function bars(
     list: HTMLElement,
-    rows: { label: string; count: number; text?: string }[],
+    rows: { label: string; count: number; text?: string; key?: string }[],
     fixedMax?: number,
   ) {
     list.replaceChildren();
     const max = fixedMax ?? Math.max(1, ...rows.map((r) => r.count));
     for (const r of rows) {
       const li = document.createElement("li");
+      if (r.key) li.dataset["key"] = r.key;
       const label = document.createElement("span");
       label.className = "ln-label";
       label.textContent = r.label;
@@ -232,6 +267,17 @@ const Sub = level === 2 ? "h3" : "h4";
       li.append(label, value, track);
       list.append(li);
     }
+  }
+
+  /** "SA middle: 1 200" under a figure, or nothing when there is no reference for this radius. */
+  function refLine(target: HTMLElement, value: number | null, fmt: (v: number) => string) {
+    const host = target.parentElement!;
+    host.querySelector(":scope > .ln-ref")?.remove();
+    if (value === null) return;
+    const el = document.createElement("span");
+    el.className = "ln-ref small muted";
+    el.textContent = `SA middle: ${fmt(value)}`;
+    host.append(el);
   }
 
   function setup(root: HTMLElement) {
@@ -267,6 +313,10 @@ const Sub = level === 2 ? "h3" : "h4";
           : [],
         100,
       );
+      const gr = g?.growth ?? null;
+      q("g-2016").textContent = gr ? peopleLabel(gr.y2016) : "–";
+      q("g-2023").textContent = gr ? peopleLabel(gr.y2023) : "–";
+      q("g-change").textContent = gr && gr.change !== null ? pct(gr.change, 0) : "–";
       const la = g?.land ?? null;
       bars(
         q("l-shares"),
@@ -274,7 +324,12 @@ const Sub = level === 2 ? "h3" : "h4";
           ? la.shares
               .filter((x) => x.share >= 0.005)
               .sort((a, b) => b.share - a.share)
-              .map((x) => ({ label: LAND_LABELS[x.band], count: x.share * 100, text: shareLabel(x.share) }))
+              .map((x) => ({
+                label: LAND_LABELS[x.band],
+                count: x.share * 100,
+                text: shareLabel(x.share),
+                key: x.band,
+              }))
           : [],
         100,
       );
@@ -327,6 +382,45 @@ const Sub = level === 2 ? "h3" : "h4";
       q("bytes").textContent = bytesLabel(r.bytes);
       q("body").hidden = false;
       q("credit").hidden = false;
+      // SA middle values beside each figure (500 m only: that is the radius they were measured at).
+      const R = r.radiusM;
+      const refs: [string, string, (v: number) => string][] = [
+        ["p-total", "people", peopleLabel],
+        ["p-density", "peoplePerKm2", peopleLabel],
+        ["places-total", "places", (v) => num(v)],
+        ["b-count", "buildings", (v) => num(v)],
+        ["b-ha", "perHectare", (v) => num(v, v < 10 ? 1 : 0)],
+        ["b-median", "medianM2", (v) => `${num(v)} m²`],
+        ["b-cover", "coveredShare", shareLabel],
+        ["g-change", "growth", (v) => pct(v, 0)],
+        ["s-density", "streetKmPerKm2", (v) => `${num(v)} km`],
+        ["s-jdensity", "junctionsPerKm2", (v) => num(v)],
+        ["s-foot", "footKm", (v) => `${num(v, 1)} km`],
+      ];
+      for (const [el, key, fmt] of refs) refLine(q(el), middle(key, R), fmt);
+      const listRefs: [string, readonly string[] | null][] = [
+        ["p-ages", ["under5", "age15to24", "age60plus"]],
+        ["l-shares", null],
+      ];
+      for (const [list, keys] of listRefs) {
+        q(list)
+          .querySelectorAll<HTMLElement>("li")
+          .forEach((li, i) => {
+            const key = keys ? keys[i] : li.dataset["key"];
+            const m = key ? middle(key, R) : null;
+            if (m === null) return;
+            const tick = document.createElement("span");
+            tick.className = "bar-ref";
+            tick.style.left = `${Math.min(100, m * 100)}%`;
+            li.querySelector(".bar-track")?.append(tick);
+            const label = document.createElement("span");
+            label.className = "ln-ref small muted";
+            label.textContent = `SA middle: ${shareLabel(m)}`;
+            li.append(label);
+          });
+      }
+      q("ref-note").hidden = middle("people", R) === null;
+
       const missing = [
         !pe && "people",
         !la && "ground cover",
@@ -494,6 +588,16 @@ const Sub = level === 2 ? "h3" : "h4";
   }
   .ln-near :global(.ln-name) {
     font-weight: 600;
+  }
+  .live-nearby :global(.ln-ref) {
+    display: block;
+    font-weight: 400;
+    font-size: 0.8rem;
+    margin-top: 0.15rem;
+  }
+  .ln-bars :global(.ln-ref) {
+    grid-column: 1 / -1;
+    margin-top: 0;
   }
   .ln-note {
     margin: 1rem 0 0;

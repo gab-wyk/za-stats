@@ -130,9 +130,29 @@ async function readWindow(url: string, win: [number, number, number, number], si
   return { col0: win[0], row0: win[1], width: win[2] - win[0], height: win[3] - win[1], bands } as CellWindow;
 }
 
+export interface GrowthSummary {
+  /** Buildings Google's model detects in the circle, mid-2016 and mid-2023 (fractional counts summed). */
+  y2016: number;
+  y2023: number;
+  /** 2023 over 2016, minus 1; null when fewer than MIN_GROWTH_BASE buildings stood in 2016. */
+  change: number | null;
+}
+
+/** Below this many 2016 buildings a percentage change says more about noise than growth. */
+export const MIN_GROWTH_BASE = 25;
+
+export function summariseGrowth(w: CellWindow, centre: LonLat, radiusM: number): GrowthSummary {
+  const idx = cellsInCircle(w, centre, radiusM);
+  const sum = (b: number) => idx.reduce((s, i) => s + (Number(w.bands[b]![i]) || 0), 0);
+  const y2016 = sum(0);
+  const y2023 = sum(1);
+  return { y2016, y2023, change: y2016 >= MIN_GROWTH_BASE ? y2023 / y2016 - 1 : null };
+}
+
 export interface GridResult {
   people: PeopleSummary | null;
   land: LandSummary | null;
+  growth?: GrowthSummary | null;
 }
 
 /** Read both grids around a spot. `base` is the site's base URL ("/za-stats/"). */
@@ -143,14 +163,16 @@ export async function lookupGrid(
   signal?: AbortSignal,
 ): Promise<GridResult> {
   const win = windowFor(centre, radiusM);
-  if (!win) return { people: null, land: null };
+  if (!win) return { people: null, land: null, growth: null };
   const root = new URL(`${base.replace(/\/?$/, "/")}grid/`, location.href).href;
-  const [p, l] = await Promise.allSettled([
+  const [p, l, b] = await Promise.allSettled([
     readWindow(`${root}people.tif`, win, signal),
     readWindow(`${root}land.tif`, win, signal),
+    readWindow(`${root}buildings.tif`, win, signal),
   ]);
   return {
     people: p.status === "fulfilled" ? summarisePeople(p.value, centre, radiusM) : null,
     land: l.status === "fulfilled" ? summariseLand(l.value, centre, radiusM) : null,
+    growth: b.status === "fulfilled" ? summariseGrowth(b.value, centre, radiusM) : null,
   };
 }
