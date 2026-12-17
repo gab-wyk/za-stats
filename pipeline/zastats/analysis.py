@@ -1335,10 +1335,11 @@ def findings(
             (
                 90,
                 "rate",
-                f"Per resident, {name} records {_fmt(t['rate'])} serious crimes per 100,000 people a year "
-                f"(national: {_fmt(t['national'])}): "
+                f"Per resident, {name} records {_fmt(t['eb'] if t.get('eb') is not None else t['rate'])} "
+                "serious crimes (all community-reported crime, thefts included) per 100 000 residents a year, "
+                f"smoothed for small populations (national: {_fmt(t['national'])}): "
                 + _pct_phrase(t["pct"])
-                + ", once small-population noise is allowed for.",
+                + ".",
             )
         )
     exp = {e["key"]: e for e in a["expected"]}

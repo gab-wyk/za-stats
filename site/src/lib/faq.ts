@@ -1,5 +1,5 @@
 /** Questions people search for about an area, answered only from figures we publish. */
-import { lowerText, num, partyName } from "./format";
+import { finYear, lowerText, num, partyName } from "./format";
 import type { Scorecard } from "./scores";
 import type { AreaMeta, Station } from "./types";
 import { aroundText, schoolSummary } from "./extras";
@@ -104,7 +104,8 @@ export function areaFaq(
   if (s.municipality?.name || vote) {
     const bits: string[] = [];
     if (s.municipality?.name) bits.push(`${s.name} falls under ${s.municipality.name}.`);
-    if (audit) bits.push(`Its ${audit.year} audit by the Auditor-General: ${lowerText(audit.label)}.`);
+    if (audit)
+      bits.push(`Its ${finYear(audit.year)} audit by the Auditor-General: ${lowerText(audit.label)}.`);
     const fin = s.municipality?.finance;
     const collected = validCollection(fin);
     if (collected !== null)

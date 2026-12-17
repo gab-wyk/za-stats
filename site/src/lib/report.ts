@@ -74,11 +74,8 @@ const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string
   },
   // Shops and services: the text names only the kinds of place that are there (see highlights).
   convenience: { label: "Shops and services", good: "", poor: "" },
-  gov: {
-    label: "Council",
-    good: "The municipality's books are in order.",
-    poor: "The municipality failed its audit, handed in its accounts late, or cuts water often.",
-  },
+  // Council: the text is the reading's own detail (the Auditor-General outcome and any water cuts).
+  gov: { label: "Council", good: "", poor: "" },
 };
 
 /**
@@ -127,9 +124,12 @@ export function highlights(
           : ""
         : key === "convenience"
           ? convenienceText(r.tone, kinds)
-          : r.tone === "good"
-            ? t.good
-            : t.poor;
+          : key === "gov"
+            ? // The council's own outcome and, where it counts, its water cuts: never a catch-all reason.
+              (r.detail ?? "")
+            : r.tone === "good"
+              ? t.good
+              : t.poor;
     if (!text) continue;
     cands.push({
       key,
@@ -144,6 +144,9 @@ export function highlights(
     if (f.better === null || !f.dist) continue;
     // Ookla speed tests are licensed for non-commercial use only: never a selling point on the report.
     if (f.dist === "internet") continue;
+    // Blue Drop scores how a water authority manages drinking-water quality, not whether the taps run:
+    // a high score is never sold as a strength (Johannesburg scored 98% in 2023 amid months of outages).
+    if (f.dist === "blue" && f.better >= 85) continue;
     if (f.better > 15 && f.better < 85) continue;
     cands.push({
       key: f.dist,

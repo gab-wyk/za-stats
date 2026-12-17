@@ -3,7 +3,7 @@
  * report and compare show exactly the same words. Pure: takes a station and its scorecard.
  */
 import { getMeta } from "./data";
-import { lowerText, num } from "./format";
+import { finYear, lowerText, num } from "./format";
 import type { Scorecard } from "./scores";
 import {
   bandLevel,
@@ -133,7 +133,7 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
       word: card.gov?.word ?? (st === "too_small" ? "Not rated" : "No figure"),
       tone: card.gov?.tone ?? "none",
       // A category, not a percentile: no meter.
-      note: audit ? `${s.municipality?.name ?? "Municipality"}, audit ${audit.year}` : undefined,
+      note: audit ? `${s.municipality?.name ?? "Municipality"}, audit ${finYear(audit.year)}` : undefined,
     },
   ];
 }

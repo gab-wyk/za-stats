@@ -106,3 +106,9 @@ export const partyName = (p: string) => (p.includes("|") ? p.split("|").at(-1)!.
  */
 export const lowerText = (s: string) =>
   s.replace(/[A-Za-zÀ-ÿ]+/g, (w) => (/^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()));
+
+/** A municipal financial year from the year it ends in: 2024 -> "2023-24" (July 2023 to June 2024). */
+export const finYear = (end: number | string) => {
+  const y = Number(end);
+  return Number.isFinite(y) ? `${y - 1}-${String(y).slice(-2)}` : String(end);
+};

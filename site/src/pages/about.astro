@@ -78,8 +78,10 @@ const jsonLd = {
     <p>
       za-stats profiles {num(meta.station_count)} areas that together cover all of South Africa: people,
       night-time activity, amenities, local government and recorded crime. Every number on the site is
-      computed by an open pipeline from the sources listed below. <a href="#areas">What counts as an area</a>{" "}
-      is explained further down.
+      computed by an open pipeline from the sources listed below, except three things carried over from the
+      first version of the site, which has no build script: crime figures before 2015/16, police station
+      locations and ward election results. <a href="#areas">What counts as an area</a> is explained further
+      down.
     </p>
 
     <h2 class="about-contents">Sources and methods, topic by topic</h2>
@@ -406,9 +408,9 @@ const jsonLd = {
           </dd>
         </dl>
         <p class="small muted">
-          Area outlines are {meta.area?.method === "official" ? "official" : "approximate"}, so residents,
-          amenities and neighbours are estimates. Every figure is computed by{" "}
-          <code>pipeline/zastats/analysis.py</code>.
+          Residents, amenities and neighbours are worked out for each
+          {meta.area?.method === "official" ? "official" : "approximate"} police precinct outline. Every
+          figure is computed by <code>pipeline/zastats/analysis.py</code>.
         </p>
       </div>
     </details>
@@ -664,6 +666,12 @@ const jsonLd = {
       <div class="row-body">
         <ul>
           <li>Recorded crime is not all crime: some crimes are rarely reported.</li>
+          <li id="census">
+            Rates per resident divide by Census 2022 counts for each precinct. Census 2022 missed about 31% of
+            people before Stats SA adjusted for it, and demographers question its figures for small areas. So
+            every rate per resident carries more uncertainty than its 95% range shows, and areas that have
+            grown since 2022 read higher than they are.
+          </li>
           <li>Quarterly figures are preliminary and SAPS revises them in its annual release.</li>
           <li>A few new areas have no official boundary yet; their pages have no outline on the map.</li>
           <li>SAPS occasionally publishes a count of −1 after reclassifying a case; these are shown as 0.</li>

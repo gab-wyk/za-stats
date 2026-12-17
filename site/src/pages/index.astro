@@ -59,7 +59,7 @@ const suburbPages = getPilots().map((p) => ({
     <h1>Understand any area in South Africa.</h1>
     <p class="lede">
       Crime per resident, schools, services and the council for {num(meta.station_count)} areas of South
-      Africa, each one a police precinct of a few suburbs. Public data, in plain words.
+      Africa, each one a police precinct. Public data, in plain words.
     </p>
     <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
     <form id="search-form" role="search" autocomplete="off" class="home-search">

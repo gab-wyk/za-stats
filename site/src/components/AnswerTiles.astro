@@ -60,7 +60,8 @@ const extra = (t: (typeof tiles)[number]) =>
   </ul>
   <p class="answers-foot small muted">
     Recorded crime per resident against the South African rate{dataTo ? `, to ${dataTo}` : ""}. Shops and
-    schools are placed among South Africa's rated areas.{" "}
+    schools are placed among South Africa's rated areas. Residents are Census 2022 counts, which are
+    <a href={`${url("about/")}#census`}>less certain for small areas</a>.{" "}
     <a href={`${url("about/")}#scorecard`}>How we rate areas</a>
   </p>
 </section>
