@@ -37,20 +37,27 @@ const rand = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-const vite = await createServer({ root, server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+const vite = await createServer({
+  root,
+  server: { middlewareMode: true },
+  appType: "custom",
+  logLevel: "error",
+});
 const overture = await vite.ssrLoadModule("/src/lib/live/overture.ts");
 const grid = await vite.ssrLoadModule("/src/lib/live/grid.ts");
 
 // --- South Africa's outline, as police-area polygons with bounding boxes for a quick reject.
-const areas = JSON.parse(readFileSync(`${root}../data/canonical/areas.geojson`, "utf8")).features.flatMap((f) => {
-  const g = f.geometry;
-  const polys = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
-  return polys.map((rings) => {
-    const xs = rings[0].map((p) => p[0]);
-    const ys = rings[0].map((p) => p[1]);
-    return { rings, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
-  });
-});
+const areas = JSON.parse(readFileSync(`${root}../data/canonical/areas.geojson`, "utf8")).features.flatMap(
+  (f) => {
+    const g = f.geometry;
+    const polys = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
+    return polys.map((rings) => {
+      const xs = rings[0].map((p) => p[0]);
+      const ys = rings[0].map((p) => p[1]);
+      return { rings, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    });
+  },
+);
 const inRing = (ring, x, y) => {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -63,12 +70,18 @@ const inRing = (ring, x, y) => {
 const inSA = (x, y) =>
   areas.some(
     (a) =>
-      x >= a.box[0] && x <= a.box[2] && y >= a.box[1] && y <= a.box[3] && inRing(a.rings[0], x, y) && !a.rings.slice(1).some((h) => inRing(h, x, y)),
+      x >= a.box[0] &&
+      x <= a.box[2] &&
+      y >= a.box[1] &&
+      y <= a.box[3] &&
+      inRing(a.rings[0], x, y) &&
+      !a.rings.slice(1).some((h) => inRing(h, x, y)),
   );
 
 // --- Population-weighted draw over the grid.
 const tifs = {};
-for (const name of ["people", "land", "buildings"]) tifs[name] = await (await fromFile(`${root}public/grid/${name}.tif`)).getImage();
+for (const name of ["people", "land", "buildings"])
+  tifs[name] = await (await fromFile(`${root}public/grid/${name}.tif`)).getImage();
 const [pop] = await tifs.people.readRasters({ samples: [0] });
 const cum = new Float64Array(pop.length);
 let total = 0;
