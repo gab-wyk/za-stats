@@ -49,9 +49,9 @@ const per = (v: number) => num(v, v < 10 ? 1 : 0);
 
 /** "1.9× the SA rate", or "3 cases" when too few for a rate. */
 function against(c: CrimeRatio): string {
-  return c.count !== null && c.count < MIN_CASES_FOR_RATIO
-    ? `${num(c.count)} ${c.count === 1 ? "case" : "cases"}`
-    : `${ratioText(c.ratio)} the SA rate`;
+  if (c.count !== null && c.count < MIN_CASES_FOR_RATIO)
+    return `${num(c.count)} ${c.count === 1 ? "case" : "cases"}`;
+  return `${ratioText(c.ratio)} the SA rate`;
 }
 
 /**
@@ -72,7 +72,11 @@ function safetySentence(f: VerdictFacts): string {
   if (!b && !c) return `${head}.`;
   const parts = [
     b && `home burglary is ${against(b)}`,
-    c && `theft from cars ${b ? "" : "is "}${against(c)}`,
+    c &&
+      (c.count !== null && c.ratio >= 10
+        ? // Ten times the SA rate or more is mostly cars of people passing through: the count leads.
+          `${num(c.count)} thefts from cars were recorded (${ratioText(c.ratio)} the SA rate per resident)`
+        : `theft from cars ${b ? "" : "is "}${against(c)}`),
   ].filter(Boolean);
   return `${head}; ${parts.join(" and ")}.`;
 }
@@ -100,8 +104,8 @@ function standoutSentence(f: VerdictFacts): string {
       ? `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}${atNational ? `; ${atNational}` : ""}.`
       : s.count !== undefined && s.count < 10 && atNational
         ? // Too few cases for a rate worth quoting: the count against the count the national rate implies.
-          `${cap(s.crime)} is rare in ${f.name}: ${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""}, where ${atNational}.`
-        : `${cap(s.crime)} is rare in ${f.name}: ${per(s.rate)} per 100 000 residents${cases}, against ${per(s.national)} nationally.`;
+          `${num(s.count)} ${s.crime === "murder" ? (s.count === 1 ? "murder was" : "murders were") : s.count === 1 ? `case of ${s.crime} was` : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}, where ${atNational}.`
+        : `${cap(s.crime)} in ${f.name}: ${per(s.rate)} per 100 000 residents${cases}, against ${per(s.national)} nationally.`;
   return "";
 }
 
@@ -122,12 +126,12 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
     const { rank, pass, n, year } = f.schools;
     if (rank >= 80)
       out.push({
-        text: `Matric results in ${f.name} are strong: ${num(pass, 0)}% of candidates at its ${n} schools passed in ${year}.`,
+        text: `${num(pass, 0)}% of matric candidates at ${f.name}'s ${n} schools passed in ${year}.`,
         strength: rank - 50,
       });
     else if (rank < 20)
       out.push({
-        text: `Matric results in ${f.name} are weak: ${num(pass, 0)}% of candidates at its ${n} schools passed in ${year}.`,
+        text: `${num(pass, 0)}% of matric candidates at ${f.name}'s ${n} schools passed in ${year}.`,
         strength: 50 - rank,
       });
   }
@@ -140,7 +144,7 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
     if (pct >= 85 && kinds.length)
       out.push({
         // The number is every kind together: never "185 health facilities" when most are bus stops.
-        text: `Everyday places are close at hand: ${num(total)} are mapped in ${f.name}, among them ${what}.`,
+        text: `${num(total)} everyday places are mapped in OpenStreetMap in ${f.name}, among them ${what}.`,
         strength: pct - 55,
       });
     else if (pct < 15)

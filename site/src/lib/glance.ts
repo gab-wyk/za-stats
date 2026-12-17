@@ -3,7 +3,7 @@
  * report and compare show exactly the same words. Pure: takes a station and its scorecard.
  */
 import { getMeta } from "./data";
-import { finYear, lowerText, num } from "./format";
+import { finYear, num } from "./format";
 import type { Scorecard } from "./scores";
 import {
   bandLevel,
@@ -60,6 +60,28 @@ export function carNoteText(name: string, c: CarNote): string {
   return `Theft from cars in ${name} is recorded at ${ratioText(c.ratio)} the SA rate per resident. It is counted where a car is broken into, not where its owner lives: if many cars parked here belong to people who come to work or shop, this one figure overstates what happens to residents' own cars. The figures do not show how many do. Nothing else is discounted: the highest of murder, rape and serious assault here is ${ratioText(c.resident)} the SA rate.`;
 }
 
+/** The Auditor-General's outcome in its own terms, never a verdict of ours. */
+export const AG_WORDS: Record<string, string> = {
+  unqualified: "Clean audit",
+  unqualified_emphasis_of_matter: "Unqualified, with findings",
+  qualified: "Qualified audit",
+  adverse: "Adverse audit",
+  disclaimer: "Disclaimer of opinion",
+  outstanding: "Accounts not submitted",
+};
+
+/** Where a crime percentile falls, in fifths: two exact percentiles from noisy rates claim too much. */
+export function crimeFifth(pct: number): string {
+  const f = fifth(Math.max(0, Math.min(99.9, pct)));
+  return [
+    "among the 20% of SA areas with the least",
+    "below the middle of SA areas",
+    "around the middle of SA areas",
+    "above the middle of SA areas",
+    "among the 20% of SA areas with the most",
+  ][f]!;
+}
+
 export function glanceTiles(s: Station, card: Scorecard): Tile[] {
   const st = card.status.status;
   const unrated =
@@ -75,10 +97,14 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
           key,
           label,
           word: r.word,
-          tone: r.tone,
+          // A low recorded break-in rate is not a sign of safety: many break-ins are never reported.
+          tone: key === "property" && r.tone === "good" ? "neutral" : r.tone,
           level: bandLevel(r.band ?? 2),
           note: r.note,
-          lines: [r.share ? `Nationally: ${lowerText(r.share)}` : "", r.local ?? ""].filter(Boolean),
+          lines: [
+            r.pct !== undefined ? `Nationally: ${crimeFifth(r.pct)}` : "",
+            key === "property" ? "Counts only what is reported to police; many break-ins are not" : "",
+          ].filter(Boolean),
           meter: `${r.word}, recorded crime per resident`,
         }
       : { key, label, word: unrated.word, tone: "none", note: unrated.note };
@@ -88,32 +114,40 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
   const counts = schoolCounts(s);
   // Enough matric schools, but most high schools have no public result: withheld, never rated on the few.
   const gated = Boolean(s.schools && counts.high > 0 && !schoolsGate(counts));
+  const sm = getMeta().area?.schools;
+  const pass = sm?.national_pass ?? null;
   const schools: Tile = card.schools
     ? {
         key: "schools",
         label: "Schools",
-        word: card.schools.word,
-        tone: card.schools.tone,
-        level: fifth(card.schools.pct),
-        note:
-          m?.pct !== null && m?.pct !== undefined
-            ? `Matric pass ${num(m.pct, 0)}%, ${m.schools} schools`
-            : undefined,
+        word: `${num(m!.pct!, 0)}% passed matric`,
+        tone: "none",
+        note: `${m!.schools} schools${sm?.nsc_year ? `, ${sm.nsc_year}` : ""}${pass ? ` · South Africa: ${num(pass, 0)}%` : ""}. A pass rate says who passed, not how well`,
       }
     : {
         key: "schools",
         label: "Schools",
-        word: gated ? "Not rated" : s.schools ? "Too few to rate" : unplaced ? "Not mapped" : "No schools",
+        word: gated
+          ? "Too few results published"
+          : s.schools
+            ? "Too few wrote matric"
+            : unplaced
+              ? "Not mapped"
+              : "No schools",
         tone: "none",
         note: gated
           ? SCHOOLS_GATED_NOTE(counts.rated, counts.high)
           : s.schools
-            ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a rating needs ${MIN_RATED_SCHOOLS}`
+            ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a pass rate needs ${MIN_RATED_SCHOOLS}`
             : unplaced
               ? `The DBE list gives no locations for ${s.province} schools`
               : undefined,
       };
   const hospital = s.access?.find((a) => a.key === "hospital");
+  // Clinics, pharmacies, food shops, transport stops, parks and libraries mapped inside the area.
+  const places = s.amenities
+    ? s.amenities.counts.filter((c) => c.key !== "schools").reduce((a, c) => a + c.in_area, 0)
+    : null;
   const audit = s.municipality?.audit.at(-1);
   return [
     crime("violent", "Violent crime"),
@@ -122,16 +156,25 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
     {
       key: "convenience",
       label: "Shops and services",
-      word: card.convenience?.word ?? (st === "too_small" ? "Not rated" : "No figure"),
-      tone: card.convenience?.tone ?? "none",
-      level: card.convenience ? fifth(card.convenience.pct) : undefined,
-      note: hospital ? `Hospital ${num(hospital.km, hospital.km < 10 ? 1 : 0)} km` : undefined,
+      word:
+        card.convenience && places !== null
+          ? `${num(places)} places mapped`
+          : st === "too_small"
+            ? "Not rated"
+            : "No figure",
+      tone: "none",
+      note: [
+        hospital ? `Nearest hospital ${num(hospital.km, hospital.km < 10 ? 1 : 0)} km` : "",
+        card.convenience ? "OpenStreetMap: coverage varies, so a low count can mean not mapped yet" : "",
+      ]
+        .filter(Boolean)
+        .join(". "),
     },
     {
       key: "gov",
       label: "Council",
-      word: card.gov?.word ?? (st === "too_small" ? "Not rated" : "No figure"),
-      tone: card.gov?.tone ?? "none",
+      word: audit ? (AG_WORDS[audit.code] ?? audit.label) : st === "too_small" ? "Not rated" : "No figure",
+      tone: "none",
       // A category, not a percentile: no meter.
       note: audit ? `${s.municipality?.name ?? "Municipality"}, audit ${finYear(audit.year)}` : undefined,
     },

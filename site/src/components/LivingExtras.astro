@@ -5,7 +5,7 @@
  */
 import type { AreaMeta, ResidentFigures, Station } from "../lib/types";
 import { num } from "../lib/format";
-import { airWord, driveTime, residentsWhere, wsaShort } from "../lib/living";
+import { airStandard, driveTime, residentsWhere, wsaShort } from "../lib/living";
 import { hubInside } from "../lib/scores";
 
 interface Props {
@@ -212,11 +212,10 @@ const riskWord = (v: number | null) =>
           </div>
         </dl>
         <p class="small muted">
-          Yearly average of the fine dust and smoke that does most harm to health: {airWord(l.air.pm25)} for
-          South Africa, where the middle area has {num(lm.air.median ?? 0, 1)}. The WHO guideline is{" "}
-          {lm.air.who}, South Africa's legal limit 20. Estimated from satellites and ground monitors by{" "}
-          {lm.air.source} ({lm.air.license}), about 1 km across, so it smooths over a busy road or a factory
-          next door.
+          Yearly average of the fine dust and smoke that does most harm to health: {airStandard(l.air.pm25)}.
+          The middle area in South Africa has {num(lm.air.median ?? 0, 1)}. Estimated from satellites and
+          ground monitors by {lm.air.source} ({lm.air.license}), about 1 km across, so it smooths over a busy
+          road or a factory next door.
         </p>
       </section>
     )}

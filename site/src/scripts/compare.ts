@@ -206,12 +206,10 @@ export async function initCompare(): Promise<void> {
       cls = "",
       score?: (c: AreaCard) => number | undefined,
     ) => {
-      // The best area on a rated row gets a mark, when the areas differ.
-      const scores = score ? cards.map(score) : [];
-      const top = Math.max(...scores.filter((x): x is number => x !== undefined));
-      const rated = scores.filter((x) => x !== undefined).length;
-      const isBest = (i: number) =>
-        rated > 1 && scores[i] === top && scores.filter((x) => x === top).length < rated;
+      // No "Best" mark: compare shows figures side by side and leaves the judgement to the reader
+      // (credibility audit, Dec 2026). The score argument is kept for callers but unused.
+      void score;
+      const isBest = (_i: number) => false;
       const block = el("div", "compare-stack-row");
       block.append(el("div", "compare-stack-label", label));
       const dl = el("ul");
@@ -265,7 +263,7 @@ export async function initCompare(): Promise<void> {
       short.append(li);
     });
     addRow("Residents (Census 2022)", (c) => num(c.population), "num");
-    section("Ratings, the same as on each area page");
+    section("Headline figures, the same as on each area page");
     for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
       addRow(
         t0.label,
@@ -366,14 +364,12 @@ export async function initCompare(): Promise<void> {
     const wrap = el("div");
     wrap.style.marginTop = "1.5rem";
     card.style.marginTop = "1rem";
-    // The answer in a line: which area comes out better on each rated question.
+    // In a line: which area records less crime per resident, as a recorded figure, not a verdict.
     const takeaway = el("p", "compare-takeaway");
     const better: string[] = [];
     const phrase: Record<string, string> = {
-      violent: "less violent crime",
-      property: "fewer break-ins and less car crime",
-      schools: "better matric results",
-      convenience: "more shops and services close by",
+      violent: "less recorded violent crime per resident",
+      property: "fewer recorded break-ins and car crimes per resident",
     };
     for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
       const p = phrase[t0.key];

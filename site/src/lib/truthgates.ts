@@ -175,7 +175,8 @@ export const TRUTH_GATES: TruthGate[] = [
       for (const [id, s] of ctx.stations) {
         if (!gatedSchools(schoolCounts(s))) continue;
         if (ctx.cards.get(id)!.schools) out.push(`${id} has a schools rating`);
-        if (s.schools && tile(ctx, id, "schools").word !== "Not rated") out.push(`${id} tile reads a rating`);
+        if (s.schools && tile(ctx, id, "schools").word !== "Too few results published")
+          out.push(`${id} tile reads a rating`);
         if ((s.schools?.matric?.schools ?? 0) >= scale.MIN_RATED_SCHOOLS) withheld++;
       }
       return [...out, ...atLeast(withheld, 1, "withheld schools tiles")];
@@ -201,15 +202,15 @@ export const TRUTH_GATES: TruthGate[] = [
   {
     id: "schools-named",
     sprint: 1,
-    name: "schools gate: Sandton, Douglasdale and Randburg read 'Not rated', with the IEB note",
+    name: "schools gate: Sandton, Douglasdale and Randburg read 'Too few results published', with the IEB note",
     check: (ctx) =>
       ["sandton", "douglasdale", "randburg"]
         .filter((id) => {
           if (!ctx.stations.has(id)) return true;
           const t = tile(ctx, id, "schools");
-          return t.word !== "Not rated" || !/IEB/.test(t.note ?? "");
+          return t.word !== "Too few results published" || !/IEB/.test(t.note ?? "");
         })
-        .map((id) => `${id} schools tile is not "Not rated" with the IEB note`),
+        .map((id) => `${id} schools tile is not 'Too few results published' with the IEB note`),
   },
   {
     id: "one-basis",
@@ -385,14 +386,14 @@ export const TRUTH_GATES: TruthGate[] = [
   {
     id: "recorded-lines",
     sprint: 1,
-    name: "says 'recorded', with the national and city positions as secondary lines",
+    name: "says 'recorded', with the national position (in fifths) as a secondary line",
     check: (ctx) =>
       rated(ctx)
         .filter(([id]) => {
           const t = tile(ctx, id, "violent");
           return (
             !/^Recorded/.test(t.note ?? "") ||
-            !/Nationally: (worse|better) than/.test((t.lines ?? []).join(" "))
+            !/Nationally: (among|below|around|above) (the )?/.test((t.lines ?? []).join(" "))
           );
         })
         .map(([id]) => id),

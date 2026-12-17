@@ -36,7 +36,7 @@ describe("verdict", () => {
 
   it("leads with safety, naming the area, and contrasts the two kinds of crime", () => {
     expect(verdict(base)).toBe(
-      "Recorded violent crime in Testville is below the SA rate per resident; home burglary is 1,9× the SA rate and theft from cars 35× the SA rate.",
+      "Recorded violent crime in Testville is below the SA rate per resident; home burglary is 1,9× the SA rate and 3\u00a0000 thefts from cars were recorded (35× the SA rate per resident).",
     );
   });
 
@@ -79,16 +79,17 @@ describe("verdict", () => {
       commute: { hub: "Cape Town CBD", text: "6 min", min: 6 },
       council: { muni: "City of Test", code: "unqualified", year: 2024 },
     });
-    expect(v).toContain("Matric results in Testville are weak");
-    expect(v).toContain("Everyday places are close at hand");
+    expect(v).toContain("70% of matric candidates at Testville's 5 schools passed in 2024");
+    expect(v).toContain("everyday places are mapped in OpenStreetMap in Testville");
     expect(v).not.toContain("Cape Town CBD"); // third-strongest: dropped
     expect(v).not.toMatch(/busy at night|well served by shops, schools/);
   });
 
   it("never praises schools when the schools rating is low", () => {
     const v = verdict({ ...base, schools: { rank: 5, pass: 60, n: 4, year: 2024 } });
-    expect(v).not.toMatch(/schools passed.*strong|strong/);
-    expect(v).toContain("weak");
+    // Figures, never a judgement word about the schools.
+    expect(v).not.toMatch(/\b(strong|weak)\b/);
+    expect(v).toContain("60% of matric candidates");
   });
 
   it("reports a zero-count standout as no recorded cases, not a smoothed rate", () => {

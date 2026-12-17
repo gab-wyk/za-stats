@@ -1,8 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getIndex, getMeta, getPilots, getStation, inlineJson } from "../lib/data";
-import { METROS } from "../lib/rankings";
-import { shownPresets } from "../lib/presets";
+import { areaRows } from "../lib/areatable";
 import { getScorecard, verdict } from "../lib/scores";
 import { glanceTiles } from "../lib/glance";
 import { num } from "../lib/format";
@@ -29,9 +28,8 @@ const popularRows = [
     (r): r is NonNullable<typeof r> => Boolean(r) && !(r as { nonresidential?: string }).nonresidential,
   );
 // The first row is not a red one.
-const firstCalm = popularRows.findIndex((r) => getScorecard(r.id).violent?.tone !== "poor");
-const popular =
-  firstCalm > 0 ? [popularRows[firstCalm]!, ...popularRows.filter((_, i) => i !== firstCalm)] : popularRows;
+const popular = popularRows;
+const popularCells = new Map(areaRows(popular.map((r) => r.id)).map((r) => [r.id, r.cells]));
 const description = `What's recorded, what's nearby, who runs it: a free, plain profile of every police-precinct area in South Africa: recorded crime against the SA rate, trends, schools, amenities and local government for ${num(meta.station_count)} areas.`;
 const jsonLd = {
   "@context": "https://schema.org",
@@ -84,6 +82,9 @@ const suburbPages = getPilots().map((p) => ({
       <button class="linklike small" type="button" id="locate">
         Or use my location
       </button>
+      <a class="small home-pin" href={url("place/")}>
+        Or drop a pin on a map
+      </a>
       <div id="status" role="status" aria-live="polite" class="small"></div>
       <ul id="results" class="results" aria-label="Search results"></ul>
     </form>
@@ -117,21 +118,27 @@ const suburbPages = getPilots().map((p) => ({
   </section>
 
   <section class="home-section" aria-labelledby="popular-h">
-    <h2 id="popular-h">Popular areas</h2>
+    <h2 id="popular-h">Examples</h2>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="popular-h">
       <table class="index-table popular-table">
         <thead>
           <tr>
             <th scope="col">Area</th>
             <th scope="col">City</th>
-            <th scope="col">Violent crime (recorded, against the SA rate)</th>
-            <th scope="col">Crime trend</th>
-            <th scope="col">Schools</th>
+            <th scope="col" class="r">
+              Murders, {meta.latest_year}
+            </th>
+            <th scope="col" class="r">
+              Murder rate per 100 000
+            </th>
+            <th scope="col" class="r">
+              Matric pass
+            </th>
           </tr>
         </thead>
         <tbody>
           {popular.map((r) => {
-            const c = getScorecard(r.id);
+            const c = popularCells.get(r.id)!;
             return (
               <tr>
                 <th scope="row">
@@ -142,46 +149,19 @@ const suburbPages = getPilots().map((p) => ({
                     .replace(/ District$/, "")
                     .replace(/^City of /, "")}
                 </td>
-                <td class={`tone-${c.violent?.tone ?? "none"}`}>{c.violent?.word ?? "–"}</td>
-                <td class={`tone-${c.direction?.tone ?? "none"}`}>{c.direction?.word ?? "–"}</td>
-                <td class={`tone-${c.schools?.tone ?? "none"}`}>{c.schools?.word ?? "Too few to rate"}</td>
+                <td class="r num">{c.murders.text}</td>
+                <td class="r num">{c.murderRate.text}</td>
+                <td class="r num">{c.matric.text}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
-  </section>
-
-  <section class="home-section split" aria-labelledby="finder-h">
-    <h2 id="finder-h">Not sure where to look?</h2>
-    <div>
-      <p class="muted">
-        Pick who it's for and the city or province you're looking in, and we rank its areas. Each list has
-        minimums, so a place with violent crime above the SA rate or few everyday places can't make it.
-      </p>
-      <ul class="plain-links">
-        {shownPresets().map((p) => (
-          <li>
-            <a href={url(`finder/?for=${p.key}`)}>{p.label}</a>
-          </li>
-        ))}
-        <li>
-          <a href={url("finder/")}>Set your own</a>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="home-section split" aria-labelledby="rank-h">
-    <h2 id="rank-h">Areas ranked, by city</h2>
-    <ul class="plain-links cols">
-      {METROS.map((m) => (
-        <li>
-          <a href={url(`rankings/${m.slug}/`)}>{m.name}</a>
-        </li>
-      ))}
-    </ul>
+    <p class="small muted">
+      Recorded crime from SAPS; residents from Census 2022. "Too few": under 5 murders, too few for a rate.{" "}
+      <a href={url("rankings/")}>Every area, by city and province</a>
+    </p>
   </section>
 
   <section class="home-section split" aria-labelledby="why-h">

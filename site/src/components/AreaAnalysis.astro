@@ -7,8 +7,8 @@
 import type { Station } from "../lib/types";
 import { getAnalysis, getMeta } from "../lib/data";
 import { logPosition, num, pValue, pct, times } from "../lib/format";
-import { areaUrl, url } from "../lib/paths";
-import { analysisView, fewCasesText } from "../lib/analysisview";
+import { url } from "../lib/paths";
+import { analysisView } from "../lib/analysisview";
 
 interface Props {
   station: Station;
@@ -19,26 +19,15 @@ const nat = getAnalysis();
 const label = (k: string) => nat.labels[k] ?? k;
 const latest = getMeta().latest_year;
 
-const findings = a?.findings ?? [];
+// Credibility audit (Dec 2026): no peer or model-expected comparisons on area pages.
+const findings = (a?.findings ?? []).filter((f) => f.kind !== "peers" && f.kind !== "expected");
 const topFindings = findings.slice(0, 6);
 const moreFindings = findings.slice(6);
 
-const expectedText = {
-  above: "Well above expected",
-  below: "Well below expected",
-  "in-line": "In line",
-} as const;
-/** The model's spread is wide, so a large gap can still be "not unusual". Say so rather than "In line". */
-function expectedWords(e: { label: keyof typeof expectedText; ratio: number | null }): string {
-  if (e.label !== "in-line" || e.ratio === null) return expectedText[e.label];
-  if (e.ratio >= 1.5) return "Higher, but not unusual for the model";
-  if (e.ratio <= 1 / 1.5) return "Lower, but not unusual for the model";
-  return "In line";
-}
 const trendText = { rising: "Rising", falling: "Falling", "no-clear-trend": "No clear trend" } as const;
 const clusterText = {
-  hot: "Hotspot",
-  cold: "Cold spot",
+  hot: "High, with high neighbours",
+  cold: "Low, with low neighbours",
   "high-outlier": "High outlier",
   "low-outlier": "Low outlier",
 } as const;
@@ -51,20 +40,16 @@ const clusterHelp = {
 
 // Below 5 murders: the count with plain words, never a ratio, smoothed rate or rank (judge R3, J2).
 const view = analysisView(s);
-const totalStanding = view?.standing.total;
-const murderStanding = view?.standing.murder;
 const mix = (a?.mix ?? []).filter((m) => (m.count ?? 0) >= 5).slice(0, 8);
 const nationalShare = Object.fromEntries(nat.mix_national.map((m) => [m.key, m.share]));
-const thisRow = a?.rates.find((r) => r.key === "total");
 ---
 
 {a && (
   <section aria-labelledby="h-analysis" class="analysis" style="margin-top:1rem">
     <h3 id="h-analysis">What the numbers say</h3>
     <p class="small muted" style="margin-top:-.25rem">
-      {s.name} tested against the {num(nat.n)} areas in the country with a resident count: per resident,
-      against a model of what an area like it should record, against its closest peers, over ten years and
-      against its neighbours. <a href={url("analysis/")}>National analysis</a> ·{" "}
+      {s.name} tested against the {num(nat.n)} areas in the country with a resident count: per resident, over
+      ten years and against its neighbours. <a href={url("analysis/")}>National analysis</a> ·{" "}
       <a href={`${url("about/")}#analysis`}>How it works</a>
     </p>
 
@@ -152,131 +137,7 @@ const thisRow = a?.rates.find((r) => r.key === "total");
           would suggest.
         </p>
       </div>
-
-      <div class="card">
-        <h3>Actual against expected</h3>
-        <p class="small muted">
-          What a statistical model expects for an area with this many residents, this density, night-time
-          light and amenities, in {s.province}. The line is 1× (as expected); the scale runs from ¼× to 4×.
-        </p>
-        <div class="expected">
-          {a.expected.map((e, i) =>
-            view?.expected[i]?.few ? (
-              <div class="exp-row" data-few-murders>
-                <span>{label(e.key)}</span>
-                <span class="ratio-track" aria-hidden="true">
-                  <span class="mid" />
-                </span>
-                <span class="num r">–</span>
-                <span class="small exp-label">{fewCasesText(e.actual)}</span>
-              </div>
-            ) : (
-              <div class={`exp-row ${e.label}`}>
-                <span>{label(e.key)}</span>
-                <span class="ratio-track" aria-hidden="true">
-                  <span class="mid" />
-                  <span class="dot" style={`left:${logPosition(e.ratio)}%`} />
-                </span>
-                <span class="num r">{times(e.ratio)}</span>
-                <span class="small exp-label">
-                  {expectedWords(e)}
-                  <span class="muted">
-                    {" "}
-                    ({num(e.actual)} vs {num(e.expected)})
-                  </span>
-                </span>
-              </div>
-            ),
-          )}
-        </div>
-        <p class="small muted">
-          "Well above" or "well below" means the gap survives a test across all areas at once, with at most
-          one in ten such flags expected to be chance. The model explains only part of why areas differ, so
-          gaps of 2× or more are often still within its usual spread: they are worth a question, not a
-          conclusion.
-        </p>
-      </div>
     </div>
-
-    {a.peers && (
-      <div class="card" style="margin-top:1rem">
-        <h3>Compared with the most similar areas</h3>
-        <p class="small muted">
-          The {a.peers.areas.length} areas anywhere in South Africa most like {s.name} in residents, density,
-          night-time light, lit land and amenities per resident.
-          {totalStanding && (
-            <>
-              {" "}
-              {s.name} ranks <strong>{totalStanding.rank}</strong> of {totalStanding.of} on serious crime per
-              resident ({times(totalStanding.ratio)} the peer median)
-              {murderStanding && (
-                <>
-                  {" "}
-                  and <strong>{murderStanding.rank}</strong> of {murderStanding.of} on murder
-                </>
-              )}
-              .
-            </>
-          )}
-        </p>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Compared with the most similar areas">
-          <table class="compact">
-            <thead>
-              <tr>
-                <th>Area</th>
-                <th>Province</th>
-                <th class="r">Residents</th>
-                <th class="r">Serious crime per 100k</th>
-                <th class="r">Murder per 100k</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="this">
-                <th scope="row">{s.name} (this area)</th>
-                <td>{s.province}</td>
-                <td class="r num">{num(a.population)}</td>
-                <td class="r num">{num(thisRow?.eb)}</td>
-                <td class="r num" data-murders={a.rates.find((r) => r.key === "murder")?.count} data-own>
-                  {view?.ownMurder.note ? (
-                    <span class="small" data-few-murders>
-                      {view.ownMurder.note}
-                    </span>
-                  ) : (
-                    num(view?.ownMurder.rate, 1)
-                  )}
-                </td>
-              </tr>
-              {a.peers.areas.map((p, i) => (
-                <tr>
-                  <td>
-                    <a href={areaUrl(p.id)}>{p.name}</a>
-                  </td>
-                  <td class="small">{p.province}</td>
-                  <td class="r num">{num(p.population)}</td>
-                  <td class="r num">{num(p.total_rate)}</td>
-                  <td class="r num" data-murders={p.murder_count ?? undefined}>
-                    {(() => {
-                      const m = view?.peerMurder[i];
-                      return m?.note ? (
-                        <span class="small" data-few-murders>
-                          {m.note}
-                        </span>
-                      ) : (
-                        num(m?.rate, 1)
-                      );
-                    })()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p class="small muted">
-          Rates here are smoothed for small populations (empirical Bayes). Where an area recorded fewer than 5
-          murders, its murder figure is the count: there are too few cases to compare reliably.
-        </p>
-      </div>
-    )}
 
     <div class="grid grid-2" style="margin-top:1rem">
       <div class="card">
@@ -291,7 +152,7 @@ const thisRow = a?.rates.find((r) => r.key === "total");
               <tr>
                 <th>Crime</th>
                 <th class="r">Per year</th>
-                <th>Verdict</th>
+                <th>Direction</th>
                 <th class="r">South Africa</th>
               </tr>
             </thead>

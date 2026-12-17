@@ -42,7 +42,7 @@ const peaks = chartData.seasonality.map((c) => {
   const i = vals.reduce<number>((best, v, j) => ((v ?? 0) > (vals[best] ?? 0) ? j : best), 0);
   return `${lowerText(c.label)} in ${monthsFy[i]} (${num(vals[i], 2)})`;
 });
-const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, hotspots, ten-year trends and the areas furthest from what their make-up predicts.`;
+const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, where crime clusters, ten-year trends and the areas furthest from what their make-up predicts.`;
 ---
 
 <Base title="National analysis" description={description}>
@@ -295,7 +295,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
             <tr>
               <th>Crime</th>
               <th class="r">Moran's I</th>
-              <th class="r">Hotspot areas</th>
+              <th class="r">High-with-high areas</th>
               <th class="r">Cold-spot areas</th>
               <th class="r">Outliers</th>
             </tr>
@@ -316,11 +316,11 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         </table>
       </div>
       <p class="small">
-        <a href={url("")}>See the hotspots on the map</a> (choose "Hotspots").
+        <a href={url("")}>See the clusters on the map</a> (choose "Crime clusters").
       </p>
     </div>
     <div class="card">
-      <h3>Strongest murder hotspots</h3>
+      <h3>Strongest murder clusters</h3>
       <p class="small muted">
         Areas in significant high-high clusters, by how far their own rate sits above average.
       </p>

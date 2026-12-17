@@ -113,6 +113,10 @@ export function highlights(
     const r = card[key as "violent"];
     if (!t) continue;
     if (!r || r.tone === "fair" || r.tone === "neutral") continue;
+    // Schools: the tile gives the pass rate itself; "better than most areas" is a judgement.
+    if (key === "schools") continue;
+    // A low recorded break-in rate is never a selling point: many break-ins go unreported.
+    if (key === "property" && r.tone === "good") continue;
     // Crime readings: high percentile = more crime. Others: high = better.
     const crime = key === "violent" || key === "property" || key === "direction";
     // Council and trend are categories: they count, but never outrank a far-from-middle percentile.
@@ -133,7 +137,12 @@ export function highlights(
     if (!text) continue;
     cands.push({
       key,
-      head: `${t.label}: ${lcFirst(r.word)}.`,
+      // Crime and trend readings are comparisons with the SA rate or a tested direction; the others
+      // carry their figures in the text, so the head names the topic only (no "excellent", "sound").
+      head:
+        key === "violent" || key === "property" || key === "direction"
+          ? `${t.label}: ${lcFirst(r.word)}.`
+          : `${t.label}:`,
       text,
       tone: r.tone,
       // Ratings outrank single figures at the same distance from the middle.
@@ -147,6 +156,8 @@ export function highlights(
     // Blue Drop scores how a water authority manages drinking-water quality, not whether the taps run:
     // a high score is never sold as a strength (Johannesburg scored 98% in 2023 amid months of outages).
     if (f.dist === "blue" && f.better >= 85) continue;
+    // Likewise a low recorded crime figure: recorded crime is lowest where little is reported.
+    if (f.dist.startsWith("rate-") && f.better >= 85) continue;
     if (f.better > 15 && f.better < 85) continue;
     cands.push({
       key: f.dist,
@@ -422,4 +433,14 @@ export function standOutFigs(s: Station, t: ReturnType<typeof areaTopics>): Plac
 /** The strengths and watch-outs for an area: the report's and the area page's "What stands out". */
 export function standOut(s: Station, t: ReturnType<typeof areaTopics>, n: number) {
   return highlights(t.card, standOutFigs(s, t), n, amenityKinds(s));
+}
+
+/** The key figures as one neutral list: the furthest from the national middle first, no strengths or warnings. */
+export function keyPoints(h: { good: Point[]; watch: Point[] }, n: number): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; out.length < n && (i < h.watch.length || i < h.good.length); i++) {
+    if (h.watch[i]) out.push(h.watch[i]!);
+    if (out.length < n && h.good[i]) out.push(h.good[i]!);
+  }
+  return out;
 }

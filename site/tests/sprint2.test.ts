@@ -63,7 +63,7 @@ describe("F6 murder on one basis", () => {
   it("sets a small count against the count the national rate implies, never against a rate", () => {
     const v = writeVerdict(facts(1, 2.1)).replace(/[\u00a0\u202f]/g, " ");
     expect(v).toMatch(
-      /1 case in 2025\/26, where the national rate of 37 per 100 000 residents would mean about 20 for its 54 000 residents/,
+      /1 murder was recorded in [^.]* in 2025\/26, where the national rate of 37 per 100 000 residents would mean about 20 for its 54 000 residents/,
     );
     expect(v).not.toMatch(/case[^.]*against 37 per 100 000/);
   });

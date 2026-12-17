@@ -14,7 +14,8 @@ export interface LayoutProblem {
     | "page-too-wide"
     | "off-screen"
     | "text-cut-off"
-    | "text-outside-cell";
+    | "text-outside-cell"
+    | "text-squeezed";
   a: string;
   b?: string;
 }
@@ -90,6 +91,19 @@ export function findLayoutProblems(): LayoutProblem[] {
     if (skip(el) || !visible(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(n);
+    // Text squeezed into a column a few letters wide ("Key figures" one letter per line, Dec 2026):
+    // nothing overlaps, but a sentence that wraps every three letters or fewer is unreadable.
+    const words = n.textContent.trim();
+    if (words.length >= 30) {
+      const lines = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 2).length;
+      if (lines >= 8 && words.length / lines < 4) {
+        const label = describe(el, n.textContent);
+        if (!offscreen.has("squeezed|" + label)) {
+          offscreen.add("squeezed|" + label);
+          problems.push({ kind: "text-squeezed", a: label });
+        }
+      }
+    }
     for (const r of range.getClientRects()) {
       if (r.width < 2 || r.height < 2) continue; // visually hidden text, collapsed spaces
       const { box, horizontallyScrolled, cut } = clip(el, { l: r.left, t: r.top, r: r.right, b: r.bottom });

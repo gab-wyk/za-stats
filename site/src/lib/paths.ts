@@ -17,3 +17,11 @@ export function provinceUrl(slug: string): string {
 export function dataUrl(file: string): string {
   return url(`data/${file}`);
 }
+
+/** The place page for one point; five decimals (about a metre) keep the link short. */
+export function placeHref(p: { lat: number; lon: number }, label?: string): string {
+  const round = (x: number) => String(Math.round(x * 1e5) / 1e5);
+  const q = new URLSearchParams({ lat: round(p.lat), lon: round(p.lon) });
+  if (label) q.set("label", label);
+  return url(`place/?${q}`);
+}

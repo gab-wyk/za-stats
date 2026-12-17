@@ -72,7 +72,7 @@ let fewRows = 0;
 let fewPeerCells = 0;
 let fewExpected = 0;
 let fewNoRank = 0;
-let placements = 0;
+let judged = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -143,10 +143,16 @@ function check(p, html) {
     if (/\d+ of \d+ on murder/.test(body)) fail(`${p}: a peer murder rank from 0 to 4 murders`);
     else fewNoRank++;
   }
+  // Credibility audit (Dec 2026): area pages carry no peer table, actual-against-expected panel or
+  // "Like X, with less crime" suggestions.
+  if (
+    /\/area\//.test(p) &&
+    /Actual against expected|Compared with the most similar areas|with less crime/.test(html)
+  )
+    judged++;
   // J1: business-district pages say what the finder does with them.
   if (/\/area\//.test(p) && /left out of rankings and the finder/.test(body))
     fail(`${p}: "left out of rankings and the finder"`);
-  if (/data-placement/.test(html)) placements++;
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -163,18 +169,18 @@ else
   console.log(
     `F9: ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows say "too few cases to compare reliably"`,
   );
-if (pages > 100 && (fewPeerCells < 100 || fewExpected < 50 || fewNoRank < 50))
+if (judged)
   fail(
-    `J2: only ${fewPeerCells} peer cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} unranked pages give 0 to 4 murders in plain words: is the check reading the text?`,
+    `credibility: ${judged} area pages still compare with peers, a model's expectation or "less crime" areas`,
   );
 else
   console.log(
-    `J2: ${fewPeerCells} peer murder cells, ${fewExpected} actual-against-expected rows and ${fewNoRank} peer sentences give 0 to 4 murders as a count`,
+    "credibility: no area page compares with peers, a model's expectation or areas with less crime",
   );
-if (pages > 100 && placements < 10)
-  fail(`J1: only ${placements} business-district pages say where the finder puts them`);
 const finderPage = read("finder/index.html");
-if (finderPage !== null && !/id="finder-why"/.test(finderPage)) fail('finder: no "why isn\'t it here?" line');
+// Credibility audit (Dec 2026): the finder no longer ranks areas or offers presets.
+if (finderPage !== null && /% match|data-preset/.test(finderPage))
+  fail("finder: a % match or preset is back");
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------

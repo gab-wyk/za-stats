@@ -48,11 +48,11 @@ const word = (x: (typeof rows)[number], key: "violent" | "property") =>
   <div class="actions prov-actions no-print">
     {ranked && (
       <a class="btn primary" href={url(`rankings/${ranked.slug}/`)}>
-        The best areas in {province}
+        Every area in {province}, as a table
       </a>
     )}
     <a class="btn" href={url("finder/")}>
-      Find areas that suit you
+      Filter areas by figures
     </a>
   </div>
 

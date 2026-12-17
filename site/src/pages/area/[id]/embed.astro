@@ -1,6 +1,6 @@
 ---
 /**
- * A small, self-contained scorecard for other sites to embed in an iframe. Not indexed, and
+ * A small, self-contained card of official figures for other sites to embed in an iframe. Not indexed, and
  * no canonical (that would contradict noindex). It reports its height to the host page so
  * the loader in the embed code (public/embed.js) can size the iframe on any screen.
  */
@@ -33,7 +33,7 @@ const full = new URL(areaUrl(id), Astro.site).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>{name} area scorecard | za-stats</title>
+    <title>{name}: official figures | za-stats</title>
   </head>
   <body class="embed-body">
     <main class="embed-main">
@@ -58,8 +58,8 @@ const full = new URL(areaUrl(id), Astro.site).href;
       <Scorecard station={station} card={card} compact />
       <p class="small muted embed-foot">
         SAPS, Census 2022 (Stats SA, own processing), Basic Education and Auditor-General figures, and
-        amenities © OpenStreetMap contributors (ODbL), compared with South Africa's rated areas. Data to{" "}
-        {dataTo}.{" "}
+        amenities © OpenStreetMap contributors (ODbL), compared with South Africa as a whole. Data to {dataTo}
+        .{" "}
         <a href={full} target="_blank" rel="noopener">
           za-stats
         </a>

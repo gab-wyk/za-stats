@@ -29,10 +29,6 @@ export function validCollection(f: { collection_rate: number | null } | null | u
   return c === null || c === undefined || !Number.isFinite(c) || c < 30 || c > 120 ? null : c;
 }
 
-export function blueWord(s: number): string {
-  return s >= 95 ? "excellent" : s >= 80 ? "good" : s >= 50 ? "middling" : s >= 31 ? "poor" : "critical";
-}
-
 /** "City of Johannesburg" for the metro, "Bushbuckridge municipality", "Alfred Nzo district". */
 export function wsaShort(name: string): string {
   return name
@@ -88,16 +84,11 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
 }
 
 /** Air quality in words: the WHO guideline is 5 µg/m³ a year; South Africa's own standard is 20. */
-export function airWord(pm: number): string {
-  return pm <= 5
-    ? "clean"
-    : pm <= 10
-      ? "fairly clean"
-      : pm <= 20
-        ? "moderately polluted"
-        : pm <= 35
-          ? "polluted"
-          : "heavily polluted";
+/** Fine particles against the two standards, in words: no "clean" or "polluted" judgement. */
+export function airStandard(pm: number): string {
+  const sa = pm <= 20 ? "under South Africa's annual limit of 20" : "above South Africa's annual limit of 20";
+  const who = pm <= 5 ? "within WHO's guideline of 5" : "above WHO's guideline of 5";
+  return `${sa}, ${who}`;
 }
 
 export function environmentLede(s: Station, meta: AreaMeta | null): string {
@@ -106,7 +97,7 @@ export function environmentLede(s: Station, meta: AreaMeta | null): string {
   if (l?.air && meta?.living?.air) {
     const times = l.air.pm25 / meta.living.air.who;
     parts.push(
-      `The air is ${airWord(l.air.pm25)}: ${n1(l.air.pm25)} µg/m³ of fine particles, ${times >= 1.5 ? `${n1(times)} times` : "about"} the WHO guideline.`,
+      `Fine particles in the air average ${n1(l.air.pm25)} µg/m³ a year: ${airStandard(l.air.pm25)}${times >= 1.5 ? ` (${n1(times)} times)` : ""}.`,
     );
   }
   if (l?.flood && meta?.living?.flood) {

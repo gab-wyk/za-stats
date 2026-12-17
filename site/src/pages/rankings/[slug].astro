@@ -1,10 +1,15 @@
 ---
+/**
+ * Every area in a metro or province, as one table of official figures the reader sorts. Not a ranking:
+ * the site does not say which area is best (credibility audit, Dec 2026). The URL stays /rankings/<slug>/
+ * so old links keep working.
+ */
 import Base from "../../layouts/Base.astro";
-import RankList from "../../components/RankList.astro";
 import { getMeta } from "../../lib/data";
 import { num } from "../../lib/format";
-import { groups, MIN_RESIDENTS, rankLists, rankPool } from "../../lib/rankings";
-import { url } from "../../lib/paths";
+import { groups } from "../../lib/rankings";
+import { areaRows, COLUMNS, FILTERS } from "../../lib/areatable";
+import { areaUrl, url } from "../../lib/paths";
 
 export function getStaticPaths() {
   return groups().map((g) => ({ params: { slug: g.slug } }));
@@ -12,88 +17,110 @@ export function getStaticPaths() {
 
 const { slug } = Astro.params as { slug: string };
 const g = groups().find((x) => x.slug === slug)!;
-const lists = rankLists(g.ids);
-const pool = rankPool(g.ids).length;
+const rows = areaRows(g.ids);
 const meta = getMeta();
-const title = `${g.name} areas ranked: violent crime, schools and amenities, ${meta.latest_year}`;
-const description = `The ${g.name} areas with the lowest violent crime per resident, the clearest fall in crime and the most everyday places nearby, from SAPS ${meta.latest_year} figures and public data.`;
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "ItemList",
-  name: lists[0]?.title + ` in ${g.name}`,
-  itemListElement: (lists[0]?.rows ?? []).map((r, i) => ({
-    "@type": "ListItem",
-    position: i + 1,
-    name: r.s.name,
-  })),
-};
+const nsc = meta.area?.schools?.nsc_year;
+const title = `Every area in ${g.name}: crime, schools and services, ${meta.latest_year}`;
+const description = `Official figures for all ${num(rows.length)} police areas in ${g.name}: recorded murder, robbery, burglary and theft from cars per resident, matric results and everyday places, from SAPS ${meta.latest_year} and public data.`;
 ---
 
-<Base title={title} description={description} jsonLd={jsonLd}>
+<Base title={title} description={description}>
   <nav aria-label="Breadcrumb" class="small muted crumbs">
-    <a href={url("rankings/")}>Rankings</a> › {g.name}
+    <a href={url("rankings/")}>All areas</a> › {g.name}
   </nav>
-  <h1>{g.name}: areas ranked</h1>
+  <h1>Every area in {g.name}</h1>
   <p class="lede">
-    The top ten of {num(pool)} areas in {g.name}, for each of these questions.
+    Official figures for all {num(rows.length)} police areas in {g.name}, A to Z. Sort by any column or filter
+    by the figures you care about. Crime is recorded crime in {meta.latest_year}, per resident, against the
+    South African rate.
   </p>
-  <nav class="rank-tabs no-print" aria-label="Lists" data-rank-tabs>
-    {lists.map((l, i) => (
-      <a href={`#list-${l.key}`} data-tab={l.key} aria-current={i === 0 ? "true" : undefined}>
-        {l.tab}
-      </a>
+
+  <form class="area-filters no-print" data-filters aria-label="Filter the table">
+    {FILTERS.map((f) => (
+      <label>
+        <span>{f.label}</span>
+        <select
+          name={f.key}
+          data-filter-col={COLUMNS.findIndex((c) => c.key === f.col) + 1}
+          data-filter-op={f.op}
+        >
+          <option value="">Any</option>
+          {f.options.map((o) => (
+            <option value={String(o.value)}>{o.text}</option>
+          ))}
+        </select>
+      </label>
     ))}
-  </nav>
-  <div class="rank-lists">
-    {lists.map((l) => (
-      <RankList list={l} level={2} />
-    ))}
+    <p class="small muted area-filter-status" role="status" aria-live="polite" data-filter-status>
+      Showing all {num(rows.length)} areas.
+    </p>
+  </form>
+
+  <div class="table-wrap area-table-wrap" tabindex="0" role="region" aria-label={`Every area in ${g.name}`}>
+    <table class="compact area-table" data-sortable>
+      <thead>
+        <tr>
+          <th scope="col" aria-sort="ascending">
+            <button type="button" data-sort-col="0" data-sort-type="text">
+              Area
+            </button>
+          </th>
+          {COLUMNS.map((c, i) => (
+            <th scope="col" class="r">
+              <button type="button" data-sort-col={i + 1}>
+                {c.head}
+                <span class="th-unit">{c.key === "matric" && nsc ? `% of candidates, ${nsc}` : c.unit}</span>
+              </button>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row" data-sort={r.name}>
+              <a href={areaUrl(r.id)}>{r.name}</a>
+              {r.flag && <span class="row-flag">{r.flag}</span>}
+            </th>
+            {COLUMNS.map((c) => (
+              <td class="r num" data-sort={r.cells[c.key].sort ?? ""}>
+                {r.cells[c.key].text}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   </div>
+
   <details class="row rank-rules">
     <summary>
-      <span class="row-title">Which areas are ranked</span>
+      <span class="row-title">How to read this table</span>
     </summary>
     <div class="row-body small">
       <p>
-        Areas are ranked on recorded crime per resident ({meta.latest_year}), the ten-year trend and everyday
-        places nearby. Left out: harbours and airports, areas with fewer than {num(MIN_RESIDENTS)} residents,
-        and areas SAPS publishes no figures for.
+        Figures, not ratings: za-stats does not say which area is best. Per-resident rates divide by Census
+        2022 counts, which are <a href={`${url("about/")}#census`}>less certain for small areas</a>. Rates are
+        smoothed for small populations, as on each area's page.
       </p>
       <p>
-        "Visitor area" marks an area where people passing through push recorded crime per resident up: a
-        business district where many people also live, or an area where theft from cars, armed robbery or
-        carjacking is far higher per resident than crime against residents. The note under each row gives the
-        reason. Business districts appear in the "Best for" lists only; the other lists leave them out.
+        Murder is the most completely recorded crime. Home burglary counts only break-ins reported to police,
+        and many are not, so a low figure can mean fewer reports rather than fewer break-ins. Where many
+        people visit, work or shop, crimes that fall on them (armed robbery, theft from cars) read high
+        against the few residents: such areas carry a note.
       </p>
       <p>
-        "Better than X% of SA areas" compares the area with every rated area in South Africa.{" "}
-        <a href={url("about/")}>How the numbers work</a>.
+        Fewer than 10 cases: the count instead of a ratio. Fewer than 5 murders: "too few", as a rate would
+        mislead. Matric pass rates appear only where most high schools publish results. The trend is the
+        tested ten-year change in recorded serious crime; "no clear trend" means the test did not find one.{" "}
+        <a href={url("about/")}>Sources and methods</a>.
       </p>
     </div>
   </details>
 </Base>
 
 <script>
-  // Tabs: one list at a time. Without script every list shows, one under the other.
-  const tabs = [...document.querySelectorAll<HTMLAnchorElement>("[data-rank-tabs] a")];
-  const lists = [...document.querySelectorAll<HTMLElement>("[data-rank-list]")];
-  const show = (key: string, focus = false) => {
-    if (!lists.some((l) => l.id === `list-${key}`)) key = tabs[0]?.dataset.tab ?? "";
-    for (const l of lists) l.hidden = l.id !== `list-${key}`;
-    for (const t of tabs) {
-      if (t.dataset.tab === key) t.setAttribute("aria-current", "true");
-      else t.removeAttribute("aria-current");
-    }
-    if (focus) document.getElementById(`list-${key}`)?.querySelector<HTMLElement>("h2")?.focus();
-  };
-  if (tabs.length > 1) {
-    document.documentElement.classList.add("rank-tabbed");
-    for (const t of tabs)
-      t.addEventListener("click", (e) => {
-        e.preventDefault();
-        history.replaceState(null, "", `#list-${t.dataset.tab}`);
-        show(t.dataset.tab ?? "");
-      });
-    show(location.hash.replace(/^#list-/, ""));
-  }
+  import { initSortableTables, initTableFilters } from "../../scripts/sorttable";
+  initSortableTables();
+  initTableFilters();
 </script>
