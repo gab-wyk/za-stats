@@ -7,7 +7,7 @@ build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
 nightlight-tiles  map tiles of SUPR-NTL light over South Africa
 population-tiles  map tiles of where people live (WorldPop 100 m)
-grid       people by age and land cover, as COGs the site range-reads (Meta HRSL, ESA WorldCover)
+grid       people by age and land cover, as COGs the site range-reads (WorldPop, ESA WorldCover)
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)

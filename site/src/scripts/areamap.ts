@@ -1055,7 +1055,7 @@ type Shade = "none" | "pop" | "ntl";
 
 const SHADE_BLURB: Record<Shade, string> = {
   none: "Streets, land use and every mapped place. Shade the map to see where people live or how bright it is at night.",
-  pop: "People per km² in 100 m squares (WorldPop 2025, fitted to Census counts and building footprints). Blank: no homes mapped.",
+  pop: "People per km² in 100 m squares (WorldPop's newest estimate, fitted to Census counts and building footprints). Blank: no homes mapped.",
   ntl: "Light seen from space at night (SUPR-NTL, about 140 m pixels): where people live, work and have power and street lights.",
 };
 
@@ -1305,7 +1305,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions): Prom
     map.setPaintProperty("areas-fill", "fill-color", "rgba(0,0,0,0)");
     map.setFilter("areas-nodata", NOTHING);
     addLanduse(map, p);
-    if (pop) addRaster(map, "pop", pop, "Population: WorldPop 2025 (CC BY 4.0)", p.dark ? 0.8 : 0.72);
+    if (pop) addRaster(map, "pop", pop, `Population: WorldPop ${pop.year} (CC BY 4.0)`, p.dark ? 0.8 : 0.72);
     if (light) addLightLayers(map, light);
     // Outside the area: a veil, so the area stands out but its neighbours stay legible.
     const mask = self ? maskOf(self.geometry) : null;

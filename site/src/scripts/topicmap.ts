@@ -351,7 +351,7 @@ async function renderTopic(container: HTMLElement, o: TopicOptions) {
     }
 
     if (o.topic === "living" && pop) {
-      addRaster(map, "pop", pop, "Population: WorldPop 2025 (CC BY 4.0)", 0.75);
+      addRaster(map, "pop", pop, `Population: WorldPop ${pop.year} (CC BY 4.0)`, 0.75);
       map.setLayoutProperty("pop", "visibility", "visible");
     }
 

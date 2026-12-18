@@ -3,9 +3,10 @@
  * Reference values for the live "Within 500 m" figures: what each figure is around a typical spot
  * where South Africans live, so a visitor can read 1 200 buildings against something.
  *
- * Draws N spots at random, weighted by Meta's population grid (public/grid/people.tif) and kept only
+ * Draws N spots at random, weighted by the WorldPop grid (public/grid/people.tif) and kept only
  * if they fall inside a South African police area (data/canonical/areas.geojson), runs the same
- * lookups the page runs (Overture live from S3, the grid files from disk), and writes the 25th, 50th
+ * lookups the page runs (places from public/places/osm-places.fgb over a local range server,
+ * buildings and streets live from Overture's S3, the grid files from disk), and writes the 25th, 50th
  * and 75th percentile of each figure to src/lib/live/reference.json. Seeded, so a rerun with the same
  * Overture release gives the same spots.
  *
@@ -13,7 +14,8 @@
  *
  * Behind a proxy, Node's fetch needs NODE_USE_ENV_PROXY=1.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer as createHttpServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { fromFile } from "geotiff";
@@ -43,6 +45,28 @@ const vite = await createServer({
   appType: "custom",
   logLevel: "error",
 });
+// The OpenStreetMap places file is read by HTTP range request, as in the browser: serve public/.
+const files = createHttpServer((req, res) => {
+  const path = `${root}public${decodeURIComponent(new URL(req.url, "http://x").pathname)}`;
+  let size;
+  try {
+    size = statSync(path).size;
+  } catch {
+    res.writeHead(404).end();
+    return;
+  }
+  const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? "");
+  const start = m ? Number(m[1]) : 0;
+  const end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  res.writeHead(m ? 206 : 200, {
+    "Content-Length": end - start + 1,
+    "Content-Range": `bytes ${start}-${end}/${size}`,
+    "Accept-Ranges": "bytes",
+  });
+  createReadStream(path, { start, end }).pipe(res);
+});
+await new Promise((ok) => files.listen(0, "127.0.0.1", ok));
+globalThis.location = { origin: `http://127.0.0.1:${files.address().port}` };
 const overture = await vite.ssrLoadModule("/src/lib/live/overture.ts");
 const grid = await vite.ssrLoadModule("/src/lib/live/grid.ts");
 
@@ -183,9 +207,10 @@ const out = {
   spots: rows.length,
   seed: SEED,
   method:
-    "Spots drawn at random, weighted by Meta's population grid and kept inside South African police areas; each figure computed exactly as on the page.",
+    "Spots drawn at random, weighted by the WorldPop population grid and kept inside South African police areas; each figure computed exactly as on the page.",
   metrics,
 };
 writeFileSync(`${root}src/lib/live/reference.json`, JSON.stringify(out, null, 2) + "\n");
 console.log(`wrote reference.json from ${rows.length} spots`);
 await vite.close();
+files.close();

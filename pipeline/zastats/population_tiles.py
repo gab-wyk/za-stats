@@ -1,7 +1,7 @@
 """Map tiles of where people live, from WorldPop's 100 m population grid.
 
 The area map shows detail inside an area, so instead of one density figure
-per area this draws WorldPop's 2025 constrained population estimate
+per area this draws WorldPop's newest constrained population estimate
 (R2025A, people per ~100 m cell, CC BY 4.0) as people per km2, on a log
 scale from 10 (transparent below) to 20,000. Tiles go from zoom 5 to 11,
 where a tile pixel is a little smaller than a source cell; fully empty tiles are
@@ -20,8 +20,11 @@ import numpy as np
 
 from .nightlight_tiles import BBOX, Grid, write_tiles
 
-YEAR = 2025
-BASE = f"https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/{YEAR}/ZAF/v1/100m/constrained/"
+# The newest year: WorldPop R2025A estimates every year to 2030, so this is the current year.
+YEAR = 2026
+POP_BASE = "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/{year}/ZAF/v1/100m/constrained/"
+AGESEX_BASE = "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/{year}/ZAF/v1/100m/constrained/"
+BASE = POP_BASE.format(year=YEAR)
 FILE = f"zaf_pop_{YEAR}_CN_100m_R2025A_v1.tif"
 MIN_ZOOM = 5
 MAX_ZOOM = 11
