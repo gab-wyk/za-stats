@@ -65,7 +65,7 @@ def table(raw: pd.DataFrame, year: int) -> pd.DataFrame:
     out = raw.copy()
     out["water_cut_48h"] = (out["water_cut_48h_k"] / out["households_k"] * 100).round(1)
     out["year"] = year
-    return out.drop(columns=["water_cut_48h_k", "households_k", *OTHER_SOURCE])
+    return out.drop(columns=["water_cut_48h_k", "households_k", *OTHER_SOURCE], errors="ignore")
 
 
 def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:
