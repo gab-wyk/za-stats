@@ -45,14 +45,19 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Keeping the data current
 
-| Workflow           | When                      | What                                                                                                                               |
-| ------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `data-refresh.yml` | Mondays, or by hand       | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                   |
-| `nightlights.yml`  | Yearly, or by hand        | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                        |
-| `area-data.yml`    | Yearly, or by hand        | Precinct boundaries and Census 2022 population, OpenStreetMap amenities and municipal data, as a pull request listing failed steps |
-| `ci.yml`           | Every PR                  | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile  |
-| `deploy.yml`       | After CI passes on `main` | Re-runs pytest and the data checks, builds the data and the site, and deploys to GitHub Pages                                      |
-| `visits.yml`       | Every hour                | Copies the site's cookie-free visit counts from GoatCounter to the `visit-stats` branch (`visits/README.md` is the report)         |
+| Workflow               | When                      | What                                                                                                                                  |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-refresh.yml`     | Mondays, or by hand       | SAPS: downloads new workbooks, ingests and checks them                                                                                 |
+| `area-data.yml`        | Yearly, or by hand        | Precinct boundaries and Census 2022, OpenStreetMap places, police pins, amenities and distances, schools, councils, environment       |
+| `nightlights.yml`      | Yearly, or by hand        | SUPR-NTL: the per-area summary and the map tiles, from the same year                                                                   |
+| `grid.yml`             | By hand                   | WorldPop people and age groups and ESA WorldCover land cover on the 0.0025-degree grid the spot pages read                            |
+| `population-tiles.yml` | By hand                   | WorldPop population density map tiles                                                                                                  |
+| `elections.yml`        | After an election         | IEC ward results and outlines, and each precinct's share of them                                                                       |
+| `ci.yml`               | Every PR                  | Ruff, pytest, data and source-registry checks, `astro check`, Vitest, build, and Playwright tests with axe checks on desktop and mobile |
+| `deploy.yml`           | After CI passes on `main` | Re-runs pytest and the data checks, builds the data and the site, and deploys to GitHub Pages                                         |
+| `visits.yml`           | Every hour                | Copies the site's cookie-free visit counts from GoatCounter to the `visit-stats` branch (`visits/README.md` is the report)            |
+
+Every data workflow opens a pull request (run on a branch other than `main`, a workflow may commit to that branch); none pushes to `main`. Which workflow refreshes which source is in the source registry table under [Data sources](#data-sources).
 
 New data never goes live without a reviewed merge and a green CI run. Every workflow runs with `pipefail`, and Python packages are pinned in `pipeline/constraints.txt`.
 
