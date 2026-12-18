@@ -32,6 +32,7 @@ export const LAYOUT_PAGES = [
   "./map/",
   "./place/",
   "./place/?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point",
+  "./spots/?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point&lat2=-33.9806&lon2=18.4653&label2=Main%20Road%2C%20Claremont",
   "./analysis/",
   "./about/",
   "./licences/",

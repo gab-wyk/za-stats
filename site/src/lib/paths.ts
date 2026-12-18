@@ -25,3 +25,19 @@ export function placeHref(p: { lat: number; lon: number }, label?: string): stri
   if (label) q.set("label", label);
   return url(`place/?${q}`);
 }
+
+/** Two spots side by side: /spots/?lat=..&lon=..&label=..&lat2=..&lon2=..&label2=.. */
+export function spotsHref(
+  a: { lat: number; lon: number },
+  aLabel: string | undefined,
+  b: { lat: number; lon: number },
+  bLabel?: string,
+): string {
+  const round = (x: number) => String(Math.round(x * 1e5) / 1e5);
+  const q = new URLSearchParams({ lat: round(a.lat), lon: round(a.lon) });
+  if (aLabel) q.set("label", aLabel);
+  q.set("lat2", round(b.lat));
+  q.set("lon2", round(b.lon));
+  if (bLabel) q.set("label2", bLabel);
+  return url(`spots/?${q}`);
+}

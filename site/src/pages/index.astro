@@ -1,36 +1,17 @@
 ---
+/**
+ * The home page is the map: a search box and South Africa, nothing else. Picking a spot (a tap on
+ * the map, an address, "my location" or an example) opens everything for that spot on /place/;
+ * a suburb, town or area name opens its area page. No figures show before a spot is chosen.
+ */
 import Base from "../layouts/Base.astro";
-import { getIndex, getMeta, getPilots, getStation, inlineJson } from "../lib/data";
-import { areaRows } from "../lib/areatable";
-import { getScorecard, verdict } from "../lib/scores";
-import { glanceTiles } from "../lib/glance";
-import { num } from "../lib/format";
-import { districtLabel } from "../lib/scale";
-import { areaUrl, url } from "../lib/paths";
+import Logo from "../components/Logo.astro";
+import { getMeta, getPilots, getIndex, inlineJson } from "../lib/data";
+import { monthLabel, num } from "../lib/format";
+import { placeHref, url } from "../lib/paths";
 
 const meta = getMeta();
-// Residential areas only, spread across the country: a business district's per-resident crime
-// overstates the risk, so it never stands for the site on its first screen.
-const popularRows = [
-  "claremont",
-  "sea-point",
-  "durbanville",
-  "linden",
-  "moroka",
-  "garsfontein",
-  "durban-north",
-  "westville",
-  "bedfordview",
-  "stellenbosch",
-]
-  .map((id) => getIndex().find((r) => r.id === id))
-  .filter(
-    (r): r is NonNullable<typeof r> => Boolean(r) && !(r as { nonresidential?: string }).nonresidential,
-  );
-// The first row is not a red one.
-const popular = popularRows;
-const popularCells = new Map(areaRows(popular.map((r) => r.id)).map((r) => [r.id, r.cells]));
-const description = `What's recorded, what's nearby, who runs it: a free, plain profile of every police-precinct area in South Africa: recorded crime against the SA rate, trends, schools, amenities and local government for ${num(meta.station_count)} areas.`;
+const description = `Search an address or tap the map: recorded crime, schools, services and what is nearby for any spot in South Africa, from public data on ${num(meta.station_count)} police areas.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -38,208 +19,107 @@ const jsonLd = {
   url: new URL(url(""), Astro.site).href,
   description,
 };
-// One real area as an example of what a page answers, beside the search on wide screens.
-const sampleId = getIndex().some((r) => r.id === "sea-point") ? "sea-point" : getIndex()[0]!.id;
-const sample = getStation(sampleId);
-const sampleCard = getScorecard(sampleId);
-const sampleLead = (verdict(sample, sampleCard).match(/^.+?[.!?](?=\s|$)/) ?? [""])[0];
-const sampleTiles = glanceTiles(sample, sampleCard).filter((t) => t.key !== "gov");
+const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
 // The suburb pilot pages, for the search box (a few KB): "Bryanston" lands on its own page.
 const suburbPages = getPilots().map((p) => ({
   slug: p.slug,
   name: p.name,
   precinct: getIndex().find((r) => r.id === p.station_id)?.name ?? p.station_id,
 }));
+// Example spots, one per province-ish, each a real street or centre.
+const examples = [
+  { name: "Sea Point", label: "Regent Road, Sea Point", lat: -33.9175, lon: 18.387 },
+  { name: "Soweto", label: "Vilakazi Street, Soweto", lat: -26.238, lon: 27.908 },
+  { name: "Umhlanga", label: "Umhlanga", lat: -29.7256, lon: 31.0849 },
+  { name: "Mthatha", label: "Mthatha", lat: -31.5889, lon: 28.7844 },
+];
 ---
 
-<Base title="za-stats" description={description} jsonLd={jsonLd}>
-  <section class="home-hero">
-    <h1>Understand any area in South Africa.</h1>
-    <p class="lede">
-      Crime per resident, schools, services and the council for {num(meta.station_count)} areas of South
-      Africa, each one a police precinct. Public data, in plain words.
-    </p>
-    <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
-    <form id="search-form" role="search" autocomplete="off" class="home-search">
-      <label for="q" class="search-label">
-        Type a suburb, town or street address
-      </label>
-      <div class="row">
-        <input
-          id="q"
-          name="q"
-          type="search"
-          placeholder="Suburb or town"
-          required
-          minlength="2"
-          aria-describedby="status"
-          aria-controls="results"
-        />
-        <button class="btn primary" type="submit">
-          Search
+<Base title="za-stats" description={description} jsonLd={jsonLd} app="home">
+  <div class="home-app">
+    <div
+      id="home-map"
+      class="home-map"
+      data-layout-ignore
+      role="region"
+      aria-label="Map of South Africa: tap anywhere to pick a spot"
+    ></div>
+    <div class="home-card">
+      <p class="home-brand">
+        <Logo />
+        <span>za-stats</span>
+      </p>
+      <h1>Search an address, or tap anywhere on the map</h1>
+      <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
+      <form id="search-form" role="search" autocomplete="off" class="home-search">
+        <label for="q" class="search-label">
+          Type a suburb, town or street address
+        </label>
+        <div class="row">
+          <input
+            id="q"
+            name="q"
+            type="search"
+            placeholder="e.g. 12 Main Road, Sea Point"
+            required
+            minlength="2"
+            aria-describedby="status"
+            aria-controls="results"
+          />
+          <button class="btn primary" type="submit">
+            Search
+          </button>
+        </div>
+        <button class="linklike home-locate" type="button" id="locate">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="12" cy="12" r="7"></circle>
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+          </svg>
+          Use my location
         </button>
-      </div>
-      <button class="linklike small" type="button" id="locate">
-        Or use my location
-      </button>
-      <a class="small home-pin" href={url("place/")}>
-        Or drop a pin on a map
-      </a>
-      <div id="status" role="status" aria-live="polite" class="small"></div>
-      <ul id="results" class="results" aria-label="Search results"></ul>
-    </form>
-    <aside class="home-sample" aria-labelledby="sample-h">
-      <p class="small muted">What an area page answers, for example</p>
-      <h2 id="sample-h">
-        <a href={areaUrl(sample.id)}>{sample.name}</a>
-      </h2>
-      <p class="home-sample-lead">{sampleLead}</p>
-      <ul>
-        {sampleTiles.map((t) => (
-          <li>
-            <span class="small muted">{t.label}</span>
-            <b class={`tone-${t.tone}`}>{t.word}</b>
-          </li>
+        <div id="status" role="status" aria-live="polite" class="small"></div>
+        <ul id="results" class="results" aria-label="Search results"></ul>
+      </form>
+      <p class="home-try">
+        <span class="small muted">Try</span>
+        {examples.map((e) => (
+          <a href={placeHref(e, e.label)}>{e.name}</a>
         ))}
-      </ul>
-    </aside>
-  </section>
-
-  <section id="saved" class="home-section" aria-labelledby="saved-h" hidden>
-    <h2 id="saved-h" tabindex="-1">
-      Your shortlist
-    </h2>
-    <ul id="saved-list" class="saved-list"></ul>
-    <p>
-      <a class="btn" data-compare-shortlist href={url("compare/")} hidden>
-        Compare these
-      </a>
-    </p>
-  </section>
-
-  <section class="home-section" aria-labelledby="popular-h">
-    <h2 id="popular-h">Examples</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="popular-h">
-      <table class="index-table popular-table">
-        <thead>
-          <tr>
-            <th scope="col">Area</th>
-            <th scope="col">City</th>
-            <th scope="col" class="r">
-              Murders, {meta.latest_year}
-            </th>
-            <th scope="col" class="r">
-              Murder rate per 100 000
-            </th>
-            <th scope="col" class="r">
-              Matric pass
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {popular.map((r) => {
-            const c = popularCells.get(r.id)!;
-            return (
-              <tr>
-                <th scope="row">
-                  <a href={areaUrl(r.id)}>{r.name}</a>
-                </th>
-                <td>
-                  {districtLabel(r.district)
-                    .replace(/ District$/, "")
-                    .replace(/^City of /, "")}
-                </td>
-                <td class="r num">{c.murders.text}</td>
-                <td class="r num">{c.murderRate.text}</td>
-                <td class="r num">{c.matric.text}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      </p>
     </div>
-    <p class="small muted">
-      Recorded crime from SAPS; residents from Census 2022. "Too few": under 5 murders, too few for a rate.{" "}
-      <a href={url("rankings/")}>Every area, by city and province</a>
+    <nav class="home-foot" aria-label="More">
+      <a href={url("about/")}>Sources and methods</a>
+      <a href={url("rankings/")}>Every area, by city</a>
+      <a href={url("map/")}>National map</a>
+      <a href={url("corrections/")}>Corrections</a>
+      <span class="muted">Crime figures to {dataTo}</span>
+    </nav>
+    <p class="home-attrib small">
+      <a href="https://openfreemap.org">OpenFreeMap</a> ©
+      <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
     </p>
-  </section>
-
-  <section class="home-section split" aria-labelledby="why-h">
-    <h2 id="why-h">How it works</h2>
-    <ol class="how">
-      <li>
-        <b>Per resident.</b> Crime is divided by the people who live in each of the {num(meta.station_count)}{" "}
-        police precincts (Census 2022), so a big suburb doesn't look worse for being big. Business districts,
-        where visitors far outnumber residents, are marked.
-      </li>
-      <li>
-        <b>Public data.</b> SAPS crime statistics, Census 2022, Basic Education, Treasury, the
-        Auditor-General, OpenStreetMap and satellite data. Every source is listed on the{" "}
-        <a href={url("about/")}>sources and methods</a> page.
-      </li>
-      <li>
-        <b>Free.</b> No sign-up, no ads and nothing for sale.
-      </li>
-    </ol>
-  </section>
-
-  <section class="home-section split" aria-labelledby="map-h">
-    <h2 id="map-h">The whole country</h2>
-    <p>
-      <a href={url("map/")}>Open the national map</a>: every area, shaded by the measure you pick.
+  </div>
+  <noscript>
+    <p class="home-noscript">
+      The map needs JavaScript. You can still <a href={url("rankings/")}>browse every area</a>.
     </p>
-  </section>
-
-  <style>
-    .results {
-      list-style: none;
-      margin: 0.75rem 0 0;
-      padding: 0;
-      display: grid;
-      gap: 0.5rem;
-    }
-    .results:empty {
-      display: none;
-    }
-  </style>
-  <style is:global>
-    .result {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      align-items: center;
-      padding: 0.65rem 0.8rem;
-      border: 0;
-      border-bottom: 1px solid var(--rule);
-      border-radius: 0;
-      text-decoration: none;
-      color: var(--ink);
-      background: var(--surface);
-    }
-    .result:hover,
-    .result:focus-visible {
-      background: var(--surface-2);
-    }
-    .result-group {
-      padding: 0.2rem 0;
-      color: var(--ink-2);
-    }
-    .result-words {
-      text-align: right;
-      white-space: nowrap;
-    }
-    .result .where {
-      color: var(--ink-2);
-      font-size: 0.85rem;
-    }
-  </style>
+  </noscript>
 </Base>
 
 <script>
   import { initSearch } from "../scripts/search";
-  import { renderSaved } from "../scripts/saved";
-  renderSaved(document.getElementById("saved"), document.getElementById("saved-list"));
-  // The header's search button links here with #q.
+  import { initHomeMap } from "../scripts/home";
+  // The header's search on other pages links here with ?q= or #q.
   if (location.hash === "#q") document.querySelector<HTMLInputElement>("#q")?.focus();
   initSearch();
+  void initHomeMap();
 </script>

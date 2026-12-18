@@ -3,6 +3,7 @@ import "../styles/global.css";
 import "../styles/product.css";
 import "../styles/sheet.css";
 import "../styles/answer.css";
+import "../styles/spot.css";
 import { url } from "../lib/paths";
 import Logo from "../components/Logo.astro";
 import Shortlist from "../components/Shortlist.astro";
@@ -20,9 +21,14 @@ interface Props {
   /** Share image, site-relative (e.g. "og.png") or absolute; defaults to the site card. */
   ogImage?: string | undefined;
   ogImageAlt?: string;
+  /**
+   * "home": the full-screen map and search, with no header, footer or shortlist tray.
+   * "spot": a spot on the map beside its figures (the place and spots pages).
+   */
+  app?: "home" | "spot";
 }
 
-const { title, description, jsonLd, ogImage = "og.png" } = Astro.props;
+const { title, description, jsonLd, ogImage = "og.png", app } = Astro.props;
 const meta = getMeta();
 const current = Astro.url.pathname;
 const canonical = new URL(current, Astro.site);
@@ -48,11 +54,11 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
 const goatcounterCode = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefined) ?? "").trim();
 const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.com/count` : null;
 
+// Every journey starts from the map on the home page; these stay one tap away.
 const nav = [
-  { href: url("compare/"), label: "Compare" },
-  { href: url("finder/"), label: "Filter areas" },
-  { href: url("rankings/"), label: "All areas" },
-  { href: url("map/"), label: "Map" },
+  { href: url(""), label: "Pick a spot" },
+  { href: url("rankings/"), label: "Every area" },
+  { href: url("about/"), label: "Sources and methods" },
 ];
 const isHome = current === url("");
 ---
@@ -91,61 +97,63 @@ const isHome = current === url("");
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
     )}
   </head>
-  <body>
+  <body class={app ? `app-${app}` : undefined}>
     <a class="skip" href="#main">
       Skip to content
     </a>
-    <header class="site-header">
-      <div class="edition">
-        <div class="inner">
-          <span>Public data on {num(meta.station_count)} areas of South Africa</span>
-          <span>Crime data to {dataTo}</span>
+    {app !== "home" && (
+      <header class="site-header">
+        <div class="edition">
+          <div class="inner">
+            <span>Public data on {num(meta.station_count)} areas of South Africa</span>
+            <span>Crime data to {dataTo}</span>
+          </div>
         </div>
-      </div>
-      <div class="bar">
-        <a class="brand" href={url("")} aria-label="za-stats home">
-          <Logo />
-          <span>za-stats</span>
-        </a>
-        {!isHome && (
-          <form class="head-search" role="search" action={url("")} method="get">
-            <label for="head-q" class="visually-hidden">
-              Search a suburb, town or address
-            </label>
-            <input id="head-q" name="q" type="search" placeholder="Search a suburb or town" minlength="2" />
-            <button type="submit" class="btn">
-              Search
-            </button>
-          </form>
-        )}
-        <div class="bar-tools">
-          <a class="icon-btn" href={isHome ? "#q" : `${url("")}#q`} aria-label="Search a suburb or town">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
-              <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
+        <div class="bar">
+          <a class="brand" href={url("")} aria-label="za-stats home">
+            <Logo />
+            <span>za-stats</span>
           </a>
-          <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav">
-            <span class="visually-hidden">Menu</span>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path
-                d="M3 6h18M3 12h18M3 18h18"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
-        </div>
-        <nav aria-label="Main" id="main-nav">
-          {nav.map((n) => (
-            <a href={n.href} aria-current={current === n.href ? "page" : undefined}>
-              {n.label}
+          {!isHome && (
+            <form class="head-search" role="search" action={url("")} method="get">
+              <label for="head-q" class="visually-hidden">
+                Search a suburb, town or address
+              </label>
+              <input id="head-q" name="q" type="search" placeholder="Search a suburb or town" minlength="2" />
+              <button type="submit" class="btn">
+                Search
+              </button>
+            </form>
+          )}
+          <div class="bar-tools">
+            <a class="icon-btn" href={isHome ? "#q" : `${url("")}#q`} aria-label="Search a suburb or town">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+                <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
             </a>
-          ))}
-        </nav>
-      </div>
-    </header>
+            <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav">
+              <span class="visually-hidden">Menu</span>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path
+                  d="M3 6h18M3 12h18M3 18h18"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <nav aria-label="Main" id="main-nav">
+            {nav.map((n) => (
+              <a href={n.href} aria-current={current === n.href ? "page" : undefined}>
+                {n.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+    )}
     <script is:inline>
       (() => {
         const b = document.querySelector(".menu-btn");
@@ -168,31 +176,34 @@ const isHome = current === url("");
     <main id="main">
       <slot />
     </main>
-    <Shortlist />
-    <footer class="site-footer">
-      <div class="inner footer-row">
-        <span class="footer-brand">
-          <Logo /> za-stats
-        </span>
-        <div>
-          <nav aria-label="Footer" class="footer-links">
-            <a href={url("province/")}>Areas by province</a>
-            <a href={url("about/")}>Sources and methods</a>
-            <a href={url("licences/")}>Data licences</a>
-            <a href={url("corrections/")}>Corrections</a>
-            <a href={url("privacy/")}>Privacy</a>
-          </nav>
-          <p>
-            Free public data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic Education,
-            National Treasury, the Auditor-General, the IEC, OpenStreetMap and others listed on the licences
-            page. Not security, financial or legal advice.
-          </p>
-          <p class="footer-note">
-            Crime figures to {dataTo}, the latest SAPS release. Other sources have their own dates, given
-            where they are used.
-          </p>
+    {app !== "home" && <Shortlist />}
+    {app !== "home" && (
+      <footer class="site-footer">
+        <div class="inner footer-row">
+          <span class="footer-brand">
+            <Logo /> za-stats
+          </span>
+          <div>
+            <nav aria-label="Footer" class="footer-links">
+              <a href={url("province/")}>Areas by province</a>
+              <a href={url("map/")}>National map</a>
+              <a href={url("about/")}>Sources and methods</a>
+              <a href={url("licences/")}>Data licences</a>
+              <a href={url("corrections/")}>Corrections</a>
+              <a href={url("privacy/")}>Privacy</a>
+            </nav>
+            <p>
+              Free public data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic
+              Education, National Treasury, the Auditor-General, the IEC, OpenStreetMap and others listed on
+              the licences page. Not security, financial or legal advice.
+            </p>
+            <p class="footer-note">
+              Crime figures to {dataTo}, the latest SAPS release. Other sources have their own dates, given
+              where they are used.
+            </p>
+          </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    )}
   </body>
 </html>
