@@ -1,19 +1,19 @@
 station_id,rail_km,rail_name,hospital_km,hospital_name,mall_km,mall_name,university_km,university_name,airport_km,airport_name,beach_km,beach_name,coast_km,fetched
 acornhoek,52.5,Ohrigstad,1.3,Tintswalo Hospital,0.4,Acornhoek Plaza,2.3,Ehlanzeni College,28.6,Air Force Base Hoedspruit,340.2,Lala Nek Beach,264.0,2026-12-18
 actonville,1.1,Avenue,0.2,Sunshine Hospital,3.4,Lakeside Mall,5.9,SAPS Technical Training College,10.4,O.R. Tambo International Airport,25.4,,457.3,2026-12-18
-addo,2.9,Addo,26.5,Sundays Valley Hospital,31.2,Zonke Plaza,18.3,SAPS Academy Addo,50.4,Chief Dawid Stuurman International Airport,24.7,,25.5,2026-12-18
+addo,0.9,Addo,28.8,Sundays Valley Hospital,30.6,Zonke Plaza,19.7,SAPS Academy Addo,49.3,Chief Dawid Stuurman International Airport,22.6,,23.5,2026-12-18
 adelaide,0.4,Adelaide,0.7,Adelaide Provincial Hospital,32.7,,51.5,Lovedale TVET College,155.7,Chief Dawid Stuurman International Airport,113.5,,112.8,2026-12-18
 afsondering,118.7,Maclear,26.0,Khotsong TB Hospital,62.8,,61.7,Kokstad College,148.3,Pietermaritzburg Airport,155.9,Trafalgar Beach,155.5,2026-12-18
 aggeneys,195.7,Kakamas,91.3,Springbok Hospital,90.9,Plaza Springbok Shopping Center,266.3,Upington Highschool,270.1,Upington Airport,164.7,,166.7,2026-12-18
-akasia,3.2,Medunsa,4.0,Dr George Mukhari,5.3,,3.1,Sefako Makgatho Health Sciences University,36.2,Lanseria International Airport,25.0,,493.6,2026-12-18
+akasia,1.0,Lynross,6.0,Netcare Akasia Hospital,3.1,The Orchards,5.3,Sefako Makgatho Health Sciences University,37.7,Lanseria International Airport,27.5,,490.9,2026-12-18
 albertinia,0.1,Albertinia,19.9,Melkhoutfontein Kliniek,24.5,Fynbos Shopping Centre,81.2,Outeniqua Research Farm,76.8,George Airport,21.4,,17.0,2026-12-18
 alberton,3.7,Union,1.2,Closed  Union Hospital,0.6,Alberton City,9.0,TEE College,17.7,O.R. Tambo International Airport,11.8,,467.4,2026-12-18
-alexander-bay,354.5,Kakamas,130.4,Kleinzee Hospital,155.5,Plaza Springbok Shopping Center,415.7,Upington Highschool,417.2,Upington Airport,196.6,,47.8,2026-12-18
+alexander-bay,370.6,Kakamas,173.6,Kleinzee Hospital,196.8,Plaza Springbok Shopping Center,427.6,Upington Highschool,428.7,Upington Airport,240.0,,70.8,2026-12-18
 alexandra,2.7,Marlboro,1.0,EASTBANK CLINIC,1.4,Pan Africa Shopping Centre,1.0,Johannesburg College - Alexandra Campus,14.2,O.R. Tambo International Airport,9.9,,480.0,2026-12-18
 alexandra-road,2.1,Pietermaritzburg,0.6,Scottsville Family Clinic,4.2,Liberty Midland Mall,0.8,University of KwaZulu-Natal,3.1,Pietermaritzburg Airport,66.8,,65.7,2026-12-18
 alexandria,36.0,Atherstone,41.5,Fort England Psychiatric Hospital,33.9,Ekhuphumleni Retail Centre,40.4,Rhodes University,75.1,Chief Dawid Stuurman International Airport,18.3,,13.5,2026-12-18
-algoapark,3.8,New Brighton,1.8,Empilweni Hospital,2.0,Kenako Mall,1.1,Port Elizabeth College,10.3,Chief Dawid Stuurman International Airport,6.7,,4.6,2026-12-18
-alice,14.4,KwaMaqoma,10.1,Victoria Hospital,15.1,The Grove Plaza,9.4,University of Fort Hare,166.8,Chief Dawid Stuurman International Airport,79.3,,78.8,2026-12-18
+algoapark,3.5,New Brighton,1.5,Empilweni Hospital,2.1,Kenako Mall,0.9,Port Elizabeth College,10.1,Chief Dawid Stuurman International Airport,6.5,,4.3,2026-12-18
+alice,18.5,KwaMaqoma,2.0,Victoria Hospital,19.1,The Grove Plaza,1.3,University of Fort Hare,174.9,Chief Dawid Stuurman International Airport,80.1,,80.1,2026-12-18
 alicedale,26.6,Atherstone,40.0,Settlers Hospital,40.6,Peppergrove Mall,39.2,SAPS Academy Addo,86.4,Chief Dawid Stuurman International Airport,44.0,,43.3,2026-12-18
 aliwal-north,15.5,Aliwal North,15.2,Aliwal North Hospital,16.3,Bridgegate Shopping Centre,14.3,Ikhala TVET College,197.6,Bram Fischer International Airport,120.2,,256.0,2026-12-18
 allanridge,27.2,Welkom Train Station,14.2,Thusanong District Hospital,26.7,,25.9,Central University of Technology,153.5,Bram Fischer International Airport,222.8,,485.2,2026-12-18
@@ -29,17 +29,17 @@ ashton,1.4,Ashton,8.0,Montagu Hospital,16.1,Robertson Mall,37.6,Tygerhoek Resear
 assen,33.1,Heystekrand,34.8,Lesego Private Hospital,33.3,Mogwase Shopping Complex,27.8,,88.6,Lanseria International Airport,48.9,,550.7,2026-12-18
 atamelang,10.0,Kraaipan,21.1,Ratlou Hospital,38.7,Choppies,60.6,Mmabatho College of Nursing,60.7,Mahikeng International Airport,204.0,,672.6,2026-12-18
 athlone,1.5,Athlone,1.5,Melomed Gatesville Private Hospital,1.6,Rylands Village Shopping Centre,0.5,Madina Institute,7.9,Cape Town International Airport,7.8,,7.7,2026-12-18
-atlantis,17.7,Kalbaskraal,3.5,Wesfleur Hospital,3.3,Atlantis City Mall,3.5,West Coast FET College (Atlantis Campus),46.7,Cape Town International Airport,9.0,,8.5,2026-12-18
+atlantis,17.5,Kalbaskraal,6.4,Wesfleur Hospital,6.1,Atlantis City Mall,8.4,West Coast FET College (Atlantis Campus),52.3,Cape Town International Airport,13.5,,13.5,2026-12-18
 atteridgeville,3.7,Saulsville,4.4,,4.1,Nkomo Village,6.2,Tshwane South College,20.5,Lanseria International Airport,19.5,,493.3,2026-12-18
 augrabies,57.7,Kakamas,30.2,Nelson Rolihalahla Mandela Clinic,58.3,Kokerboom Shopping Centre,117.6,Upington Highschool,119.8,Upington Airport,21.4,,313.6,2026-12-18
 avondale,85.3,Maclear,36.6,Khotsong TB Hospital,99.5,,42.9,Ingwe TVET College - Tlokoeng Campus,140.2,Mthatha Airport,179.4,,179.5,2026-12-18
 babanango,75.8,Tayside,24.8,,38.8,Melmoth Mall,28.3,Umfolozi College,106.6,Richards Bay Airport,102.7,,93.4,2026-12-18
-badplaas,42.4,Ngodwana,23.4,Embhuleni District Hospital,49.3,Stimela Crossing,42.4,Ngodwana Training Centre,82.7,Kruger Mpumalanga International Airport,256.0,,235.5,2026-12-18
+badplaas,41.9,Ngodwana,26.8,Embhuleni District Hospital,51.9,Stimela Crossing,41.9,Ngodwana Training Centre,83.9,Kruger Mpumalanga International Airport,253.0,,238.7,2026-12-18
 bainsvlei,11.2,Bloemfontein,7.2,Medicare Healthcare Group,7.2,Bloemgate Centre,7.0,University of the Free State,17.0,Bram Fischer International Airport,180.3,,430.2,2026-12-18
 balfour,21.5,KwaMaqoma,20.4,Tower Psychiatric Hospital,21.1,The Grove Plaza,30.5,Lovedale TVET College,180.2,Chief Dawid Stuurman International Airport,111.4,,111.3,2026-12-18
 balfour-tvl,14.3,Spruytsrus,1.1,,28.1,The Angelo,44.5,Veritas College,66.8,O.R. Tambo International Airport,75.4,,403.8,2026-12-18
 bandelierkop,5.7,Bandelierkop,29.9,Urangani Neurodevelopment INC,24.0,Botlokwa Plaza,31.2,Lemana College,70.7,Polokwane International Airport,336.6,,459.9,2026-12-18
-barberton,36.7,Ngodwana,8.4,Barberton TB Hospital,10.4,Stimela Crossing,27.2,Tshwane University of Technology,43.3,Kruger Mpumalanga International Airport,245.9,Lala Nek Beach,205.9,2026-12-18
+barberton,47.6,Ngodwana,1.4,Barberton Provincial Hospital,0.8,Stimela Crossing,33.7,Tshwane University of Technology,46.1,Kruger Mpumalanga International Airport,235.3,Lala Nek Beach,195.2,2026-12-18
 barkly-west,6.0,Barkly West,4.6,Prof ZK Mathews Hospital,36.3,,30.6,NIHE Galeshewe Campus,40.6,Kimberley Airport,139.5,,589.6,2026-12-18
 barrydale,20.8,Bontbokskloof,28.5,Swellendam Provincial Hospital,29.2,,79.9,Tygerhoek Research Farm,153.4,George Airport,57.2,,54.9,2026-12-18
 batho,0.6,Hamilton,2.0,Pelonomi Hospital,2.7,Loch Logan Mall,3.8,Grey College,8.4,Bram Fischer International Airport,176.5,,418.1,2026-12-18
@@ -54,13 +54,13 @@ bedford,18.5,Eastpoort,0.7,Bedford Clinic,52.4,,71.3,Lovedale TVET College,151.3
 bedfordview,3.2,Geldenhuis,2.0,Life Bedford Gardens,1.7,Bedford Centre,8.0,Johannesburg College - Alexandra Campus,11.2,O.R. Tambo International Airport,8.9,,472.8,2026-12-18
 bedwang,44.9,Mabopane,8.6,,41.5,Bela Mall,20.4,Moretele College of Education,92.1,Lanseria International Airport,72.0,,514.7,2026-12-18
 bekkersdal,1.4,Suurbekom,10.7,Lenasia Clinic,7.9,,11.5,UNISA Institute for Social and Health Sciences,46.2,Lanseria International Airport,34.0,,490.5,2026-12-18
-bela-bela,28.7,Nylstroom,7.1,Bele Bela Saint Vincent's Hospital,8.5,Bosveld Mall,12.3,Towoomba Agricultural Research Station,121.3,Lanseria International Airport,103.8,,498.1,2026-12-18
-belfast,6.7,eMakhazeni,0.3,Kharrya Frail Care Centre,54.9,Pick n Pay Centre,33.7,FET,116.3,Kruger Mpumalanga International Airport,202.6,,300.8,2026-12-18
+bela-bela,23.0,Nylstroom,1.1,Bela Bela Hospital,0.8,Smart Center,4.5,Towoomba Agricultural Research Station,123.5,Lanseria International Airport,107.2,,490.0,2026-12-18
+belfast,1.2,eMakhazeni,0.6,H.A. Grove Hospital,59.6,Pick n Pay Centre,29.2,FET,112.2,Kruger Mpumalanga International Airport,206.8,,295.4,2026-12-18
 belhar,1.4,Pentech,4.0,Netcare Kuils River Hospital,3.2,Delft Mall,2.0,Cape Peninsula University of Technology (Bellville Campus),4.9,Cape Town International Airport,14.2,,14.0,2026-12-18
 bell,43.3,Qonce,14.5,Nompumelelo Hospital,41.7,Eyabantu Mall,41.5,Lovedale TVET College,173.4,Chief Dawid Stuurman International Airport,13.5,,13.5,2026-12-18
 bellair,0.5,Hillary,2.2,Inkosi Albert Luthuli Central Hospital,3.1,Queensburgh Shopping Centre,3.8,,34.9,King Shaka International Airport,8.1,,4.7,2026-12-18
 bellville,0.7,Bellville,0.2,Melomed Private Hospital Bellville,0.7,Middestad Mall,0.7,University of the Western Cape Faculty of Community and Health Sciences,7.6,Cape Town International Airport,12.7,Milnerton Beach,12.7,2026-12-18
-bellville-south,1.2,Pentech,2.9,Tygerberg Hospital,2.6,Middestad Mall,0.7,Cape Peninsula University of Technology (Bellville Campus),6.0,Cape Town International Airport,15.0,Milnerton Beach,15.0,2026-12-18
+bellville-south,0.7,Bellville,0.2,Melomed Private Hospital Bellville,0.7,Middestad Mall,0.7,University of the Western Cape Faculty of Community and Health Sciences,7.6,Cape Town International Airport,12.7,Milnerton Beach,12.7,2026-12-18
 belmont,0.2,Belmont,35.7,Hopetown Clinic,44.3,Saamstaan Winkelsentrum,45.3,Bo-Karoo Opleiding,79.0,Kimberley Airport,42.9,,498.9,2026-12-18
 benoni,0.4,Benoni,0.7,Life The Glynnwood,1.3,Lakeside Mall,3.9,Ekurhuleni East College - Benoni Campus,10.1,O.R. Tambo International Airport,26.6,,456.5,2026-12-18
 berea,1.7,Durban,1.2,Netcare Parklands Hospital,1.2,The Atrium @ Overport City,0.6,,26.5,King Shaka International Airport,2.5,Suncoast Beach,2.5,2026-12-18
@@ -80,7 +80,7 @@ biesiesvlei,54.2,Mareetsane,32.3,Itsoseng Community Health Centre,35.0,Lichtenbu
 bishop-lavis,1.9,Heideveld,3.8,Elsies River Day Hospital,1.4,Charlesville,2.3,SAPS Academy Bishop Lavis,2.0,Cape Town International Airport,12.1,,12.0,2026-12-18
 bishopstowe,11.4,Victoria,8.4,Northdale Hospital,10.9,Liberty Midland Mall,9.0,St Charles College,12.4,Pietermaritzburg Airport,59.5,,59.5,2026-12-18
 blinkpan,31.1,Middelburg,19.4,Mpungwe Hospital,25.3,Ben Fleur,31.3,Nkangala FET College,121.8,O.R. Tambo International Airport,141.1,,348.1,2026-12-18
-bloemhof,16.0,Bloemhof,42.2,Schweizer-Reneke Hospital,60.1,Pick 'n Pay Complex,72.1,Taung College of Agriculture,158.2,Kimberley Airport,273.3,,595.2,2026-12-18
+bloemhof,1.2,Bloemhof,36.4,Mohau District Hospital - Hoopstad Hospital,62.5,,83.6,Taung College of Agriculture,151.6,Kimberley Airport,265.3,,579.2,2026-12-18
 bloemspruit,5.6,Bloemfontein,3.3,Pelonomi Hospital,3.0,Lemo Mall,7.9,University of The Free State South Campus,5.3,Bram Fischer International Airport,178.1,,414.0,2026-12-18
 bluewater,23.6,Cambridge,19.5,Nurture Health Beacon Bay,17.8,King's Mall,25.1,Walter Sisulu University - Chiselhurst Campus,151.2,Mthatha Airport,14.1,,14.1,2026-12-18
 boetsap,48.3,Jan Kempdorp,52.3,Connie Vorster Hospital,41.5,Shopping Complex,63.2,Taung College of Agriculture,101.8,Kimberley Airport,200.3,,642.0,2026-12-18
@@ -94,7 +94,7 @@ bolobedu,36.2,Groot-Spelonke,0.7,,20.9,Tzaneen Lifestyle Centre,21.7,Tzaneen FET
 bonnievale,5.1,Bonnievale,19.6,Montagu Hospital,27.4,,29.8,Tygerhoek Research Farm,142.5,Cape Town International Airport,55.3,,65.1,2026-12-18
 boons,5.9,Syferbult,34.3,Itumeleng,31.2,Waterfall Mall,25.8,Western College TVET,65.6,Lanseria International Airport,62.4,,550.0,2026-12-18
 booysens,3.4,Mayfair,0.8,SPCA BOOYSENS,0.9,Southdale Shopping Centre,3.0,TEE College,24.2,O.R. Tambo International Airport,6.4,,477.0,2026-12-18
-boschkop,10.4,Pienaarspoort,12.5,Mamelodi Gardens Health Clinic,9.7,Hazeldean Square,5.8,Betshan,39.5,O.R. Tambo International Airport,55.2,,452.1,2026-12-18
+boschkop,9.3,Pienaarspoort,10.2,Die Wilgers,6.4,Hazeldean Square,4.1,Tyger Valley,39.4,O.R. Tambo International Airport,54.2,,455.2,2026-12-18
 boshoek,113.3,Kameel,60.5,Tlakgameng Community Health Centre,125.5,,122.1,Armoedsvlakte Research Station,137.6,Mahikeng International Airport,301.0,,798.7,2026-12-18
 boshof,48.0,Koedoe,50.9,Mediclinic,51.6,,51.5,Sol Plaatje University (North Campus),54.2,Kimberley Airport,161.0,,533.4,2026-12-18
 boston,18.2,Gezubuso,28.1,Umngeni Specialist Psychiatric Hospital,29.3,Howick Main,26.9,Cedara College of Agriculture,35.7,Pietermaritzburg Airport,92.2,Doonside Beach,92.3,2026-12-18
@@ -105,7 +105,7 @@ botlokwa,27.1,Bandelierkop,38.6,Mankweng Hospital,6.9,Botlokwa Plaza,34.9,Univer
 botshabelo,28.6,Meadows,0.6,Botshabelo District Hospital,0.9,Reahola Shopping Centre,10.8,Motheo FET College Thaba Nchu Campus,43.4,Bram Fischer International Airport,190.5,,376.5,2026-12-18
 brackendowns,4.0,Mpilisweni,3.5,The Ear And Eye Clinic,0.6,Bracken City,2.8,Ekurhuleni West TVET College,24.6,O.R. Tambo International Airport,16.3,,464.7,2026-12-18
 brackenfell,1.2,Brackenfell,3.0,Mediclinic Cape Gate,0.3,,3.7,Varsity College,13.0,Cape Town International Airport,17.9,Sunset Beach,17.7,2026-12-18
-brakpan,6.8,Schapenrust,6.5,Life Dalview Hospital,6.4,,11.1,Ekurhuleni East College,20.1,O.R. Tambo International Airport,30.7,,450.0,2026-12-18
+brakpan,0.6,Brakpan,1.5,Life Dalview Hospital,5.8,,7.4,Ekurhuleni East College,16.5,O.R. Tambo International Airport,31.9,,450.5,2026-12-18
 bramley,3.1,Sandton,3.1,EASTBANK CLINIC,1.4,Pan Africa Shopping Centre,2.0,Johannesburg College - Alexandra Campus,15.5,O.R. Tambo International Airport,7.6,,480.9,2026-12-18
 brandfort,51.5,Bloemfontein,51.0,Westdene Medical Centre,51.6,Westdene Centre,26.3,Glen Agricultural Training Institute,46.3,Bram Fischer International Airport,229.6,,437.6,2026-12-18
 brandvlei,138.6,Calvinia Station,139.4,Abraham Esau Hospital,172.9,Kokerboom Shopping Centre,224.3,Upington Highschool,229.8,Upington Airport,209.9,,253.0,2026-12-18
@@ -128,24 +128,24 @@ bulwer,49.0,Gezubuso,4.8,Gqumeni Clinic,48.6,,47.3,Saint Mary's Seminary,66.0,Pi
 burgersdorp,14.0,Burgersdorp,13.2,,43.1,Bridgegate Shopping Centre,41.6,Ikhala TVET College,197.9,Bram Fischer International Airport,82.0,,275.7,2026-12-18
 burgersfort,12.7,Morone,24.8,,21.1,Morone Centre,14.3,Eastern Limb Training Centre,96.9,Air Force Base Hoedspruit,262.9,,310.8,2026-12-18
 bushbuckridge,51.8,Ohrigstad,0.6,Mapulaneng hospital,1.5,Bushbuckridge Shopping Centre,25.6,Mpumalanga Traffic College,56.3,Air Force Base Hoedspruit,315.9,Lala Nek Beach,244.4,2026-12-18
-butterworth,7.1,Butterworth,6.7,Butterworth Hospital,7.0,Fingoland Mall,14.1,Walter Sisulu University,106.6,Mthatha Airport,46.0,Bead Beach,45.0,2026-12-18
+butterworth,0.7,Butterworth,0.6,Butterworth Hospital,0.5,Fingoland Mall,6.8,Walter Sisulu University,100.2,Mthatha Airport,46.8,Bead Beach,43.3,2026-12-18
 cacadu,40.0,Komani,4.1,Glen Grey Provincial Hospital,39.7,Riverside Mall,33.5,Ezibeleni Engineering Campus,137.2,Mthatha Airport,149.4,Bosbokstrand,149.3,2026-12-18
-cala,23.3,Cala Road,37.2,Elliot Provincial Hospital,74.1,Riverside Mall,67.3,Ezibeleni Engineering Campus,103.7,Mthatha Airport,143.7,Bead Beach,139.9,2026-12-18
+cala,13.8,Cala Road,24.7,Elliot Provincial Hospital,78.4,,80.5,Ezibeleni Engineering Campus,92.7,Mthatha Airport,143.3,,137.3,2026-12-18
 calcutta,65.6,Malalane,13.2,Agincourt Community Health Center,23.6,Hazyview Juction Mall,6.8,Mpumalanga Traffic College,55.2,Kruger Mpumalanga International Airport,294.7,Lala Nek Beach,218.7,2026-12-18
 caledon,1.4,Caledon,1.8,Caledon Hospital,25.8,Station Square,46.2,Tygerhoek Research Farm,80.4,Cape Town International Airport,23.3,Grotto Beach,23.3,2026-12-18
 calitzdorp,42.6,Oudtshoorn,39.3,MediClinic Klein Karoo,40.8,,41.5,South Cape TVET College,75.8,George Airport,70.2,,69.3,2026-12-18
 calvinia,1.4,Calvinia Station,0.7,Abraham Esau Hospital,115.0,Cedar Mill Mall,143.1,West Coast College,298.3,Cape Town International Airport,149.8,Curlew Beach,148.9,2026-12-18
 cambridge,0.2,Vincent,1.9,Frere Hospital,0.3,Balfour Park,1.3,Walter Sisulu University - Chiselhurst Campus,175.0,Mthatha Airport,5.1,,4.1,2026-12-18
-campbell,39.9,Broadwaters,41.2,,42.5,,89.0,NIHE Galeshewe Campus,95.2,Kimberley Airport,105.8,,589.8,2026-12-18
+campbell,29.4,Douglas,27.4,,28.9,,97.7,NIHE Galeshewe Campus,102.5,Kimberley Airport,89.6,,575.6,2026-12-18
 camperdown,6.7,Cato Ridge,6.3,Hibiscus Hospital - Cato Ridge,12.6,,13.3,Elangeni TVET College,15.7,Pietermaritzburg Airport,49.7,,48.7,2026-12-18
 camps-bay,5.9,Cape Town Station,3.8,PathCare MediClinic Cape Town,4.0,The Point Mall,4.4,University of Cape Town Hiddingh Campus,20.9,Cape Town International Airport,0.1,,0.1,2026-12-18
 cape-town-central,2.7,Cape Town Station,1.1,Booth Memorial Hospital,1.4,Gardens Centre,1.6,,17.0,Cape Town International Airport,4.0,Glen Beach,3.4,2026-12-18
 carletonville,3.4,Maizelands,6.4,Leslie Williams Memorial Hospital,9.6,Carletonville Mall,27.1,Westcol FET,63.5,Lanseria International Airport,62.6,,514.8,2026-12-18
 carnarvon,89.5,Kweekwa,149.1,,177.5,Beaufort Mall,258.8,Bo-Karoo Opleiding,280.2,Upington Airport,154.1,,354.6,2026-12-18
-carolina,36.0,eMakhazeni,37.4,H.A. Grove Hospital,44.2,,47.2,FET,121.0,Kruger Mpumalanga International Airport,208.9,,281.1,2026-12-18
+carolina,41.1,eMakhazeni,42.4,H.A. Grove Hospital,41.5,,52.6,FET,125.2,Kruger Mpumalanga International Airport,207.2,,281.7,2026-12-18
 cathcart,12.6,Cathcart,11.2,Cathcart Provincial Hospital,48.8,Riverside Mall,25.7,Walter Sisulu University - Komani Campus,178.3,Mthatha Airport,111.5,,110.2,2026-12-18
 cato-manor,3.2,Poet's Corner,1.6,Inkosi Albert Luthuli Central Hospital,2.2,Pavilion Shopping Centre,2.6,"University of KwaZulu-Natal, Howard College",31.5,King Shaka International Airport,8.2,New Beach,4.8,2026-12-18
-cedarville,101.7,Maclear,16.4,Mvenyane Clinic,34.8,,33.5,Kokstad College,132.4,Mthatha Airport,128.4,Rennies Beach,128.2,2026-12-18
+cedarville,100.3,Maclear,17.7,Mvenyane Clinic,40.8,,39.5,Kokstad College,133.6,Mthatha Airport,134.3,Rennies Beach,134.2,2026-12-18
 centane,28.8,Butterworth,26.6,Willowvale Hospital,28.9,Fingoland Mall,7.4,King Hintsa FET College,107.3,Mthatha Airport,28.2,Bead Beach,16.3,2026-12-18
 ceres,55.3,Touwsrivier,55.5,Touwsrivier Kliniek,55.5,,95.3,West Coast College,179.3,Cape Town International Airport,89.2,,159.2,2026-12-18
 ceza,97.3,Tayside,0.3,Ceza Provincial Hospital,4.5,,27.4,King Bhekuzulu High School,108.3,Richards Bay Airport,110.4,,108.9,2026-12-18
@@ -156,7 +156,7 @@ chatsworth,0.6,Chatsglen,0.2,R. K. Khan Hospital,0.3,,3.0,SAPS Academy - Chatswo
 chatty,7.0,Despatch,4.3,Algoa Frail Care,9.4,Cork Wood Square,7.8,Dower College,21.0,Chief Dawid Stuurman International Airport,16.9,,16.7,2026-12-18
 chrissiesmeer,65.7,eMakhazeni,35.3,,35.9,Merino Mall,36.7,Gert Sibande College,134.2,Kruger Mpumalanga International Airport,216.3,,270.0,2026-12-18
 christiana,1.0,Christiana,0.8,Christiana Hospital,48.2,Shopping Complex,56.5,Taung College of Agriculture,106.4,Kimberley Airport,222.4,,587.7,2026-12-18
-chungwa,20.3,Dimbaza,25.9,Victoria Hospital,33.7,Metlife Mall,18.0,Fort Cox Agriculture and Forestry Training Institute,175.6,Chief Dawid Stuurman International Airport,55.2,,55.3,2026-12-18
+chungwa,4.5,Dimbaza,18.2,SS Gida,21.9,Metlife Mall,13.6,Fort Cox Agriculture and Forestry Training Institute,191.9,Chief Dawid Stuurman International Airport,58.3,Hamburg Beach,57.8,2026-12-18
 citrusdal,17.8,Eendekuil,8.3,Citrusdal Hospital,55.3,Cedar Mill Mall,9.5,West Coast College,151.9,Cape Town International Airport,75.1,,71.1,2026-12-18
 clanwilliam,27.1,Graafwater,0.9,Clanwilliam Hospital,1.0,Cedar Mill Mall,47.1,West Coast College,201.1,Cape Town International Airport,78.4,,52.6,2026-12-18
 claremont,0.5,Harfield Road,0.5,Kingsbury Hospital,0.8,Stadium on Main,2.7,Varsity College,12.1,Cape Town International Airport,8.4,,7.5,2026-12-18
@@ -164,7 +164,7 @@ clarens,34.3,Bethlehem,32.8,Dihlabeng Regional Hospital,31.8,Dihlabeng Mall,36.8
 cleveland,0.5,Tooronga,1.7,Life Bedford Gardens,1.9,Bedford Centre,6.1,University of Johannesburg - Doornfontein Campus,14.4,O.R. Tambo International Airport,7.2,,472.6,2026-12-18
 clocolan,38.2,Ficksburg,25.7,Mamello (Marquard) Community Health Clinic,82.8,Botshabelo Mall,44.5,Lesotho Agricultural College,117.6,Bram Fischer International Airport,268.6,,351.8,2026-12-18
 cloetesville,0.2,Du Toit,0.9,Kayamandi Clinic,1.1,Stelmark Center,1.4,Community College Grounds,23.9,Cape Town International Airport,19.7,,19.4,2026-12-18
-coffee-bay,99.6,Butterworth,11.0,Zithulele Hospital,46.6,Viedges Shopping Centre,51.6,Walter Sisulu University,60.8,Mthatha Airport,5.4,,5.4,2026-12-18
+coffee-bay,102.3,Butterworth,12.8,Zithulele Hospital,48.4,Viedges Shopping Centre,52.7,Walter Sisulu University,62.0,Mthatha Airport,4.2,,4.0,2026-12-18
 cofimvaba,46.5,Imvani,8.5,Cofimvaba Provicial Hospital,46.8,,51.5,,115.9,Mthatha Airport,110.8,Bosbokstrand,110.8,2026-12-18
 colenso,20.0,uMnambithi,20.4,Lenmed La Verna Hospital,17.1,Ezakheni plaza,18.7,Ezakheni FET College,115.7,Pietermaritzburg Airport,162.0,Salt Rock Beach,161.8,2026-12-18
 colesberg,4.2,Colesberg,1.9,Manu de Pico Hospital,103.9,,53.2,Noupoort Christian Education College,214.7,Bram Fischer International Airport,42.3,,341.3,2026-12-18
@@ -178,7 +178,7 @@ cramond,16.7,Hilton train station,15.6,Life Hilton Private Hospital,15.1,,18.6,C
 creighton,56.7,Gezubuso,9.4,St. Apollinaris Hospital,26.6,,26.6,,71.2,Pietermaritzburg Airport,92.5,,92.2,2026-12-18
 crystalpark,7.4,Van Ryn,4.9,Linmed Hospital,3.3,,4.9,Crystal Park Prestige College,11.9,O.R. Tambo International Airport,31.5,,456.3,2026-12-18
 cullinan,24.6,Cullinan Station,6.2,Dewagensdrift Clinic,6.8,,9.4,SAPS Academy Moloto,81.0,Lanseria International Airport,76.9,,449.7,2026-12-18
-cumberland,130.3,Heystekrand,64.3,Thabazimbi Public Hospital,64.5,,62.9,NJ MORE Field Guide College,221.8,Lanseria International Airport,136.4,,640.3,2026-12-18
+cumberland,147.9,Heystekrand,83.4,Thabazimbi Public Hospital,83.6,,78.5,NJ MORE Field Guide College,240.6,Lanseria International Airport,153.1,,656.4,2026-12-18
 cyferskuil,43.5,Hammanskraal,21.9,Bele Bela Saint Vincent's Hospital,21.9,Bela Mall,23.1,Moretele College of Education,102.7,Lanseria International Airport,85.0,,499.1,2026-12-18
 da-gamaskop,13.5,Klein-Brakrivier,19.9,Bayview Private Hospital,12.2,,37.4,Outeniqua Research Farm,33.4,George Airport,13.7,,13.7,2026-12-18
 daggakraal,38.5,Volksrus,36.4,Amajuba Memorial Hospital,56.8,Merino Mall,56.3,Gert Sibande College,204.4,O.R. Tambo International Airport,218.7,,267.1,2026-12-18
@@ -196,9 +196,9 @@ de-doorns,5.7,De Doorns,21.5,Brewelskloof Hospital,23.9,Mountain Mill Mall,22.8,
 de-rust,1.6,Stompdrift,39.9,Oudtshoorn Hospital,38.4,Klein Karoo Markt,38.2,South Cape TVET College,59.9,George Airport,55.3,,55.3,2026-12-18
 dealesville,72.4,Bloemfontein,68.7,Medicare Healthcare Group,68.7,Bloemgate Centre,67.1,Glen Agricultural Training Institute,75.5,Bram Fischer International Airport,182.1,Sandbaai,491.4,2026-12-18
 deben,30.7,Erts,57.2,Tshwarango District Hospital,28.4,Kathu Village Mall,184.2,Upington Educational College,182.2,Upington Airport,211.9,,609.9,2026-12-18
-delareyville,4.6,Delareyville,35.0,Ratlou Hospital,4.7,Choppies,80.7,Armoedsvlakte Research Station,98.2,Mahikeng International Airport,225.5,,649.8,2026-12-18
+delareyville,0.4,Delareyville,37.8,Ratlou Hospital,0.3,Choppies,85.0,Armoedsvlakte Research Station,97.6,Mahikeng International Airport,222.0,,646.0,2026-12-18
 delft,4.4,Unibell,4.4,,0.3,Delft Mall,0.8,Home of Compassion Community College,3.7,Cape Town International Airport,11.3,,10.9,2026-12-18
-delmas,32.9,Daggafontein,28.3,slovo park clinic,33.2,,34.3,Gauteng city college,52.9,O.R. Tambo International Airport,71.8,,414.5,2026-12-18
+delmas,26.2,Daveyton,21.2,slovo park clinic,25.5,,27.6,Gauteng city college,44.8,O.R. Tambo International Airport,63.9,,422.7,2026-12-18
 delportshoop,25.2,Barkly West,23.8,,57.4,,51.7,NIHE Galeshewe Campus,61.8,Kimberley Airport,154.1,,607.9,2026-12-18
 deneysville,23.0,Sasolburg,27.8,Midvaal Private Hospital,27.3,Bloukraans Centre,26.6,Flavius Mareka TVET College - Business Studies Campus,84.7,O.R. Tambo International Airport,78.6,,422.2,2026-12-18
 dennilton,65.8,Middelburg,0.3,Philedalphia Hospital,13.6,,15.1,CN Mahlangu Campus,133.5,O.R. Tambo International Airport,142.4,,395.2,2026-12-18
@@ -207,15 +207,15 @@ devon,28.4,Nigel,28.8,,27.5,The Angelo,34.0,Veritas College,58.3,O.R. Tambo Inte
 dewetsdorp,13.0,Meadows,36.2,,41.7,Reahola Shopping Centre,49.4,Motheo FET College Thaba Nchu Campus,65.1,Bram Fischer International Airport,154.4,,353.5,2026-12-18
 dientjie,27.3,Ohrigstad,6.1,Matibidi Hospital,25.0,Acornhoek Mall,28.0,Ehlanzeni College,40.8,Air Force Base Hoedspruit,322.4,,279.8,2026-12-18
 diepkloof,2.0,Mlamlankunzi,2.2,Dr S.K. Matseke Memorial Hospital.,2.4,Bara Mall,2.1,Mooki Memorial College,31.7,O.R. Tambo International Airport,12.4,,482.3,2026-12-18
-dieprivier,0.3,Steurhof,2.4,Victoria Hospital,0.6,3Arts Village,3.9,"Cape Academy of Maths, Science and Technology",14.3,Cape Town International Airport,9.7,St James Beach,8.0,2026-12-18
+dieprivier,0.5,Steurhof,2.2,Victoria Hospital,0.5,3Arts Village,3.7,"Cape Academy of Maths, Science and Technology",14.5,Cape Town International Airport,9.7,St James Beach,8.1,2026-12-18
 diepsloot,14.0,Midrand,8.4,Clinic 73,2.9,Bambanani Shopping Centre,12.1,Samsung Engineering Academy,9.7,Lanseria International Airport,26.8,,491.9,2026-12-18
 dimbaza,0.6,Dimbaza,18.4,Grey Provincial Hospital,17.4,Metlife Mall,17.7,Fort Cox Agriculture and Forestry Training Institute,195.8,Chief Dawid Stuurman International Airport,56.6,Hamburg Beach,55.8,2026-12-18
 dirkiesdorp,65.9,Volksrus,36.1,,35.8,,71.5,Gert Sibande College,196.2,Kruger Mpumalanga International Airport,228.7,Nine Mile Beach,226.9,2026-12-18
 dobsonville,1.8,Ikwezi,1.2,Tshepo-Themba Private Clinic,0.5,Dobsonville Shopping Centre,0.4,South West Gauteng College,31.4,Lanseria International Airport,18.1,,489.2,2026-12-18
 donnybrook,43.7,Gezubuso,13.9,Gqumeni Clinic,37.0,,32.8,Saint Mary's Seminary,59.1,Pietermaritzburg Airport,93.3,,93.0,2026-12-18
 doornkop,4.4,Naledi,4.0,Bheki Mlangeni District Hospital,3.7,Dobsonville Shopping Centre,3.2,Pace Community College,32.7,Lanseria International Airport,21.9,,491.6,2026-12-18
-dordrecht,49.6,Sterkstroom,4.8,Dordrecht Clinic,62.4,Riverside Mall,61.2,Ezibeleni Engineering Campus,159.7,Mthatha Airport,165.1,,193.7,2026-12-18
-doring-bay,26.1,Troe-Troe,24.4,Vredendal Hospital,24.3,Maskam Mall,108.1,West Coast College,240.9,Cape Town International Airport,10.7,,6.6,2026-12-18
+dordrecht,51.5,Sterkstroom,0.2,Dordrecht Clinic,60.2,Riverside Mall,58.4,Ezibeleni Engineering Campus,155.5,Mthatha Airport,169.9,,189.0,2026-12-18
+doring-bay,32.2,Troe-Troe,30.1,Vredendal Hospital,30.0,Maskam Mall,112.7,West Coast College,242.0,Cape Town International Airport,6.6,,0.2,2026-12-18
 doringkloof,26.2,Adelaide,26.0,Adelaide Provincial Hospital,35.3,The Grove Plaza,47.8,Lovedale TVET College,182.1,Chief Dawid Stuurman International Airport,127.5,,127.3,2026-12-18
 dorset,82.8,Nylstroom,53.6,,57.5,,61.2,FET,130.5,Polokwane International Airport,185.8,,540.2,2026-12-18
 douglas,15.6,Douglas,16.2,Hester Malan Hospital,15.9,,89.2,Bo-Karoo Opleiding,95.8,Kimberley Airport,78.6,,535.5,2026-12-18
@@ -246,8 +246,8 @@ ekhephini,48.7,Cala Road,1.0,Cloete Joubert Hospital,90.8,Bridgegate Shopping Ce
 ekombe,80.9,Tayside,0.4,,46.1,,18.3,Umfolozi College,109.7,King Shaka International Airport,87.2,,87.0,2026-12-18
 ekulindeni,63.0,Ngodwana,17.7,Embhuleni District Hospital,30.2,Stimela Crossing,61.4,Tshwane University of Technology,75.5,Kruger Mpumalanga International Airport,221.3,Lala Nek Beach,195.3,2026-12-18
 ekuvukeni,37.0,uMnambithi,7.2,Amakhasi Clinic,25.0,eZakheni Rank,24.7,Ezakheni FET College,128.8,Pietermaritzburg Airport,151.6,,150.6,2026-12-18
-elands-bay,33.7,Graafwater,51.6,Clanwilliam Hospital,51.5,Cedar Mill Mall,60.4,West Coast College,175.1,Cape Town International Airport,30.5,,7.0,2026-12-18
-elands-height,32.1,Maclear,19.5,,74.7,,33.4,Ingwe TVET College - Tlokoeng Campus,93.2,Mthatha Airport,152.1,,151.9,2026-12-18
+elands-bay,30.8,Graafwater,53.7,Clanwilliam Hospital,53.6,Cedar Mill Mall,70.0,West Coast College,185.7,Cape Town International Airport,38.1,,0.2,2026-12-18
+elands-height,32.2,Maclear,17.3,,72.9,,29.8,Ingwe TVET College - Tlokoeng Campus,93.2,Mthatha Airport,150.8,,150.6,2026-12-18
 elandskraal,86.4,Polokwane Train Station,23.5,Matlala Hospital,34.6,,16.4,Tompi Seleka College of Agriculture,91.6,Polokwane International Airport,194.4,,399.9,2026-12-18
 elandslaagte,24.3,uMnambithi,24.6,Lenmed La Verna Hospital,21.9,eZakheni Rank,21.7,Ezakheni FET College,144.9,Pietermaritzburg Airport,174.4,,173.2,2026-12-18
 eldorado-park,2.5,Kliptown,4.7,Lilian Ngoyi Community Clinic,3.7,Maponya Mall,3.6,,37.8,O.R. Tambo International Airport,19.1,,481.2,2026-12-18
@@ -265,12 +265,12 @@ ennerdale,2.7,Midannadale,0.3,,2.0,NTN Centre,5.7,UNISA Institute for Social and
 erasmia,5.8,Atteridgeville,3.3,laudium hospital,0.4,Shezan Centre,3.4,Wamalloy Engineering College,21.4,Lanseria International Airport,26.3,,486.8,2026-12-18
 ermelo,87.8,Volksrus,7.1,Mediclinic Ermelo,7.3,Merino Mall,7.2,Gert Sibande College,172.5,Kruger Mpumalanga International Airport,202.8,,280.8,2026-12-18
 eshowe,51.5,KwaDukuza,1.6,Eshowe District Hospital,2.1,Eshowe Mall,2.6,Umfolozi FET College (Eshowe Campus),64.6,Richards Bay Airport,35.9,,27.2,2026-12-18
-esikhaleni,81.4,KwaDukuza,13.4,Ngwelezana Hospital,14.1,,2.7,Esikhawini College,21.5,Richards Bay Airport,14.8,,2.8,2026-12-18
+esikhaleni,78.9,KwaDukuza,11.3,Ngwelezana Hospital,13.0,,1.0,Esikhawini College,23.8,Richards Bay Airport,17.5,,4.9,2026-12-18
 estcourt,33.5,Rosetta,3.6,Estcourt Hospital,40.4,,45.8,Ezakheni FET College,84.6,Pietermaritzburg Airport,137.1,,136.9,2026-12-18
 etwatwa,9.0,Daveyton,12.7,slovo park clinic,8.9,,10.3,Vaal University of Technology - Daveyton Campus,25.4,O.R. Tambo International Airport,44.9,,443.1,2026-12-18
 evander,54.7,Standerton,5.8,Evander Hospital,6.6,Mall @ Emba,4.8,Gert Sibande FET College - Evander Campus 3 reviews,91.2,O.R. Tambo International Airport,106.9,,375.2,2026-12-18
 evaton,5.0,Residensia,2.4,,1.8,,1.8,Wilberforce Community College,57.9,O.R. Tambo International Airport,42.6,,468.3,2026-12-18
-evatt,92.4,Gezubuso,34.4,Franklin Clinic,59.0,,58.7,Kokstad College,109.3,Pietermaritzburg Airport,132.6,Bananna Beach,132.5,2026-12-18
+evatt,93.1,Gezubuso,32.8,Franklin Clinic,57.4,,57.1,Kokstad College,109.9,Pietermaritzburg Airport,131.7,Bananna Beach,131.6,2026-12-18
 excelsior,51.3,Cabriere,36.9,Moroka Hospital,44.9,Botshabelo Mall,36.7,Motheo FET College Thaba Nchu Campus,76.1,Bram Fischer International Airport,237.3,,380.9,2026-12-18
 ezakheni,22.8,uMnambithi,23.6,Lenmed La Verna Hospital,8.8,Ezakheni plaza,8.7,Ezakheni FET College,122.9,Pietermaritzburg Airport,156.1,Sheffield Beach,155.9,2026-12-18
 ezibayeni,161.4,Tayside,6.3,,22.8,,38.7,King Bhekuzulu High School,82.9,Richards Bay Airport,53.8,Cape Vidal,52.8,2026-12-18
@@ -281,7 +281,7 @@ fauresmith,47.3,Koffiefontein,10.9,Jagersfontein Provincial Hospital,86.6,Die Ku
 fernie,93.3,Ngodwana,18.4,,64.3,,82.1,Gert Sibande College,118.9,Kruger Mpumalanga International Airport,217.5,Lala Nek Beach,210.1,2026-12-18
 ficksburg,8.3,Ficksburg,10.2,,74.4,Dihlabeng Mall,67.3,Lesotho Agricultural College,158.4,Bram Fischer International Airport,290.6,,322.2,2026-12-18
 fish-hoek,0.5,Fish Hoek,1.8,False Bay Hospital,0.7,Fish Hoek Town Square,1.1,False Bay College (Fish Hoek Campus),23.9,Cape Town International Airport,1.4,Kalk Bay Beach,0.3,2026-12-18
-flagstaff,110.1,Maclear,6.3,Flagstaff Community Health Centre,21.1,,40.1,Ingwe TVET College,98.7,Mthatha Airport,53.6,,53.1,2026-12-18
+flagstaff,108.5,Maclear,0.5,Flagstaff Community Health Centre,23.1,,33.9,Ingwe TVET College,93.7,Mthatha Airport,48.4,,48.0,2026-12-18
 florida,1.2,Hamberg,0.8,Florida Clinic,2.9,,1.4,UNISA Florida Campus,25.8,Lanseria International Airport,14.3,,490.3,2026-12-18
 floukraal,48.2,Aliwal North,26.9,James Calata Hospital,48.8,Bridgegate Shopping Centre,47.6,Ikhala TVET College,165.3,Mthatha Airport,154.0,,221.0,2026-12-18
 fochville,19.6,Oberholzer,10.8,Fochville Hospital,18.8,Carletonville Mall,35.5,North West University,83.4,Lanseria International Airport,74.9,,501.3,2026-12-18
@@ -289,19 +289,19 @@ folweni,5.0,Umlazi,3.7,,6.8,KwaMnyandu Shopping Centre,4.2,Coastal KZN TVET Coll
 fort-brown,21.2,Makhanda,21.0,Temba TB Hospital,21.7,,21.4,Eastcape Midlands TVET College,133.2,Chief Dawid Stuurman International Airport,58.7,East Beach,58.3,2026-12-18
 fouriesburg,40.7,Bethlehem,40.1,Dihlabeng Regional Hospital,39.5,Dihlabeng Mall,48.1,ARC Small Grains Institute - Bethlehem,193.1,Bram Fischer International Airport,266.7,,308.5,2026-12-18
 franklin,103.2,Gezubuso,0.2,Franklin Clinic,25.8,,25.8,Kokstad College,117.8,Pietermaritzburg Airport,106.9,Margate Beach,106.8,2026-12-18
-franschhoek,13.2,Groot-Drakenstein,21.9,TC Newman Hospital,18.4,Drakenstein Centre,8.1,Fountain Quad,48.2,Cape Town International Airport,23.2,,36.7,2026-12-18
+franschhoek,14.4,Groot-Drakenstein,23.3,Stellenbosch Provincial Hospital,20.7,Drakenstein Centre,9.2,Fountain Quad,48.3,Cape Town International Airport,25.5,,35.3,2026-12-18
 fraserburg,125.3,Leeu-Gamka,92.9,Sutherland Hospital,133.7,Beaufort Mall,216.7,South Cape TVET College,265.1,George Airport,252.8,,266.0,2026-12-18
 ga-rankuwa,2.3,Ga-Rankuwa,2.2,Wisani Medical Centre,1.1,Ga-Rankuwa City Shopping Center,1.9,North West Hotel School: Ga-Rankuwa Campus,38.3,Lanseria International Airport,23.2,,499.1,2026-12-18
 galeshewe,4.6,Open Mine Museum,1.2,,5.6,,1.7,NIHE Galeshewe Campus,11.1,Kimberley Airport,125.1,,559.4,2026-12-18
-gamalakhe,60.3,Kelso,6.9,Netcare Margate Private Hospital,0.1,Gamalakhe Lifestyle Center,2.7,Esayidi TVET - Gamalakhe Campus,128.4,Pietermaritzburg Airport,6.4,,6.4,2026-12-18
-gans-bay,43.1,Caledon,17.1,,6.1,,61.9,Tygerhoek Research Farm,111.9,Cape Town International Airport,6.6,Castle Beach,6.2,2026-12-18
+gamalakhe,60.3,Kelso,7.0,Netcare Margate Private Hospital,0.2,Gamalakhe Lifestyle Center,2.7,Esayidi TVET - Gamalakhe Campus,128.4,Pietermaritzburg Airport,6.4,,6.4,2026-12-18
+gans-bay,38.4,Caledon,1.4,,1.1,Great White Junction,64.4,South African Naval College,96.6,Cape Town International Airport,1.4,,0.6,2026-12-18
 ganyesa,67.6,Vryburg,11.9,Ganyesa District Hospital,66.0,,59.6,Armoedsvlakte Research Station,165.7,Mahikeng International Airport,324.3,,758.2,2026-12-18
 gariepdam,26.1,Agtertang,44.2,Manu de Pico Hospital,117.1,Bridgegate Shopping Centre,92.4,Noupoort Christian Education College,173.8,Bram Fischer International Airport,11.2,,358.1,2026-12-18
 garies,131.2,Vredendal,0.5,Joe Slovo Community Health Centre,100.7,Plaza Springbok Shopping Center,244.8,West Coast College,382.8,Cape Town International Airport,61.4,Spoegriviermond,48.5,2026-12-18
 garsfontein,7.6,Silverton,2.0,,0.7,Atterbury Value Mart,3.2,Varsity College,38.6,O.R. Tambo International Airport,47.4,,465.4,2026-12-18
 gelvandale,5.2,Sydenham,2.4,Livingstone Hospital,3.1,Kenako Mall,3.0,Port Elizabeth College,10.2,Chief Dawid Stuurman International Airport,8.5,,5.9,2026-12-18
 genadendal,19.6,Krige,23.3,Caledon Hospital,39.3,On Voortrekker,34.0,Tygerhoek Research Farm,88.9,Cape Town International Airport,48.2,,48.2,2026-12-18
-george,10.1,Power,12.6,George Provincial Hospital,12.7,Church Corner,13.1,NMU George Campus,20.7,George Airport,17.3,,17.7,2026-12-18
+george,1.2,George,0.1,Pathcare George,0.4,,4.1,Outeniqua Research Farm,8.8,George Airport,9.6,,9.1,2026-12-18
 germiston,0.9,Germiston Lake,1.7,Bertha Gxowa Hospital,2.4,Golden Walk,9.8,,13.5,O.R. Tambo International Airport,12.6,,467.0,2026-12-18
 gilead,82.1,Polokwane Train Station,9.7,Thaba Leshoba Health Centre,17.1,,19.0,Altona: Iscor Mining Training College - DEFUNCT,80.9,Polokwane International Airport,260.3,,519.5,2026-12-18
 gingindlovu,45.5,KwaDukuza,7.8,Catherine Booth Hospital,4.5,Shoprite Checkers,14.2,Umfolozi FET College (Eshowe Campus),60.1,Richards Bay Airport,24.9,,12.4,2026-12-18
@@ -314,25 +314,25 @@ gluckstadt,65.1,Tayside,16.2,,27.6,,36.6,Mthashane College,129.2,Richards Bay Ai
 goedemoed,32.6,Aliwal North,31.4,Saint Francis Hospital,32.2,Bridgegate Shopping Centre,32.8,Ikhala TVET College,162.9,Bram Fischer International Airport,85.2,,299.0,2026-12-18
 gonubie,10.5,Vincent,5.7,Nurture Health Beacon Bay,0.6,King's Mall,11.6,Buffalo City TVET College East London Campus,166.8,Mthatha Airport,2.3,,2.1,2026-12-18
 goodwood,0.4,Vasco,1.1,,1.9,,0.9,Goodwood College,7.7,Cape Town International Airport,7.6,Lagoon Beach,7.5,2026-12-18
-gordons-bay,10.8,Strand,10.9,Mediclinic Strand Private Hospital,6.4,Old Cape Mall,5.6,South African Naval College,35.0,Cape Town International Airport,1.7,Dappat Se Gat Beach,1.1,2026-12-18
+gordons-bay,6.0,Strand,5.8,Mediclinic Strand Private Hospital,0.3,Old Cape Mall,0.9,South African Naval College,32.4,Cape Town International Airport,0.3,Gordon's Bay Main Beach,0.1,2026-12-18
 gowan-lea,90.3,Gezubuso,0.2,Gowan Lea Clinic,24.5,,23.8,,102.7,Pietermaritzburg Airport,85.3,,84.5,2026-12-18
 graafwater,1.4,Graafwater,26.8,Clanwilliam Hospital,26.7,Cedar Mill Mall,62.5,West Coast College,203.4,Cape Town International Airport,56.1,,27.7,2026-12-18
-grabouw,4.3,,17.2,Summerhill Surgical Centre,13.9,,14.1,DUAI,46.0,Cape Town International Airport,14.8,,14.9,2026-12-18
+grabouw,2.1,Elgin,14.7,Summerhill Surgical Centre,12.6,,12.1,DUAI,43.5,Cape Town International Airport,14.0,Gordon's Bay Main Beach,13.9,2026-12-18
 graskop,34.8,Ohrigstad,18.5,Sabie Hospital,18.5,uSave,33.7,Milites Dei Training Academy,56.2,Kruger Mpumalanga International Airport,312.4,,256.1,2026-12-18
 grassy-park,3.5,Southfield,4.5,D.P. Marais Hospital,1.8,Pelikan Park Mall,7.3,"Cape Academy of Maths, Science and Technology",13.0,Cape Town International Airport,6.2,,4.4,2026-12-18
 gravelotte,6.9,,35.4,Sekororo Hospital,37.9,,37.7,Letaba FET College - Maake Campus,50.6,Phalaborwa Airport,344.9,,338.8,2026-12-18
 greenwood-park,0.7,Red Hill,2.0,Lenmed Ethekwini Hospital & Heart Centre,2.7,,5.8,,20.5,King Shaka International Airport,3.6,,3.6,2026-12-18
-greylingstad,30.5,Villiers,5.0,Nthorwane Clinic,43.3,Mall @ Emba,51.1,Gert Sibande FET College - Evander Campus 3 reviews,86.4,O.R. Tambo International Airport,94.7,,384.4,2026-12-18
+greylingstad,33.6,Spruytsrus,2.5,Nthorwane Clinic,38.0,Mall @ Emba,45.8,Gert Sibande FET College - Evander Campus 3 reviews,85.4,O.R. Tambo International Airport,94.8,,384.4,2026-12-18
 greytown,62.9,Hilton train station,2.5,Greytown Hospital,35.4,,63.6,Africa Co-operative Action Trust Traning Centre,69.2,Pietermaritzburg Airport,80.9,Tiffany's,80.9,2026-12-18
 griekwastad,74.5,Lime Acres,56.0,,58.3,Sibilo Shopping Centre,169.3,NIHE Galeshewe Campus,174.1,Kimberley Airport,65.5,,558.4,2026-12-18
 groblersdal,63.2,Middelburg,6.5,Groblersdal Hospital,7.0,,3.8,Maleoskop Police Tactical Academy (Abandoned),150.7,Polokwane International Airport,173.7,,367.2,2026-12-18
-groblershoop,43.2,Boksputs,81.7,,18.6,,84.4,Upington Educational College,85.8,Upington Airport,110.6,,490.1,2026-12-18
+groblershoop,27.0,Koegrabie,83.6,,0.5,,87.0,Upington Highschool,89.1,Upington Airport,101.3,,475.6,2026-12-18
 groenvlei,42.4,Volksrus,28.2,Niemeyer Memorial Hospital,47.5,,50.2,Majuba College - Training Centre,228.5,Richards Bay Airport,229.5,,223.9,2026-12-18
-groot-brakrivier,11.9,Reebok (abandoned),24.0,Bayview Private Hospital,16.5,,22.2,Outeniqua Research Farm,19.0,George Airport,11.1,,11.0,2026-12-18
-groot-drakenstein,2.0,Groot-Drakenstein,10.6,Stellenbosch Provincial Hospital,11.6,Stelmark Center,5.6,Fountain Quad,35.1,Cape Town International Airport,28.5,,28.4,2026-12-18
-groot-marico,28.7,Zeerust,12.9,Rekopane old age and disability center,26.9,,37.3,Taletso College,90.7,Mahikeng International Airport,75.8,,657.0,2026-12-18
+groot-brakrivier,4.9,Reebok (abandoned),16.3,Bayview Private Hospital,11.5,,20.3,Outeniqua Research Farm,15.8,George Airport,1.3,,0.8,2026-12-18
+groot-drakenstein,0.3,Groot-Drakenstein,12.2,Stellenbosch Provincial Hospital,11.2,Paarl Mall,5.0,Fountain Quad,36.4,Cape Town International Airport,29.5,,30.2,2026-12-18
+groot-marico,27.4,Swartruggens,16.0,Rekopane old age and disability center,32.5,,45.7,Taletso College,91.6,Mahikeng International Airport,73.7,,642.2,2026-12-18
 grootvlei,22.4,Villiers,28.3,Siyathemba Clinic,43.6,,60.1,North-West University Vanderbijlpark Campus,85.4,O.R. Tambo International Airport,87.8,,395.6,2026-12-18
-gugulethu,1.7,Nyanga,4.0,Melomed Gatesville Private Hospital,0.8,Gugulethu Square,2.6,Western Cape College of Nursing,3.1,Cape Town International Airport,10.8,,10.7,2026-12-18
+gugulethu,0.6,Heideveld,2.8,Melomed Gatesville Private Hospital,1.2,Gugulethu Square,1.3,Western Cape College of Nursing,3.7,Cape Town International Airport,11.3,,11.2,2026-12-18
 haenertsburg,50.5,Polokwane Train Station,23.2,Mankweng Hospital,25.7,Tzaneen Lifestyle Centre,19.9,College Of Africa,50.1,Polokwane International Airport,292.3,,396.0,2026-12-18
 hamburg,45.2,Qonce,32.5,Nompumelelo Hospital,42.1,Eyabantu Mall,42.3,Lovedale TVET College,188.4,Chief Dawid Stuurman International Airport,1.6,Hamburg Beach,1.3,2026-12-18
 hammanskraal,0.5,Hammanskraal,1.2,Jubilee District Hospital,0.6,Jubilee Mall,0.2,South African Police Service Academy,68.8,Lanseria International Airport,58.3,,476.0,2026-12-18
@@ -352,24 +352,24 @@ hazyview,62.0,Malalane,17.5,Swartfontein Treatment Centre,5.8,Dunns Stores,7.2,M
 healdtown,3.7,KwaMaqoma,3.5,Winterberg TB Hospital,3.6,The Grove Plaza,17.8,Lovedale TVET College,168.1,Chief Dawid Stuurman International Airport,94.1,,93.8,2026-12-18
 hebron,7.3,Soshanguve,3.3,Legae Medi-Clinic,2.8,Hebron Mall,3.1,Tshwane South College Odi Campus,44.1,Lanseria International Airport,28.6,,498.2,2026-12-18
 heidedal,3.1,Hamilton,0.6,Pelonomi Hospital,1.9,Lemo Mall,5.6,University of The Free State South Campus,7.1,Bram Fischer International Airport,176.7,,415.7,2026-12-18
-heidelberg-c,10.8,Heidelberg,42.1,Swellendam Provincial Hospital,43.1,,89.1,Tygerhoek Research Farm,139.4,George Airport,25.3,,23.5,2026-12-18
+heidelberg-c,0.2,Heidelberg,47.1,Swellendam Provincial Hospital,48.2,,96.6,Tygerhoek Research Farm,131.5,George Airport,30.7,,30.7,2026-12-18
 heidelberg-gp,5.8,Kaydale,2.2,Heidelberg Hospital,2.4,,28.0,Ekurhuleni West TVET College,44.1,O.R. Tambo International Airport,49.0,,430.4,2026-12-18
 heilbron,43.0,Koppies,4.8,Tokollo Hospital,61.0,SUPERSPAR Sasolburg,58.2,Flavius Mareka TVET College - Engineering Studies Campus,134.0,O.R. Tambo International Airport,126.9,,399.4,2026-12-18
 hekpoort,20.6,Tarlton,1.7,Itumeleng,26.9,Key West Mall,13.7,Western College TVET,31.2,Lanseria International Airport,27.4,,532.1,2026-12-18
 helpmekaar,42.0,Tayside,11.7,,34.4,,50.8,Ezakheni FET College,133.4,Pietermaritzburg Airport,136.0,,135.9,2026-12-18
 henderson,21.1,Cathcart,22.6,Cathcart Provincial Hospital,53.6,,53.9,Walter Sisulu University - Komani Campus,147.6,Mthatha Airport,91.8,,91.6,2026-12-18
-hendrina,39.4,Middelburg,36.6,middelbirg hospital,12.4,,54.2,Nkangala FET College,148.4,O.R. Tambo International Airport,167.7,,321.7,2026-12-18
+hendrina,49.5,Middelburg,41.8,Bethal Hospital,0.3,,50.4,Gert Sibande College,147.4,O.R. Tambo International Airport,166.3,,321.0,2026-12-18
 hennenman,26.8,Welkom Train Station,22.3,Virginia Provincial,26.3,GOLDEN GATES MALL,24.1,Central University of Technology,143.1,Bram Fischer International Airport,224.0,,440.2,2026-12-18
 hercules,1.8,Daspoort,0.5,Bougainville Hospital,0.1,Garden's Centre,2.0,TUT Pretoria Campus,33.0,Lanseria International Airport,31.5,,482.2,2026-12-18
-hermanus,15.1,Botrivier,7.5,Hermanus Medical centre,6.0,Whale Coast Mall,37.6,South African Naval College,69.7,Cape Town International Airport,6.5,Onrus Beach,6.3,2026-12-18
+hermanus,21.5,Botrivier,0.9,Hermanus Provincial Hospital,0.8,Station Square,44.6,South African Naval College,76.8,Cape Town International Airport,1.1,,0.4,2026-12-18
 hertzogville,32.2,Christiana,30.9,Christiana Hospital,78.9,Shopping Complex,87.4,Taung College of Agriculture,104.4,Kimberley Airport,216.6,,557.1,2026-12-18
 heuningspruit,26.2,Koppies,30.9,Netcare Kroon Hospital,32.2,Maokeng Mall,28.3,DCS Training College,165.4,O.R. Tambo International Airport,152.5,,437.7,2026-12-18
 heuningvlei,153.7,Erts,108.7,Ganyesa District Hospital,124.9,Mokala Mall,171.1,Armoedsvlakte Research Station,253.9,Mahikeng International Airport,340.5,,686.1,2026-12-18
 hibberdene,19.2,Kelso,8.1,Dunstan Farrell TB Hospital,22.6,,22.2,As-Salaam Educational Institute,95.8,Pietermaritzburg Airport,17.4,,4.4,2026-12-18
 highflats,45.8,Kelso,19.5,Christ the King Hospital,30.4,,18.2,Saint Mary's Seminary,68.0,Pietermaritzburg Airport,45.1,,44.5,2026-12-18
-hillbrow,1.7,Park Station,0.1,Netcare Park Lane Hospital (Women & Wellness),1.8,Killarney Mall,0.5,University of the Witwatersrand Medical School,19.8,O.R. Tambo International Airport,0.2,,479.3,2026-12-18
+hillbrow,0.6,Park Station,1.3,Life Brenthurst Hospital,1.1,Newtown Junction,0.1,City Varsity,21.1,O.R. Tambo International Airport,1.6,,479.2,2026-12-18
 hillcrest,3.2,Hillcrest,4.4,Hillcrest Hospital,2.3,Link Hills Shopping Centre,8.0,University of KwaZulu-Natal,35.1,King Shaka International Airport,24.6,Suncoast Beach,23.5,2026-12-18
-hilton-kzn,2.4,Hilton train station,1.3,Life Hilton Private Hospital,1.1,,5.1,Cedara College of Agriculture,15.0,Pietermaritzburg Airport,76.8,,76.7,2026-12-18
+hilton-kzn,1.4,Hilton train station,2.8,Life Hilton Private Hospital,1.6,,3.8,Cedara College of Agriculture,13.3,Pietermaritzburg Airport,77.0,,76.3,2026-12-18
 himeville,64.1,Nottingham Road,27.2,Gqumeni Clinic,69.8,,67.7,Africa Co-operative Action Trust Traning Centre,86.4,Pietermaritzburg Airport,133.9,,133.6,2026-12-18
 hlababomvu,93.6,Maclear,20.9,Libode Clinic,25.7,,28.4,Ingwe TVET College,64.8,Mthatha Airport,42.3,Long Beach,42.3,2026-12-18
 hlabisa,144.0,Tayside,2.4,Hlabisa Hospital,1.9,,31.5,King Bhekuzulu High School,70.4,Richards Bay Airport,61.6,Main Beach,61.7,2026-12-18
@@ -381,28 +381,28 @@ hobhouse,25.7,Jammerdrif,45.2,Drs Herbst and Mostert Incorporated,53.4,Reahola S
 hoedspruit,45.8,,32.0,Matibidi Hospital,11.2,,36.7,Wits Rural Facility - Main Camp,18.9,Air Force Base Hoedspruit,343.1,,300.8,2026-12-18
 hofmeyr,59.7,Molteno,36.3,,106.8,Nonesi Mall,74.3,Grootfontein Agricultural Development Institute,263.8,Chief Dawid Stuurman International Airport,116.4,,232.8,2026-12-18
 hogsback,26.7,Cathcart,23.5,SS Gida,46.1,The Grove Plaza,31.4,Fort Cox Agriculture and Forestry Training Institute,190.0,Mthatha Airport,96.9,,96.7,2026-12-18
-hondeklip-bay,183.3,Vredendal,13.3,Hondeklipbaai Kliniek - Medical Clinic,84.6,Plaza Springbok Shopping Center,295.2,West Coast College,422.3,Cape Town International Airport,13.4,,13.1,2026-12-18
+hondeklip-bay,189.9,Vredendal,0.5,Hondeklipbaai Kliniek - Medical Clinic,94.0,Plaza Springbok Shopping Center,296.2,West Coast College,424.3,Cape Town International Airport,3.2,,0.3,2026-12-18
 honeydew,9.4,Princess,3.0,Life Wilgeheuwel Hospital,0.9,Blueberry Square,0.4,African Leadership Academy,15.0,Lanseria International Airport,17.6,,496.7,2026-12-18
 hoopdal,105.5,Nylstroom,35.9,Thabazimbi Public Hospital,34.2,,13.1,NJ MORE Field Guide College,189.5,Lanseria International Airport,124.8,,589.6,2026-12-18
-hoopstad,30.5,Bloemhof,8.9,Mohau District Hospital - Hoopstad Hospital,72.2,,94.7,Ed-U-College Welkom,147.8,Bram Fischer International Airport,257.7,,550.8,2026-12-18
+hoopstad,36.9,Bloemhof,1.0,Mohau District Hospital - Hoopstad Hospital,71.2,,86.7,Ed-U-College Welkom,145.2,Bram Fischer International Airport,261.8,,543.6,2026-12-18
 hopefield,0.6,,38.1,Vredenburg Provincial Hospital,28.7,,37.7,West Coast College,103.2,Cape Town International Airport,31.9,,29.5,2026-12-18
 hopetown,51.9,Douglas,42.6,Hopetown Clinic,52.5,,79.5,Bo-Karoo Opleiding,133.8,Kimberley Airport,53.8,,495.7,2026-12-18
 hout-bay,10.2,Heathfield,9.5,,0.5,Victoria Mall,7.0,"Cape Academy of Maths, Science and Technology",23.7,Cape Town International Airport,1.7,Hout Bay Beach,1.7,2026-12-18
-howick,17.4,Hilton train station,6.4,Lenmed Howick Private Hospital,6.2,Howick Main,9.4,Africa Co-operative Action Trust Traning Centre,31.1,Pietermaritzburg Airport,91.1,,91.1,2026-12-18
+howick,10.1,Hilton train station,0.2,Howick Clinic,1.8,Howick Main,7.4,Cedara College of Agriculture,23.9,Pietermaritzburg Airport,86.0,,86.0,2026-12-18
 huhudi,1.3,Vryburg,1.9,Joe Morolong Memorial Hospital,0.8,Mompati Mall,8.7,Armoedsvlakte Research Station,150.5,Mahikeng International Airport,296.4,,691.6,2026-12-18
 humansdorp,0.6,Humansdorp,0.9,Life Isivivana Private Hospital,11.5,Fountains Mall,13.1,King's College,77.5,Chief Dawid Stuurman International Airport,13.5,,13.6,2026-12-18
 humewood,0.7,Humewood Road,0.6,Elizabeth Donkin Psychiatric Hospital,0.6,Humerail Centre,1.2,Nelson Mandela University Bird Street Campus,1.9,Chief Dawid Stuurman International Airport,1.9,King's Beach,1.0,2026-12-18
 ibisi,80.2,Kelso,7.3,Rietvlei Hospital,14.5,,20.6,,101.5,Pietermaritzburg Airport,65.2,,64.2,2026-12-18
 ida,15.1,Cala Road,28.1,Elliot Provincial Hospital,87.9,Riverside Mall,82.5,Ezibeleni Engineering Campus,109.8,Mthatha Airport,166.0,,161.8,2026-12-18
 ikageng,2.4,Potchefstroom,3.6,Witrand Psychiatric Hospital,0.3,,2.4,Potchefstroom College of Agriculture,122.4,Lanseria International Airport,115.0,,513.3,2026-12-18
-ikamvelihle,2.7,Aloes,8.7,Kwazakhele Day Hospital,2.8,Zonke Plaza,9.4,Nelson Mandela University Missionvale Campus,20.6,Chief Dawid Stuurman International Airport,5.7,,5.7,2026-12-18
+ikamvelihle,3.0,Aloes,9.2,Kwazakhele Day Hospital,3.0,Zonke Plaza,9.9,Nelson Mandela University Missionvale Campus,21.1,Chief Dawid Stuurman International Airport,5.9,,5.9,2026-12-18
 ilinge,12.2,Imvani,12.7,Komani Psychiatric Hospital,14.9,Riverside Mall,7.5,Ezibeleni Engineering Campus,159.5,Mthatha Airport,142.6,,142.3,2026-12-18
 impendle,38.7,Nottingham Road,37.2,,56.0,Howick Main,46.4,Africa Co-operative Action Trust Traning Centre,74.3,Pietermaritzburg Airport,133.8,,133.8,2026-12-18
 inanda,13.9,Bridge City Station,12.8,Osindisweni Hospital,11.5,Watercrest Mall,10.0,Elangeni College,24.4,King Shaka International Airport,22.5,,22.4,2026-12-18
 inchanga,4.6,Alverstone,6.0,Don Mckenzie Hospital,8.2,,8.6,Elangeni TVET College,29.2,Pietermaritzburg Airport,36.1,Suncoast Beach,34.4,2026-12-18
 indwe,36.3,Cala Road,24.2,Dordrecht Clinic,69.2,Riverside Mall,64.9,Ezibeleni Engineering Campus,131.3,Mthatha Airport,175.7,Bosbokstrand,174.2,2026-12-18
 ingogo,24.0,Newcastle,19.8,Newcastle Clinic,18.9,PioneerPark Shopping Centre,20.0,,226.4,O.R. Tambo International Airport,236.1,,243.1,2026-12-18
-ingwavuma,194.2,Tayside,11.9,,12.1,,92.4,King Bhekuzulu High School,171.0,Richards Bay Airport,65.7,Nine Mile Beach,65.4,2026-12-18
+ingwavuma,188.7,Komatipoort,0.9,,0.5,Boxer Shopping Center,94.9,King Bhekuzulu High School,178.7,Richards Bay Airport,78.1,Nine Mile Beach,77.5,2026-12-18
 int-airp-king-shaka,3.1,Nyaninga,4.2,Mediclinic Victoria,5.8,Marine Walk Shopping Centre,17.6,Elangeni College,0.4,King Shaka International Airport,5.9,,3.8,2026-12-18
 intsikeni,83.5,Gezubuso,20.8,Franklin Clinic,38.5,,37.8,,98.7,Pietermaritzburg Airport,107.9,Bananna Beach,107.9,2026-12-18
 inyibiba,3.9,Fort Jackson,5.1,Nkqubela Chest Hospital,4.9,Mdantsane City Mall,6.7,Walter Sisulu University - Potsdam Site,181.5,Mthatha Airport,21.9,Orient Beach,17.7,2026-12-18
@@ -410,15 +410,15 @@ ipelegeng,53.1,Dry Harts,9.4,Schweizer-Reneke Hospital,57.7,,55.9,,158.6,Mahiken
 isipingo,1.0,Isipingo,3.2,Prince Mshiyeni Memorial Hospital,3.3,,2.9,Mangosuthu University of Technology,44.6,King Shaka International Airport,1.7,,1.7,2026-12-18
 itsoseng,30.8,Slurry,1.2,Itsoseng Community Health Centre,28.6,Dada Centre,28.0,Taletso TVET College,45.7,Mahikeng International Airport,147.2,,649.6,2026-12-18
 ivory-park,2.7,Limindlela,3.7,Tembisa Hospital,1.2,,7.6,Pearson Institute of Higher Education,16.7,O.R. Tambo International Airport,26.3,,473.2,2026-12-18
-ixopo,56.9,Gezubuso,3.2,Christ the King Hospital,15.1,,5.1,Saint Mary's Seminary,66.3,Pietermaritzburg Airport,67.6,,67.0,2026-12-18
+ixopo,56.1,Gezubuso,1.9,Christ the King Hospital,16.4,,3.7,Saint Mary's Seminary,65.2,Pietermaritzburg Airport,66.4,,65.9,2026-12-18
 jabulani,0.5,Inhlazane,0.2,Bheki Mlangeni District Hospital,3.8,Protea Point Shopping Centre,1.0,Pace Community College,35.2,Lanseria International Airport,20.3,,487.5,2026-12-18
 jacobsdal,34.7,Koffiefontein,42.0,Northern Cape Mental Healthcare Hospital,41.0,Diamond Pavillion,42.5,Sol Plaatje University South Campus,37.4,Kimberley Airport,89.9,,513.4,2026-12-18
-jagersfontein,37.5,Trompsburg,7.0,Jagersfontein Provincial Hospital,99.0,Fleurdal Mall,95.2,UVS - Paradys Experimental Farm,111.3,Bram Fischer International Airport,89.0,,419.2,2026-12-18
+jagersfontein,44.4,Trompsburg,0.1,Jagersfontein Provincial Hospital,97.2,Die Kuierstoep,96.7,UVS - Paradys Experimental Farm,112.6,Bram Fischer International Airport,93.4,,425.8,2026-12-18
 james-calata,48.3,Burgersdorp,0.5,James Calata Hospital,49.1,Bridgegate Shopping Centre,47.2,Ikhala TVET College,183.4,Mthatha Airport,136.6,,225.4,2026-12-18
 jan-kempdorp,5.4,Jan Kempdorp,21.1,Connie Vorster Hospital,20.8,Shopping Complex,44.7,Taung College of Agriculture,94.8,Kimberley Airport,209.1,,610.6,2026-12-18
 jane-furse,36.9,Steelpoort,2.5,New Jane Furse Memorial Hospital,37.0,,28.1,Eastern Limb Training Centre,107.5,Polokwane International Airport,230.9,,351.9,2026-12-18
-jansenville,33.3,Wolwefontein,12.4,Sawas Memorial Provincial Hospital,100.1,Rosedale Centre,84.6,Police Training College,134.6,Chief Dawid Stuurman International Airport,107.5,,110.9,2026-12-18
-jeffreys-bay,10.1,Humansdorp,9.0,Life Isivivana Private Hospital,3.0,Fountains Mall,6.5,King's College,67.9,Chief Dawid Stuurman International Airport,5.8,Kabeljous Beach,4.8,2026-12-18
+jansenville,31.3,Mount Stewart,0.6,Sawas Memorial Provincial Hospital,110.8,Rosedale Centre,76.7,Police Training College,145.4,Chief Dawid Stuurman International Airport,115.6,,119.1,2026-12-18
+jeffreys-bay,14.6,Humansdorp,13.3,Life Isivivana Private Hospital,1.3,Equinox mall,1.5,King's College,64.1,Chief Dawid Stuurman International Airport,5.9,Kabeljous Beach,0.3,2026-12-18
 jeppe,0.3,Jeppe,2.1,Netcare Rand Hospital,1.5,Carlton Centre,1.1,University of Johannesburg - Doornfontein Campus,19.2,O.R. Tambo International Airport,2.6,,476.7,2026-12-18
 jericho,42.2,Mabopane,27.3,,40.5,Morula Complex,33.5,Moretele College of Education,78.0,Lanseria International Airport,55.7,,529.3,2026-12-18
 jhb-central,1.6,Braamfontein,1.7,Selby Hospital(Solomon Stix Morewa Memorial),0.3,Westgate Centre,1.4,Summat College,22.1,O.R. Tambo International Airport,3.5,,478.1,2026-12-18
@@ -432,8 +432,8 @@ kabokweni,38.1,Malalane,6.7,Temba Hospital,11.4,,13.8,Petra College,9.9,Kruger M
 kagisanong,16.9,Hamilton,16.2,Pelonomi Hospital,13.1,Kenworth Shopping Centre,8.3,UVS - Paradys Experimental Farm,21.7,Bram Fischer International Airport,162.1,,404.9,2026-12-18
 kagisho,5.0,Open Mine Museum,1.6,,6.1,,1.0,NIHE Galeshewe Campus,10.3,Kimberley Airport,122.8,,559.5,2026-12-18
 kagiso,5.4,Central,2.7,Leratong Hospital,0.3,Kagiso Mall,3.4,Madrasah Tarbiyatul Banaat,29.1,Lanseria International Airport,26.7,,499.5,2026-12-18
-kakamas,27.0,Kakamas,48.7,Nelson Rolihalahla Mandela Clinic,27.0,Kokerboom Shopping Centre,97.5,Upington Highschool,101.4,Upington Airport,65.8,,333.7,2026-12-18
-kameeldrift,13.0,Denneboom,11.8,Stanza Bopape Community Health Centre,11.7,Mamelodi Square,1.7,SAPS K9 Academy Roodeplay,57.1,Lanseria International Airport,54.9,,463.3,2026-12-18
+kakamas,1.0,Kakamas,33.6,,0.3,Kokerboom Shopping Centre,70.3,Upington Highschool,74.3,Upington Airport,77.3,,360.4,2026-12-18
+kameeldrift,7.5,Waltloo,7.0,Montana Private Hospital,4.9,Zambezi Junction,7.6,SAPS K9 Academy Roodeplay,49.8,Lanseria International Airport,48.5,,467.6,2026-12-18
 kamesh,4.8,Kariega,1.1,Orsmond TB Hospital,0.6,Rosedale Centre,3.0,Riebeek College,35.3,Chief Dawid Stuurman International Airport,27.8,,27.5,2026-12-18
 kamhlushwa,19.3,Hectorspruit,12.1,Mzinti clinic,17.8,,53.1,,62.5,Kruger Mpumalanga International Airport,211.2,Lala Nek Beach,145.0,2026-12-18
 kamieskroon,169.9,Vredendal,40.1,Joe Slovo Community Health Centre,61.2,Plaza Springbok Shopping Center,283.2,West Coast College,379.8,Upington Airport,62.0,Spoegriviermond,61.7,2026-12-18
@@ -441,14 +441,14 @@ kanana,10.0,Klerksdorp,4.5,West Vaal Hospital (CLOSED),9.1,Tower Mall,11.5,Centu
 kanoneiland,18.0,Keimoes,19.5,,28.8,Kalahari Mall,27.1,Upington Highschool,32.6,Upington Airport,123.5,,413.1,2026-12-18
 kanyamazane,36.8,Malalane,13.4,Temba Hospital,6.1,,2.9,,10.3,Kruger Mpumalanga International Airport,255.4,Lala Nek Beach,199.5,2026-12-18
 kareedouw,48.6,Humansdorp,4.9,B.J. Vorster Hospital,59.1,,62.1,King's College,125.4,Chief Dawid Stuurman International Airport,16.1,,16.0,2026-12-18
-kariega,20.8,Kariega,17.2,Orsmond TB Hospital,16.8,Rosedale Centre,19.1,Eastcape Midlands College,50.6,Chief Dawid Stuurman International Airport,33.2,,32.9,2026-12-18
-kathu,18.0,Erts,50.5,Postmasburg Hospital,21.3,Kathu Village Mall,165.9,,191.3,Kimberley Airport,171.5,,623.8,2026-12-18
+kariega,1.0,Kariega,0.9,Netcare Cuyler Hospital,0.5,Binnehof Centre,0.4,Eastcape Midlands TVET College Park Avenue Campus,31.4,Chief Dawid Stuurman International Airport,24.1,,23.9,2026-12-18
+kathu,5.2,Erts,46.7,Kuruman Provincial Hospital,3.6,Kathu Village Mall,166.2,,193.5,Upington Airport,189.6,,625.1,2026-12-18
 katlehong,0.9,Katlehong,3.3,Tswelopelo Primary Health Care Clinic,1.8,Motse wa Lijane Shopping Centre,3.2,Ekurhuleni West TVET College,21.4,O.R. Tambo International Airport,18.4,,461.1,2026-12-18
-katlehong-north,0.6,Lindela,3.1,Tswelopelo Primary Health Care Clinic,1.2,Motse wa Lijane Shopping Centre,2.6,Ekurhuleni West TVET College,22.0,O.R. Tambo International Airport,18.9,,460.6,2026-12-18
-kei-bridge,18.8,Butterworth,18.7,Butterworth Hospital,18.8,Fingoland Mall,23.4,King Hintsa TVET College - Teko Campus,119.5,Mthatha Airport,35.8,Bosbokstrand,35.5,2026-12-18
+katlehong-north,0.9,Katlehong,3.3,Tswelopelo Primary Health Care Clinic,1.8,Motse wa Lijane Shopping Centre,3.2,Ekurhuleni West TVET College,21.4,O.R. Tambo International Airport,18.4,,461.1,2026-12-18
+kei-bridge,24.4,Butterworth,12.2,Komga Hospital,24.5,Fingoland Mall,30.2,King Hintsa TVET College - Teko Campus,124.9,Mthatha Airport,36.2,Bosbokstrand,36.2,2026-12-18
 kei-mouth,44.0,Butterworth,44.4,Butterworth Hospital,44.1,Fingoland Mall,21.2,King Hintsa FET College,128.7,Mthatha Airport,8.4,Bead Beach,0.8,2026-12-18
 kei-road,13.5,Amabele,21.8,Bhisho Provincial Hospital,24.9,Mdantsane City Mall,19.9,Walter Sisulu University - Potsdam Site,162.0,Mthatha Airport,40.4,,40.5,2026-12-18
-keimoes,14.2,Keimoes,13.1,,27.9,Kokerboom Shopping Centre,42.7,Upington Highschool,46.6,Upington Airport,93.5,,386.8,2026-12-18
+keimoes,0.3,Keimoes,1.6,,35.3,Kokerboom Shopping Centre,38.6,Upington Highschool,43.6,Upington Airport,106.8,,395.3,2026-12-18
 keiskammahoek,15.9,Dimbaza,2.0,SS Gida,29.9,Metlife Mall,15.5,Fort Cox Agriculture and Forestry Training Institute,191.6,Mthatha Airport,71.7,,71.6,2026-12-18
 kempton-park,4.3,Birchleigh,3.8,Arwyp Medical Centre,2.6,Harvest Place Mall,3.4,Belgium Campus iTversity,5.8,O.R. Tambo International Airport,24.2,,464.8,2026-12-18
 kenhardt,28.8,Rugseer,73.8,,82.6,Kokerboom Shopping Centre,99.5,Upington Highschool,105.0,Upington Airport,151.1,,380.5,2026-12-18
@@ -458,22 +458,22 @@ kestell,40.7,Bethlehem,2.0,,27.0,Mandela Park Shopping Centre,22.2,University of
 kgomotso,28.9,Tadcaster,32.0,Connie Vorster Hospital,21.1,Shopping Complex,44.5,Taung College of Agriculture,105.3,Kimberley Airport,213.9,,635.4,2026-12-18
 khayelitsha,0.4,Nonkqubela,1.9,,4.8,,5.2,Home of Compassion Community College,8.5,Cape Town International Airport,5.5,,5.4,2026-12-18
 khowa,18.9,Cala Road,4.6,Elliot Provincial Hospital,93.5,Viedges Shopping Centre,87.4,Tsolo Agricultural and Rural Development Institute,83.7,Mthatha Airport,145.3,,144.2,2026-12-18
-khubusidrift,16.2,Amabele,18.6,Stutterheim Hospital,43.1,Metlife Mall,34.1,SAPS Academy - All Saints,148.5,Mthatha Airport,57.4,,57.4,2026-12-18
+khubusidrift,14.0,Amabele,19.3,Stutterheim Hospital,40.7,Metlife Mall,31.5,SAPS Academy - All Saints,150.4,Mthatha Airport,54.6,,54.6,2026-12-18
 khuma,17.9,Klerksdorp,4.8,Duff Scott Hospital,14.4,Matlosana Mall,18.3,Centurion Acadamy Coolage,147.7,Lanseria International Airport,140.6,,521.6,2026-12-18
 khutsong,8.8,Oberholzer,8.0,Leslie Williams Memorial Hospital,6.2,Carletonville Mall,39.5,Westcol FET,74.9,Lanseria International Airport,75.3,,522.4,2026-12-18
 khwenxurha,32.9,Vincent,26.0,Komga Hospital,24.6,King's Mall,33.5,King Hintsa FET College,142.3,Mthatha Airport,9.0,Bosbokstrand,8.9,2026-12-18
 kidds-beach,23.9,Fort Jackson,13.7,Needs Camp Clinic,23.9,Mdantsane City Mall,25.1,John Knox Bokwe Campus,201.2,Mthatha Airport,6.2,,6.1,2026-12-18
 kimberley,4.6,Kamfersdam,9.2,Mediclinic,9.5,,9.6,Sol Plaatje University (North Campus),14.9,Kimberley Airport,131.2,,555.2,2026-12-18
 kingsley,9.8,Tayside,25.1,Mondlo clinic,25.3,,41.8,Mthashane College,177.7,Richards Bay Airport,167.5,,164.3,2026-12-18
-kinkelbos,26.6,Addo,43.0,Kwazakhele Clinic,39.5,Zonke Plaza,40.5,SAPS Academy Addo,49.7,Chief Dawid Stuurman International Airport,11.2,,7.2,2026-12-18
+kinkelbos,20.1,Addo,37.3,Kwazakhele Day Hospital,33.0,Zonke Plaza,36.3,SAPS Academy Addo,45.1,Chief Dawid Stuurman International Airport,9.7,,7.7,2026-12-18
 kinross,62.8,Standerton,7.5,Evander Hospital,14.7,Secunda Mall,7.3,Gert Sibande FET College - Evander Campus 3 reviews,90.6,O.R. Tambo International Airport,107.4,,375.3,2026-12-18
 kirstenhof,0.9,Steenberg,0.6,Melomed Private Hospital,0.6,Tokai Junction,3.5,"Cape Academy of Maths, Science and Technology",17.8,Cape Town International Airport,5.2,St James Beach,4.3,2026-12-18
-klapmuts,4.4,Klapmuts,12.4,Paarl General Hospital,11.0,Paarl Mall,8.3,Elsenberg Research Farm,31.6,Cape Town International Airport,34.5,,34.4,2026-12-18
-klawer,9.8,Klawer,20.5,Vredendal Hospital,20.0,Maskam Mall,92.5,West Coast College,235.9,Cape Town International Airport,33.5,,27.2,2026-12-18
+klapmuts,0.6,Klapmuts,12.6,Kayamandi Clinic,10.6,Paarl Mall,5.3,Elsenberg Research Farm,30.1,Cape Town International Airport,32.2,,31.9,2026-12-18
+klawer,0.4,Klawer,16.1,Vredendal Hospital,15.6,Maskam Mall,97.7,West Coast College,244.2,Cape Town International Airport,37.8,Curlew Beach,35.3,2026-12-18
 kleinbulhoek,35.7,Berry Park,17.5,Hewu Hospital,36.6,Nonesi Mall,20.3,Walter Sisulu University - Komani Campus,206.1,Mthatha Airport,151.2,Hamburg Beach,150.7,2026-12-18
 kleinmond,21.0,,11.6,Bettiesbaai Oord / Mooihawens,19.9,Whale Coast Mall,23.7,South African Naval College,55.6,Cape Town International Airport,7.3,,0.8,2026-12-18
-kleinsee,239.7,Vredendal,21.4,Kleinzee Hospital,65.3,Plaza Springbok Shopping Center,352.6,West Coast College,420.9,Upington Airport,50.4,,13.9,2026-12-18
-kleinvlei,1.1,Eerste River,0.4,Eerste River Hospital,3.3,,7.0,Home of Compassion Community College,11.3,Cape Town International Airport,8.4,,7.9,2026-12-18
+kleinsee,259.7,Vredendal,0.6,Kleinzee Hospital,78.9,Plaza Springbok Shopping Center,370.2,West Coast College,430.8,Upington Airport,66.8,,1.7,2026-12-18
+kleinvlei,0.2,Melton Rose,1.1,Eerste River Hospital,2.8,,6.6,Home of Compassion Community College,10.9,Cape Town International Airport,9.8,,9.4,2026-12-18
 klerksdorp,1.0,Klerksdorp,1.5,Klerksdorp-Tshepong Hospital,0.8,City Mall Klerksdorp,1.2,Centurion Acadamy Coolage,161.8,Mahikeng International Airport,157.3,,535.6,2026-12-18
 klerkskraal,25.1,Oberholzer,24.2,Leslie Williams Memorial Hospital,22.6,Carletonville Mall,37.4,SA Police Services - Mounted Academy,83.8,Lanseria International Airport,87.5,,538.4,2026-12-18
 klipgat,10.9,Mabopane,6.3,Odi Community Hospital,7.7,Morula Complex,7.7,Tshwane South College Odi Campus,52.0,Lanseria International Airport,34.0,,503.0,2026-12-18
@@ -482,7 +482,7 @@ kliprivier,0.3,Kliprivier,13.9,Netcare Mulbarton Hospital,3.6,Sky City Mall,8.5,
 kliptown,1.1,Kliptown,4.9,Bheki Mlangeni District Hospital,3.0,Maponya Mall,3.2,South West College,38.5,Lanseria International Airport,19.5,,482.8,2026-12-18
 knysna,5.6,Belvedere,0.6,Knysna Provincial Hospital,0.6,Mr. Price Home,48.7,NMU George Campus,62.1,George Airport,3.3,,4.8,2026-12-18
 koffiefontein,0.7,Koffiefontein,56.2,Jagersfontein Provincial Hospital,72.9,Saamstaan Winkelsentrum,73.1,Bo-Karoo Opleiding,71.6,Kimberley Airport,71.0,Sandbaai,481.4,2026-12-18
-kokstad,117.1,Maclear,4.4,East Griqualand & Usher Memorial Hospital,5.2,,4.4,Kokstad College,134.3,Mthatha Airport,99.3,Kidds Beach,99.2,2026-12-18
+kokstad,117.6,Maclear,3.1,Kokstad Private Hospital,3.4,,4.3,Kokstad College,130.8,Mthatha Airport,91.3,Rennies Beach,91.1,2026-12-18
 kolomane,37.8,Cathcart,27.1,Hewu Hospital,42.6,The Grove Plaza,27.2,Walter Sisulu University - Komani Campus,203.4,Mthatha Airport,117.6,Hamburg Beach,117.3,2026-12-18
 komaggas,231.9,Vredendal,29.7,Nababeep Community Health Centre,35.5,Plaza Springbok Shopping Center,345.5,West Coast College,391.4,Upington Airport,62.4,,43.3,2026-12-18
 komani,7.4,Berry Park,7.7,Nurture Care Cure,8.4,Nonesi Mall,9.0,Ikhala TVET College,182.3,Mthatha Airport,157.3,,156.2,2026-12-18
@@ -491,17 +491,17 @@ kommissiepoort,18.0,Cabriere,24.0,Mantsopa Hospital,52.9,Reahola Shopping Centre
 koopmansfontein,,,,,,,,,,,,,,2026-12-18
 kopanong,7.2,Hamilton,5.8,Pelonomi Hospital,3.3,Kenworth Shopping Centre,4.4,University of The Free State South Campus,11.3,Bram Fischer International Airport,172.1,,411.4,2026-12-18
 koppies,1.0,Koppies,38.5,Tokollo Hospital,54.6,SUPERSPAR Sasolburg,54.0,Flavius Mareka TVET College - Engineering Studies Campus,139.7,O.R. Tambo International Airport,127.2,,437.6,2026-12-18
-koster,3.9,Koster,3.1,Koster Hospital,42.4,Tlhabane Square,39.2,Lebone II - College of the Royal Bafokeng,106.7,Lanseria International Airport,62.3,,589.6,2026-12-18
+koster,0.8,Koster,1.1,Koster Hospital,39.6,Waterfall Mall,37.3,Lebone II - College of the Royal Bafokeng,103.2,Lanseria International Airport,61.4,,586.9,2026-12-18
 kraaifontein,1.1,Kraaifontein,2.9,Mediclinic Cape Gate,2.8,Cape Gate Shopping Centre,8.0,Varsity College,16.9,Cape Town International Airport,22.0,Sunset Beach,22.0,2026-12-18
 kranskop,59.0,KwaDukuza,20.8,Mathungela Clinic,48.0,,41.5,Umfolozi College,76.5,King Shaka International Airport,65.6,,65.1,2026-12-18
 kriel,58.8,Middelburg,26.4,Evander Hospital,7.1,Megamark Centre,26.7,Gert Sibande FET College - Evander Campus 3 reviews,95.7,O.R. Tambo International Airport,114.1,,371.6,2026-12-18
 kroonstad,58.2,Koppies,1.8,Netcare Kroon Hospital,4.6,Maokeng Mall,4.6,DCS Training College,183.1,Bram Fischer International Airport,184.0,,439.3,2026-12-18
 krugersdorp,1.1,Krugersdorp,1.1,Netcare Krugersdorp Hospital,0.9,,8.2,Madrasah Tarbiyatul Banaat,24.1,Lanseria International Airport,29.6,,505.6,2026-12-18
 kugompo,8.8,Arnoldton,8.9,,8.9,Amalinda Shopping Centre,10.5,Lilitha College of Nursing,185.7,Mthatha Airport,11.6,Orient Beach,4.8,2026-12-18
-kuilsrivier,1.9,Blackheath,3.8,Netcare Kuils River Hospital,0.2,Zewenwacht Mall,5.6,Cape Peninsula University of Technology (Bellville Campus),9.2,Cape Town International Airport,14.0,,13.9,2026-12-18
+kuilsrivier,0.5,Kuils River,1.6,Netcare Kuils River Hospital,1.3,,3.8,Cape Peninsula University of Technology (Bellville Campus),8.4,Cape Town International Airport,15.7,,15.6,2026-12-18
 kuruman,51.1,Erts,0.9,Kuruman Provincial Hospital,0.4,Kuruman Mall,126.7,,198.4,Kimberley Airport,220.1,,668.8,2026-12-18
 kuyasa,2.3,Colesberg,1.4,Manu de Pico Hospital,105.7,,53.1,Noupoort Christian Education College,214.2,Bram Fischer International Airport,40.8,,340.4,2026-12-18
-kwa-thema,3.9,New Era,4.1,Netcare N17 Hospital,1.9,,4.7,Veritas College,23.9,O.R. Tambo International Airport,37.2,,444.9,2026-12-18
+kwa-thema,2.3,New Era,3.5,Netcare N17 Hospital,0.8,,4.1,Ekurhuleni East College,22.2,O.R. Tambo International Airport,36.2,,446.0,2026-12-18
 kwaaiman,86.9,Butterworth,10.6,Zithulele Hospital,39.6,Viedges Shopping Centre,47.9,Walter Sisulu University,56.5,Mthatha Airport,13.8,,13.7,2026-12-18
 kwabhaca,57.7,Maclear,11.3,Madzikane Ka Zulu Memorial Hospital,36.1,,40.9,Ingwe TVET College - Tlokoeng Campus,81.8,Mthatha Airport,106.0,,106.0,2026-12-18
 kwadabeka,6.2,Sarnia,5.4,,4.3,Midway Crossing,5.7,"University of KwaZulu-Natal, Westville",27.4,King Shaka International Airport,13.7,Suncoast Beach,13.2,2026-12-18
@@ -511,45 +511,45 @@ kwaggafontein,56.9,Cullinan Station,2.9,,24.7,,25.7,CN Mahlangu Campus,113.6,O.R
 kwamakhutha,4.4,Amanzimtoti,4.6,THINK SITE CLINIC- Adherence Module,5.5,Galleria Mall,1.9,Coastal KZN TVET College,54.0,King Shaka International Airport,4.7,,4.7,2026-12-18
 kwamaqoma,0.4,KwaMaqoma,0.5,KwaMaqoma Provincial Hospital,0.3,The Grove Plaza,18.9,Lovedale TVET College,164.7,Chief Dawid Stuurman International Airport,92.0,,91.8,2026-12-18
 kwamashu-e,0.8,Tembalihle,1.9,Dr Pixley Ka Isaka Seme Memorial Hospital,4.1,Midway Crossing,4.6,Elangeni College - Ntuzuma Campus,19.3,King Shaka International Airport,7.7,,7.7,2026-12-18
-kwambonambi,121.6,KwaDukuza,19.6,,14.4,Mtuba Mall,23.3,Owen Sitole College of Agriculture,22.5,Richards Bay Airport,27.0,,17.2,2026-12-18
+kwambonambi,122.8,KwaDukuza,17.4,,12.4,Mtuba Mall,23.8,Owen Sitole College of Agriculture,24.6,Richards Bay Airport,27.4,,19.7,2026-12-18
 kwamhlanga,33.3,Cullinan Station,2.2,KwaMahlanga Hospital,21.0,,12.3,SAPS Academy Moloto,91.6,O.R. Tambo International Airport,94.9,,432.1,2026-12-18
 kwamsane,142.9,KwaDukuza,5.7,Somkhele Clinic,15.0,Mtuba Mall,44.0,Owen Sitole College of Agriculture,50.3,Richards Bay Airport,30.5,Estuary Beach,30.7,2026-12-18
 kwandengane,113.3,Kelso,17.4,St. Patrick's Hospital,18.0,,45.1,Ingwe TVET College,122.6,Mthatha Airport,34.6,,34.1,2026-12-18
 kwandengezi,4.7,Delville Wood,8.6,,7.4,Westown square,5.7,South African Jockey Academy,42.0,Pietermaritzburg Airport,23.7,,23.7,2026-12-18
-kwanobuhle,5.3,De Mist,1.9,Letitia Bam,5.4,Uitenhage Mall,5.7,Eastcape Midlands College,28.6,Chief Dawid Stuurman International Airport,22.1,,20.8,2026-12-18
+kwanobuhle,4.1,De Mist,0.7,Letitia Bam,4.5,Cork Wood Square,5.4,Eastcape Midlands College,27.6,Chief Dawid Stuurman International Airport,22.3,,21.6,2026-12-18
 kwanojoli,11.8,KwaNojoli,11.4,Andries Vosloo Hospital,103.6,,63.3,SAPS Academy Addo,130.5,Chief Dawid Stuurman International Airport,104.3,,105.3,2026-12-18
 kwanokuthula,26.4,Belvedere,8.3,Mediclinic Plettenberg Hospital,8.1,Robbergbay Shopping Centre,69.8,NMU George Campus,83.0,George Airport,9.0,Robberg Beach,2.9,2026-12-18
-kwanonqaba,16.4,Bartlesfontein,29.0,Mossel Bay Hospital,25.6,Langeberg Mall,55.7,Outeniqua Research Farm,51.5,George Airport,18.4,,18.5,2026-12-18
-kwazakele,2.7,Swartkops,1.5,Dora Nginza Hospital,2.1,Kenako Mall,1.9,Eastcape Training Centre,13.9,Chief Dawid Stuurman International Airport,5.3,,5.4,2026-12-18
-laaiplek,19.1,Bergrivier,36.7,Vredenburg Provincial Hospital,37.6,,36.4,West Coast College,137.2,Cape Town International Airport,13.4,,11.9,2026-12-18
+kwanonqaba,26.7,Bartlesfontein,38.7,Bayview Private Hospital,33.8,,60.9,Outeniqua Research Farm,57.1,George Airport,29.5,,29.6,2026-12-18
+kwazakele,1.9,Swartkops,0.3,Kwazakhele Day Hospital,2.0,Kenako Mall,2.0,Eastcape Training Centre,12.6,Chief Dawid Stuurman International Airport,4.3,,4.0,2026-12-18
+laaiplek,20.0,Langeenheid,22.1,Vredenburg Provincial Hospital,23.1,,21.9,West Coast College,139.5,Cape Town International Airport,1.1,,0.8,2026-12-18
 ladismith,46.7,Riversdale,62.3,Laingsburg Hospital,21.4,,94.3,South Cape TVET College,115.4,George Airport,78.3,,78.3,2026-12-18
 lady-grey,48.2,Aliwal North,0.3,Lady Grey Hospital,48.3,Bridgegate Shopping Centre,48.8,Ikhala TVET College,167.7,Mthatha Airport,162.6,,232.2,2026-12-18
-ladybrand,9.8,Cabriere,2.0,Mantsopa Hospital,70.2,Botshabelo Mall,13.2,Lesotho Agricultural College,110.7,Bram Fischer International Airport,242.4,,336.0,2026-12-18
-ladysmith,4.9,uMnambithi,2.9,uMnambithi Provincial Hospital,4.5,Murchison Mall,18.9,Ezakheni FET College,136.3,Pietermaritzburg Airport,179.5,Salt Rock Beach,179.5,2026-12-18
+ladybrand,9.6,Cabriere,1.2,Mantsopa Hospital,72.4,Botshabelo Mall,11.5,Lesotho Agricultural College,112.9,Bram Fischer International Airport,243.6,,334.0,2026-12-18
+ladysmith,0.8,uMnambithi,0.6,Lenmed La Verna Hospital,0.4,Murchison Mall,15.0,Ezakheni FET College,134.8,Pietermaritzburg Airport,176.4,Salt Rock Beach,176.4,2026-12-18
 laersdrift,39.2,eMakhazeni,33.1,Kharrya Frail Care Centre,50.8,,40.4,Maleoskop Police Tactical Academy (Abandoned),129.1,Kruger Mpumalanga International Airport,196.5,,325.0,2026-12-18
-laingsburg,72.3,Prince Albert Road,12.9,Laingsburg Hospital,54.7,,131.6,South Cape TVET College,168.7,George Airport,124.9,,141.3,2026-12-18
+laingsburg,78.1,Touwsrivier,0.9,Laingsburg Hospital,50.2,,132.6,South Cape TVET College,166.9,George Airport,114.7,,130.1,2026-12-18
 lambertsbaai,20.1,Graafwater,47.0,Clanwilliam Hospital,46.9,Cedar Mill Mall,78.9,West Coast College,208.7,Cape Town International Airport,41.7,,8.5,2026-12-18
 lamontville,1.8,Havenside,1.5,Prince Mshiyeni Memorial Hospital,1.3,,4.0,Mangosuthu University of Technology,40.4,King Shaka International Airport,4.9,,4.8,2026-12-18
 langa,0.5,Langa,1.4,Vanguard Community Health Centre,2.2,Vangate Mall,0.9,Star College - Bridgetown,7.3,Cape Town International Airport,6.7,,6.6,2026-12-18
-langebaan,20.3,Langebaanweg,30.3,Vredenburg Provincial Hospital,14.9,,30.0,West Coast College,100.1,Cape Town International Airport,11.5,,9.8,2026-12-18
+langebaan,12.9,Saldanha,20.3,Vredenburg Provincial Hospital,5.3,,20.2,West Coast College,110.8,Cape Town International Airport,6.2,,0.3,2026-12-18
 langlaagte,0.9,Industria,2.3,Netcare Garden City Hospital,1.4,Dragon Square,0.5,Highveld Technical College,26.5,O.R. Tambo International Airport,7.0,,481.7,2026-12-18
 lansdowne,0.3,Lansdowne,3.4,Melomed Gatesville Private Hospital,2.9,Rylands Village Shopping Centre,2.0,St. Francis Xavier Orientation Seminary,9.3,Cape Town International Airport,9.6,,9.4,2026-12-18
 laudium,3.0,Kalafong,1.1,Laudium Community Health Centre,0.8,,0.2,Wamalloy Engineering College,24.1,Lanseria International Airport,26.5,,486.3,2026-12-18
 leboeng,23.5,Ohrigstad,24.2,Matibidi Hospital,25.2,Morone Centre,24.9,St. Thomas College,55.1,Air Force Base Hoedspruit,302.9,,306.8,2026-12-18
 lebowakgomo,50.2,Polokwane Train Station,4.0,Thabamoopo Psychiatric Hospital,9.3,Mall@Lebo,8.3,Waterberg TVET College Lebowakgomo,54.9,Polokwane International Airport,234.9,,400.0,2026-12-18
-leeu-gamka,39.4,Leeu-Gamka,77.6,Prince Albert Hospital,96.6,Beaufort Mall,122.4,South Cape TVET College,170.5,George Airport,170.7,,170.7,2026-12-18
+leeu-gamka,39.1,Prince Albert Road,77.6,Prince Albert Hospital,95.4,,121.7,South Cape TVET College,169.3,George Airport,168.7,,168.6,2026-12-18
 leeudoringstad,8.5,Leeudoringstad,22.1,Bophelo Clinic,33.7,,55.5,Centurion Acadamy Coolage,177.4,Mahikeng International Airport,208.5,,540.6,2026-12-18
 lehurutshe,28.6,Zeerust,16.0,Lehurutshe District Hospital,17.1,Lehurutsi Winkel Sentrum,16.2,Taletso College,53.2,Mahikeng International Airport,126.9,,699.4,2026-12-18
 lenasia,0.3,Lenasia,2.7,Lenasia Clinic,0.2,,4.6,UNISA Institute for Social and Health Sciences,43.9,Lanseria International Airport,27.2,,484.4,2026-12-18
 lenasia-south,2.2,Midannadale,2.0,Finetown Clinic,1.1,,4.4,UNISA Institute for Social and Health Sciences,47.5,O.R. Tambo International Airport,30.3,,476.4,2026-12-18
 lentegeur,0.9,Stock Road,0.1,Mitchells Plain Hospital,2.1,Liberty Promenade Shopping Centre,1.9,SAPs Academy - Phillipi,5.9,Cape Town International Airport,6.0,,6.0,2026-12-18
-lephalale,153.8,Nylstroom,19.7,Ellisras Hospital,20.2,,18.8,FET,197.9,Polokwane International Airport,200.2,,619.9,2026-12-18
+lephalale,134.0,Nylstroom,1.7,Clinic,1.1,,4.8,FET,176.3,Polokwane International Airport,196.0,,597.1,2026-12-18
 leslie,46.2,Nigel,21.1,Evander Hospital,21.1,Mall @ Emba,20.1,Gert Sibande FET College - Evander Campus 3 reviews,74.5,O.R. Tambo International Airport,90.4,,391.8,2026-12-18
-lethabong,28.1,Heystekrand,29.9,Lesego Private Hospital,28.3,Mogwase Shopping Complex,23.4,SAPS Tactical Academy - Mankwe,74.1,Lanseria International Airport,38.6,,554.8,2026-12-18
+lethabong,32.6,Heystekrand,32.8,Impala Platinum Mines Hospital (Bafokeng Hospital),30.4,Boitekong Mall,27.9,SAPS Tactical Academy - Mankwe,69.7,Lanseria International Airport,42.8,,550.7,2026-12-18
 letlhabile,22.8,De Wildt,18.5,Odi Community Hospital,20.0,Morula Complex,20.0,Tshwane South College Odi Campus,56.4,Lanseria International Airport,35.1,,515.8,2026-12-18
 letsitele,23.7,,12.9,Letaba Hospital,14.1,Maake Plaza,12.4,Tivumbeni College,77.7,Phalaborwa Airport,330.2,,366.3,2026-12-18
 levubu,53.3,Groot-Spelonke,10.7,,15.8,,19.4,Venda Nursing College,118.1,Polokwane International Airport,384.6,,444.7,2026-12-18
-libode,78.3,Maclear,10.9,Libode Clinic,19.2,,31.0,SAPS Academy,39.1,Mthatha Airport,45.0,,44.7,2026-12-18
+libode,81.5,Maclear,9.9,St. Barnabas Provincial Hospital,19.1,,22.4,SAPS Academy,32.3,Mthatha Airport,40.7,,40.7,2026-12-18
 lichtenburg,36.6,Bodenstein,0.9,General De La Rey Memorial Hospital,0.4,Dada Centre,1.5,Taletso TVET College,72.5,Mahikeng International Airport,129.9,,623.2,2026-12-18
 lime-acres,5.4,Lime Acres,48.6,Postmasburg Hospital,48.1,Sibilo Shopping Centre,118.9,NIHE Galeshewe Campus,126.8,Kimberley Airport,120.5,,620.0,2026-12-18
 linden,5.8,Rosebank,1.8,,2.2,Carreira Centre,2.3,BTC,21.3,Lanseria International Airport,8.8,,487.8,2026-12-18
@@ -559,20 +559,20 @@ loate,1.6,Mabopane,2.1,,1.2,Central City shopping centre,5.3,Tshwane South Colle
 loeriesfontein,110.8,Calvinia Station,110.9,Abraham Esau Hospital,156.3,Maskam Mall,234.1,West Coast College,293.2,Upington Airport,179.5,Curlew Beach,171.2,2026-12-18
 lomanyaneng,4.0,Mahikeng,3.3,Bophelong Psychiatric Hospital,3.8,The Northwest Mall,8.9,,15.1,Mahikeng International Airport,156.6,,680.1,2026-12-18
 lothair,84.1,Waterval Boven,43.8,,47.3,Merino Mall,48.1,Gert Sibande College,130.7,Kruger Mpumalanga International Airport,239.6,,245.8,2026-12-18
-louwsburg,105.6,Tayside,26.0,Siloah Lutheran Mission TB Hospital,37.0,,50.3,King Bhekuzulu High School,149.4,Richards Bay Airport,136.6,Cape Vidal,129.4,2026-12-18
+louwsburg,103.1,Tayside,28.6,Siloah Lutheran Mission TB Hospital,39.3,,52.3,Mthashane College,151.3,Richards Bay Airport,139.6,Cape Vidal,132.6,2026-12-18
 low-s-creek,31.2,Malalane,20.6,Shongwe Hospital,22.7,,25.5,,38.5,Kruger Mpumalanga International Airport,227.5,Lala Nek Beach,176.6,2026-12-18
-loxton,61.0,Kweekwa,96.4,Nelspoort Hospital,102.3,Beaufort Mall,230.0,Police Training College,281.5,George Airport,211.7,,281.7,2026-12-18
+loxton,56.1,Kweekwa,92.0,Nelspoort Hospital,100.5,Beaufort Mall,224.2,Police Training College,281.0,George Airport,211.0,,280.9,2026-12-18
 luckhoff,50.1,Koffiefontein,31.9,OraniaMed,31.6,Die Kuierstoep,32.0,Bo-Karoo Opleiding,111.0,Kimberley Airport,30.9,Sandbaai,448.7,2026-12-18
 lukholweni,72.1,Maclear,15.7,Mvenyane Clinic,52.5,,36.1,Ingwe TVET College - Tlokoeng Campus,107.6,Mthatha Airport,127.1,,127.2,2026-12-18
-lulekani,54.8,,28.0,Maphutha Malatji Hospital,28.3,,29.4,Sir Val Duncan Technical College,30.8,Phalaborwa Airport,398.6,,343.2,2026-12-18
+lulekani,48.5,,8.0,Maphutha Malatji Hospital,8.8,,9.6,Sir Val Duncan Technical College,10.8,Phalaborwa Airport,388.6,,324.1,2026-12-18
 lusikisiki,127.4,Maclear,7.9,St Elizabeth Hospital,8.0,,5.6,Ingwe TVET College,94.2,Mthatha Airport,13.0,,13.1,2026-12-18
 lutzville,41.3,Vredendal,41.2,Vredendal Hospital,41.7,Maskam Mall,151.6,West Coast College,286.3,Cape Town International Airport,37.3,Curlew Beach,16.6,2026-12-18
 lwandle,2.6,Van der Stel,1.7,Summerhill Surgical Centre,0.9,Somerset Crossing,2.6,DUAI,29.3,Cape Town International Airport,3.3,,3.1,2026-12-18
 lydenburg,1.4,,1.4,Lydenburg Hospital,32.8,uSave,46.2,Eastern Limb Training Centre,72.7,Kruger Mpumalanga International Airport,269.6,,280.0,2026-12-18
-lyttelton,2.6,Irene,4.5,Dr Minette,0.5,,4.8,Sax Building,30.1,O.R. Tambo International Airport,40.4,,470.3,2026-12-18
+lyttelton,1.3,Centurion,0.4,Lyttelton Clinic,1.4,Jean Crossing,2.3,Centurion Academy,29.4,Lanseria International Airport,37.6,,475.5,2026-12-18
 maake,38.1,,13.9,Dr CN Phatudi Hospital,19.2,Maake Plaza,18.7,Letaba FET College - Maake Campus,76.8,Air Force Base Hoedspruit,305.7,,353.0,2026-12-18
 maartenshoop,26.4,,24.8,Lydenburg Hospital,50.9,Morone Centre,34.9,Eastern Limb Training Centre,95.1,Kruger Mpumalanga International Airport,246.6,,301.3,2026-12-18
-mabeskraal,47.1,Heystekrand,36.3,Moses Kotane Hospital,38.4,,43.8,Orbit TVET College(Mankwe Campus),143.3,Lanseria International Airport,37.0,,627.9,2026-12-18
+mabeskraal,50.1,Heystekrand,38.3,Moses Kotane Hospital,41.8,,46.6,Orbit TVET College(Mankwe Campus),141.8,Mahikeng International Airport,39.4,,631.0,2026-12-18
 mabopane,2.8,Soshanguve,2.5,Legae Medi-Clinic,2.6,Morula Complex,2.8,Tshwane South College Odi Campus,49.2,Lanseria International Airport,34.4,,495.1,2026-12-18
 macassar,2.8,Firgrove,6.0,Cure Somerset West Day Hospital,1.9,Sitari Village Mall,7.5,Helderberg College,18.0,Cape Town International Airport,3.1,,2.0,2026-12-18
 machadodorp,14.2,Waterval Boven,15.2,Waterval Boven Hospital,76.9,,13.8,FET,93.5,Kruger Mpumalanga International Airport,225.4,,283.2,2026-12-18
@@ -581,14 +581,14 @@ madadeni,8.9,Newcastle,2.0,Madadeni Provincial Hospital,3.3,,11.7,Majuba College
 madeira,69.7,Maclear,1.7,Herolim Private Hospital,3.2,Mthatha Plaza,2.0,SAPS Academy,12.3,Mthatha Airport,54.7,,54.7,2026-12-18
 madibogo,4.0,Madibogo,5.6,Ratlou Hospital,42.5,Choppies,77.2,Armoedsvlakte Research Station,77.6,Mahikeng International Airport,228.6,,687.8,2026-12-18
 madikwe,37.1,Swartruggens,13.5,Rekopane old age and disability center,47.7,,56.4,Taletso College,111.7,Mahikeng International Airport,57.4,,649.6,2026-12-18
-mafube,30.0,Villiers,1.1,Mafube District Hospital,84.2,Bloukraans Centre,82.2,Flavius Mareka TVET College - Business Studies Campus,129.2,O.R. Tambo International Airport,129.4,,364.3,2026-12-18
+mafube,28.5,Villiers,1.2,Mafube District Hospital,84.7,Bloukraans Centre,82.5,Gert Sibande College,128.6,O.R. Tambo International Airport,129.0,,363.8,2026-12-18
 magaliesburg,13.1,Tarlton,15.3,Itumeleng,23.6,,2.9,Western College TVET,40.7,Lanseria International Airport,42.9,,529.0,2026-12-18
 magatle,68.6,Polokwane Train Station,22.8,Groothoek Hospital,18.1,,25.4,Waterberg TVET College Lebowakgomo,73.8,Polokwane International Airport,208.1,,405.5,2026-12-18
 magudu,136.7,Tayside,1.5,Magudu Hospital,18.9,,42.5,King Bhekuzulu High School,139.6,Richards Bay Airport,105.8,Nine Mile Beach,98.1,2026-12-18
 mahamba,118.5,Tayside,24.1,Itshelejuba Hospital,38.0,Mall @ Mfula,69.8,Mthashane College,194.7,Richards Bay Airport,159.9,Nine Mile Beach,157.8,2026-12-18
 mahikeng,12.7,Mahikeng,12.1,Victoria Itokolle Hospital,10.2,Mega City,5.1,Molelwane Research Farm,13.1,Mahikeng International Airport,152.4,,691.1,2026-12-18
 mahlabathini,107.3,Tayside,1.3,St Francis Hospital,28.9,,13.0,SAPS Academy - Ulundi,82.9,Richards Bay Airport,84.3,,82.5,2026-12-18
-mahwelereng,57.0,Polokwane Train Station,19.0,Mahwelereng Clinic,17.9,,19.8,,59.3,Polokwane International Airport,222.5,,477.9,2026-12-18
+mahwelereng,55.1,Polokwane Train Station,0.6,Mokopane Hospital,2.3,,1.2,,58.9,Polokwane International Airport,211.5,,460.8,2026-12-18
 maitland,0.4,Maitland Station,1.7,Valkenberg Psychiatric Hospital,2.3,central square,1.7,AFDA,12.1,Cape Town International Airport,2.0,,2.0,2026-12-18
 majola,,,,,,,,,,,,,,2026-12-18
 makapanstad,24.1,Hammanskraal,22.8,Jubilee District Hospital,20.3,,4.4,Moretele College of Education,81.9,Lanseria International Airport,65.6,,493.3,2026-12-18
@@ -601,7 +601,7 @@ makwane,46.8,Van Reenen,9.0,Clinic,9.8,Mandela Park Shopping Centre,9.3,Universi
 makwassie,11.4,Boskuil,26.9,Tswelelang Community Health Clinic,30.6,,96.2,Central University of Technology,183.1,Bram Fischer International Airport,251.7,,558.8,2026-12-18
 malamulele,96.0,Groot-Spelonke,6.3,Malamulele Hospital,6.5,,21.0,Madzivhandila College of Agriculture,109.2,Phalaborwa Airport,422.4,,420.8,2026-12-18
 maleboho,81.4,Cilliersrus,40.5,Helene Franz Hospital,35.1,,72.0,Altona: Iscor Mining Training College - DEFUNCT,112.6,Polokwane International Airport,324.6,,545.2,2026-12-18
-malelane,6.9,Malalane,16.5,Shongwe Hospital,15.2,,38.6,,47.4,Kruger Mpumalanga International Airport,224.5,Lala Nek Beach,160.1,2026-12-18
+malelane,0.7,Malalane,21.3,Shongwe Hospital,20.3,,35.0,,42.7,Kruger Mpumalanga International Airport,230.7,Lala Nek Beach,165.4,2026-12-18
 maletswai,1.3,Aliwal North,0.4,Saint Francis Hospital,1.4,Bridgegate Shopping Centre,1.6,Ikhala TVET College,181.7,Bram Fischer International Airport,113.1,,270.1,2026-12-18
 malipsdrift,55.0,Polokwane Train Station,26.3,Nchabeleng Community Helath Centre,24.5,,28.9,Sekhukhune College of Education,57.5,Polokwane International Airport,266.4,,383.2,2026-12-18
 malmesbury,1.7,Malmesbury,0.7,Hospitaal Swartland,0.3,De Korenvlij,1.3,West Coast College Malmesbury Campus,58.5,Cape Town International Airport,29.5,,36.2,2026-12-18
@@ -618,7 +618,7 @@ maphumulo,25.4,KwaDukuza,24.2,General Justice Gizenga Mpanza Regional Hospital,2
 mara,42.7,Cilliersrus,44.0,Helene Franz Hospital,36.9,,78.2,Lemana College,101.9,Polokwane International Airport,346.7,,517.8,2026-12-18
 marble-hall,92.0,Nylstroom,21.7,Dr. Moremi Surgery,24.7,Game centre,24.9,Tompi Seleka College of Agriculture,124.8,Polokwane International Airport,170.2,,392.6,2026-12-18
 mareetsane,8.8,Mareetsane,26.0,Gelukspan Hospital,44.1,Morena Mall,45.5,Mmabatho College of Nursing,44.3,Mahikeng International Airport,198.4,,687.2,2026-12-18
-margate,72.0,Kelso,8.4,Netcare Margate Private Hospital,11.7,Gamalakhe Lifestyle Center,6.5,Southcity Christian College,138.8,Pietermaritzburg Airport,7.2,Trafalgar Beach,5.6,2026-12-18
+margate,65.0,Kelso,0.6,Netcare Margate Private Hospital,7.2,Gamalakhe Lifestyle Center,2.4,Southcity Christian College,135.4,Pietermaritzburg Airport,0.7,Margate Beach,0.8,2026-12-18
 mariannhill,0.4,Thornwood,2.5,,7.3,Maytime Centre,4.6,University of KwaZulu-Natal,40.2,King Shaka International Airport,20.3,,18.1,2026-12-18
 marikana,23.9,Rustenburg,24.2,Itumeleng,22.3,Sunrise Park Shopping Mall,20.0,ARC Industrial Crop Research Farm,51.1,Lanseria International Airport,35.4,,548.2,2026-12-18
 marquard,49.2,Ficksburg,0.2,Mamello (Marquard) Community Health Clinic,91.7,Botshabelo Mall,70.1,Lesotho Agricultural College,119.6,Bram Fischer International Airport,282.9,,368.9,2026-12-18
@@ -631,8 +631,8 @@ matatiele,94.1,Maclear,5.5,Tayler Bequest Hospital,56.8,,51.3,Ingwe TVET College
 matlala,53.4,Polokwane Train Station,9.6,,9.7,Tibane Shopping Centre,16.3,Altona: Iscor Mining Training College - DEFUNCT,50.9,Polokwane International Airport,272.8,,491.3,2026-12-18
 matlelerekeng,64.0,Nylstroom,12.5,Dr. Moremi Surgery,17.4,,19.8,UMP Siyabuswa Campus,133.1,Polokwane International Airport,144.6,,420.8,2026-12-18
 matsulu,19.0,Malalane,25.7,Shongwe Hospital,22.6,,16.4,,26.3,Kruger Mpumalanga International Airport,240.1,Lala Nek Beach,181.1,2026-12-18
-maxesibeni,102.5,Maclear,5.2,Mount Ayliff Hospital,5.4,,23.1,Kokstad College,110.4,Mthatha Airport,85.5,,85.3,2026-12-18
-maydon-wharf,1.5,Fynnlands,2.1,Bluff Clinic,2.5,Moonlight Plaza,2.5,Thekwini TVET College - Melbourne Campus,31.2,King Shaka International Airport,2.7,,0.4,2026-12-18
+maxesibeni,100.9,Maclear,1.6,Mount Ayliff Hospital,1.2,,29.6,Kokstad College,105.4,Mthatha Airport,80.6,,80.1,2026-12-18
+maydon-wharf,1.1,Berea Road,1.4,City Hospital,0.4,Moonlight Plaza,0.8,IIE Rosebank College,29.2,King Shaka International Airport,2.0,New Beach,0.0,2026-12-18
 mayflower,77.4,Ngodwana,3.4,,57.9,Stimela Crossing,77.1,Ngodwana Training Centre,102.3,Kruger Mpumalanga International Airport,223.2,Lala Nek Beach,210.1,2026-12-18
 mayville-kzn,2.8,Berea Road,0.2,McCord Hospital,0.5,The Atrium @ Overport City,0.4,Damelin - Overport Campus,27.6,King Shaka International Airport,4.1,Suncoast Beach,3.7,2026-12-18
 mbazwana,219.4,Tayside,8.3,,45.6,,97.8,King Bhekuzulu High School,139.3,Richards Bay Airport,21.3,Nine Mile Beach,12.5,2026-12-18
@@ -651,18 +651,18 @@ melmoth,88.4,KwaDukuza,12.1,KwaMagwaza Hospital,5.0,Melmoth Mall,23.6,SAPS Acade
 meloding,23.0,Welkom Train Station,5.0,Virginia Provincial,22.2,GOLDEN GATES MALL,22.9,Ed-U-College Welkom,121.3,Bram Fischer International Airport,245.7,,442.3,2026-12-18
 memel,47.7,Newcastle,42.7,Newcastle Clinic,42.8,Amajuba Mall,43.9,,211.3,O.R. Tambo International Airport,219.3,,260.6,2026-12-18
 meyerton,6.9,Meyerton,6.6,Els Medsorg,5.2,Riverstone Mall,14.4,Bosco Youth Centre,53.0,O.R. Tambo International Airport,45.3,,446.4,2026-12-18
-mfuleni,3.4,Nolungile,3.0,,2.1,,2.1,Home of Compassion Community College,6.4,Cape Town International Airport,9.2,,9.1,2026-12-18
+mfuleni,2.3,Blackheath,3.5,Eerste River Hospital,0.6,,3.6,Home of Compassion Community College,7.9,Cape Town International Airport,10.2,,10.1,2026-12-18
 mhala,83.2,Ohrigstad,26.6,Sigagule,29.7,CB Stores,24.1,Caravilla Camp,29.8,Air Force Base Hoedspruit,343.3,Lala Nek Beach,259.4,2026-12-18
 mhluzi,10.0,Middelburg,8.3,Middelburg Hospital,8.2,Pick n Pay Centre,21.7,Nkangala FET College,122.0,O.R. Tambo International Airport,141.5,,360.3,2026-12-18
 mid-illovo,21.5,kwaTandaza,18.4,Baniyena Primary Health Care Clinic,21.3,,20.9,Elangeni TVET College,37.3,Pietermaritzburg Airport,36.4,,36.4,2026-12-18
 middelburg-ec,12.1,Middelburg,13.3,Wilhelm Stahl Hospital,143.8,,15.0,Grootfontein Agricultural Development Institute,270.1,Chief Dawid Stuurman International Airport,121.3,,247.4,2026-12-18
-middelburg-mpumalang,14.8,Middelburg,15.9,Middelburg Hospital,14.4,Pick n Pay Centre,40.0,Nkangala FET College,140.0,O.R. Tambo International Airport,159.5,,347.1,2026-12-18
-middelpos,63.1,Calvinia Station,63.1,Abraham Esau Hospital,109.2,Cedar Mill Mall,116.0,West Coast College,256.8,Cape Town International Airport,172.0,Curlew Beach,161.4,2026-12-18
-middledrift,21.4,Dimbaza,13.2,Victoria Hospital,33.2,The Grove Plaza,4.3,Fort Cox Agriculture and Forestry Training Institute,186.6,Chief Dawid Stuurman International Airport,74.4,Hamburg Beach,74.4,2026-12-18
+middelburg-mpumalang,38.6,Middelburg,28.3,Groblersdal Hospital,29.3,,25.8,Maleoskop Police Tactical Academy (Abandoned),141.4,O.R. Tambo International Airport,160.2,,364.2,2026-12-18
+middelpos,65.1,Calvinia Station,65.5,Abraham Esau Hospital,130.3,Cedar Mill Mall,137.4,West Coast College,275.1,Cape Town International Airport,190.3,Curlew Beach,181.8,2026-12-18
+middledrift,19.9,Dimbaza,14.3,Victoria Hospital,33.8,The Grove Plaza,5.2,Fort Cox Agriculture and Forestry Training Institute,182.2,Chief Dawid Stuurman International Airport,69.3,Hamburg Beach,69.2,2026-12-18
 midrand,1.6,Midrand,3.0,Netcare Waterfall City Hospital,0.7,Boulders,0.4,Varsity College Waterfall - Midrand,19.8,O.R. Tambo International Airport,22.1,,481.3,2026-12-18
 milnerton,3.0,Century City,3.0,Brooklyn Chest Hospital,1.0,Sable Square,0.9,The International Hotel School,13.9,Cape Town International Airport,1.4,Milnerton Beach,1.2,2026-12-18
 mitchells-plain,0.7,Mitchell's Plain,0.9,Melomed Mitchells Plain Private Hospital,0.7,Melody Walk Shopping Centre,5.0,SAPs Academy - Phillipi,9.8,Cape Town International Airport,2.2,,2.1,2026-12-18
-mkhuze,178.6,Tayside,9.1,Bethesda Hospital,23.1,,58.4,King Bhekuzulu High School,122.5,Richards Bay Airport,60.9,Nine Mile Beach,48.6,2026-12-18
+mkhuze,168.5,Tayside,7.6,Bethesda Hospital,22.4,,50.6,King Bhekuzulu High School,124.1,Richards Bay Airport,70.8,Nine Mile Beach,59.6,2026-12-18
 mlungisi,2.1,Berry Park,1.2,Nurture Care Cure,1.2,Nonesi Mall,2.1,Ikhala TVET College,175.8,Mthatha Airport,155.9,,155.7,2026-12-18
 mmabatho,14.4,Mahikeng,14.6,Victoria Itokolle Hospital,9.0,Morena Mall,10.1,Mmabatho College of Nursing,6.3,Mahikeng International Airport,170.4,,695.5,2026-12-18
 mmakau,3.2,De Wildt,7.2,Wisani Medical Centre,7.2,Zone 1 Shopping Center,8.4,North West Hotel School: Ga-Rankuwa Campus,32.8,Lanseria International Airport,14.5,,506.1,2026-12-18
@@ -695,7 +695,7 @@ morokweng,147.6,Vryburg,71.8,Ganyesa District Hospital,136.6,Mokala Mall,139.8,A
 mossel-bay,6.4,Hartenbos,0.8,Bayview Private Hospital,2.3,Mossel Bay,34.2,Outeniqua Research Farm,29.5,George Airport,0.5,Madiba Beach (former Santos Beach),0.2,2026-12-18
 motetema,77.5,Steelpoort,19.6,Matlala Hospital,20.5,,22.4,Maleoskop Police Tactical Academy (Abandoned),129.1,Polokwane International Airport,187.1,,370.1,2026-12-18
 motherwell,4.7,Aloes,9.0,Kwazakhele Day Hospital,1.3,Zonke Plaza,8.9,Nelson Mandela University Missionvale Campus,21.3,Chief Dawid Stuurman International Airport,7.7,,7.8,2026-12-18
-mothibistad,78.0,Erts,18.9,Mothibistad Shophhing Centre,24.2,Ruben Crazy Corner,102.9,,194.1,Kimberley Airport,237.0,,695.7,2026-12-18
+mothibistad,59.9,Erts,0.5,Mothibistad Shophhing Centre,6.8,Ruben Crazy Corner,120.8,,200.0,Kimberley Airport,227.7,,676.6,2026-12-18
 mothotlung,6.5,De Wildt,8.8,Wisani Medical Centre,8.5,Ga-Rankuwa City Shopping Center,10.1,North West Hotel School: Ga-Rankuwa Campus,40.3,Lanseria International Airport,20.5,,508.4,2026-12-18
 motswedi,57.9,Zeerust,20.2,Bamalete Lutheran Hospital,49.6,Lehurutsi Winkel Sentrum,48.2,Taletso College,92.8,Mahikeng International Airport,123.6,,716.8,2026-12-18
 mount-road,1.7,North End,0.5,Port Elizabeth Provincial Hospital,1.6,,1.1,Damelin,3.9,Chief Dawid Stuurman International Airport,5.0,King's Beach,1.8,2026-12-18
@@ -713,22 +713,22 @@ msinsini,33.1,Kelso,6.6,,30.8,Spiller's Wharf,23.4,As-Salaam Educational Institu
 msobomvu,7.2,Butterworth,7.4,Butterworth Hospital,7.2,Fingoland Mall,2.5,Walter Sisulu University,93.5,Mthatha Airport,50.6,Bead Beach,44.9,2026-12-18
 mthatha,69.2,Maclear,1.0,Nelson Mandela Academic Hospital,2.0,Mthatha Plaza,1.2,SAPS Academy,9.9,Mthatha Airport,56.2,,56.2,2026-12-18
 mtontsasa,128.6,Kelso,14.2,Holy Cross Hospital,27.7,,27.3,Ingwe TVET College,113.5,Mthatha Airport,19.9,,19.5,2026-12-18
-mtubatuba,169.6,KwaDukuza,25.9,,35.2,Mtuba Mall,70.0,Owen Sitole College of Agriculture,69.5,Richards Bay Airport,11.1,Mission Rocks Beach,9.1,2026-12-18
+mtubatuba,134.4,KwaDukuza,5.9,,0.6,Mtuba Mall,34.8,Owen Sitole College of Agriculture,36.6,Richards Bay Airport,23.4,,23.2,2026-12-18
 mtunzini,66.3,KwaDukuza,17.4,Ngwelezana Hospital,21.3,Shoprite Checkers,10.6,University of Zululand,38.5,Richards Bay Airport,32.9,,8.7,2026-12-18
 muden,52.6,Rosetta,23.5,Greytown Specialised TB Hospital,25.4,,57.2,Africa Co-operative Action Trust Traning Centre,74.7,Pietermaritzburg Airport,103.0,Salt Rock Beach,103.0,2026-12-18
 muizenberg,0.1,Muizenberg,4.6,Melomed Private Hospital,2.1,East Lake Shopping Centre,5.1,False Bay College (Fish Hoek Campus),20.0,Cape Town International Airport,1.2,St James Beach,0.2,2026-12-18
 muldersdrift,9.9,Luipaardsvlei,3.4,Netcare Pinehaven Hospital,2.9,Cradlestone Mall,3.8,Nazarene Theological,13.5,Lanseria International Airport,25.3,,504.4,2026-12-18
-murraysburg,70.5,Hutchinson,15.6,,104.4,Beaufort Mall,90.8,Police Training College,249.3,George Airport,219.2,,218.1,2026-12-18
+murraysburg,75.0,Hutchinson,0.8,,119.1,Beaufort Mall,80.2,Police Training College,260.9,George Airport,225.3,,224.3,2026-12-18
 musina,12.8,Musina,13.1,Messina Provincial Hospital,13.4,Musina Mall,62.6,"Thengwe Campus, Vhembe TVET College",165.1,Polokwane International Airport,427.1,,516.7,2026-12-18
 muswodi,51.0,Musina,20.6,Mutale Health Center,21.6,,21.6,Manenu Traffic College,168.3,Phalaborwa Airport,445.0,,480.0,2026-12-18
-mutale,58.9,Musina,7.1,Mutale Health Center,8.4,,7.5,"Thengwe Campus, Vhembe TVET College",154.6,Phalaborwa Airport,431.3,,467.2,2026-12-18
+mutale,65.9,Musina,0.3,Mutale Health Center,1.3,,1.2,Manenu Traffic College,148.4,Phalaborwa Airport,431.8,,460.7,2026-12-18
 muyexe,78.1,,22.6,Khensani Hospital,23.9,,20.9,Giyani Education Multi-Purpose Centre,72.6,Phalaborwa Airport,413.5,,383.7,2026-12-18
 mzamba,94.0,Kelso,29.0,Netcare Margate Private Hospital,32.6,,27.0,Southcity Christian College,152.8,Mthatha Airport,1.4,Rennies Beach,1.2,2026-12-18
 nababeep,240.3,Vredendal,0.7,Nababeep Community Health Centre,12.9,Plaza Springbok Shopping Center,353.4,West Coast College,362.1,Upington Airport,90.2,,71.5,2026-12-18
 naboomspruit,41.5,Nylstroom,13.8,Mookgophong Health Centre,41.6,Modi Mall,41.6,Waterberg Tvet College,101.3,Polokwane International Airport,171.0,,475.6,2026-12-18
 naledi,1.0,Naledi,2.6,Bheki Mlangeni District Hospital,2.0,Protea Point Shopping Centre,2.7,Pace Community College,36.4,Lanseria International Airport,23.0,,489.0,2026-12-18
 namahadi,51.9,Van Reenen,10.9,Elizabeth Ross Hospital,13.0,Mandela Park Shopping Centre,15.7,Tshiya College of Education,183.4,Pietermaritzburg Airport,243.3,,243.2,2026-12-18
-namakgale,35.7,,9.4,Maphutha Malatji Hospital,8.4,,7.8,Sir Val Duncan Technical College,19.8,Phalaborwa Airport,371.9,,321.0,2026-12-18
+namakgale,42.1,,1.2,Maphutha Malatji Hospital,0.6,,0.5,Sir Val Duncan Technical College,12.9,Phalaborwa Airport,380.1,,321.2,2026-12-18
 napier,19.7,Bredasdorp,19.0,Otto Du Plessis Hospitaal,43.5,,30.1,Tygerhoek Research Farm,127.8,Cape Town International Airport,39.0,,38.1,2026-12-18
 navalsig,9.6,Bloemfontein,9.8,Pelonomi Hospital,10.6,Westdene Centre,11.9,Grey College,2.7,Bram Fischer International Airport,186.0,,417.0,2026-12-18
 ndevana,6.7,Blaney,8.1,Mount Coke Community Health Care Centre,6.2,Eyabantu Mall,7.1,Lovedale TVET College,188.7,Mthatha Airport,32.4,,31.5,2026-12-18
@@ -737,31 +737,31 @@ ndwedwe,20.9,Canelands,11.0,Montebello Provincial Hospital,23.6,Waterloo Shoppin
 nebo,51.9,Steelpoort,11.3,St Rita's Hospital,42.7,Bopedi Shopping Centra,25.8,Tompi Seleka College of Agriculture,108.2,Polokwane International Airport,215.6,,362.2,2026-12-18
 nelspruit,31.1,Ngodwana,7.3,M-Care Private Hospital,6.5,The Grove Riverside,7.0,CTU,21.9,Kruger Mpumalanga International Airport,273.8,Lala Nek Beach,223.0,2026-12-18
 nemato,5.7,Port Alfred,2.6,Marjorie Parrish SANTA Hospital,23.6,Ekhuphumleni Retail Centre,41.1,Rhodes University,125.8,Chief Dawid Stuurman International Airport,7.3,East Beach,7.2,2026-12-18
-new-brighton,1.5,New Brighton,1.0,Kwazakhele Clinic,1.8,Brighton Square,1.6,Port Elizabeth College,10.7,Chief Dawid Stuurman International Airport,4.0,,2.5,2026-12-18
+new-brighton,2.4,New Brighton,0.2,Empilweni Hospital,1.3,Brighton Square,1.2,Port Elizabeth College,9.2,Chief Dawid Stuurman International Airport,5.8,,2.9,2026-12-18
 new-hanover,31.2,Hilton train station,28.8,Northdale Hospital,13.6,Wartburg Mall,31.9,St Charles College,36.2,Pietermaritzburg Airport,70.5,,70.4,2026-12-18
 newark,16.7,KwaDukuza,7.5,Darnall PHC,15.9,KwaDukuza Mall,16.3,Shakaland Technical College,51.3,King Shaka International Airport,10.8,,10.7,2026-12-18
 newcastle,4.2,Newcastle,0.2,Newcastle Provincial Hospital,0.6,Village Walk,2.4,,214.4,Pietermaritzburg Airport,223.2,,222.4,2026-12-18
 newlands-east,2.6,Kenville,0.6,FOSA TB Hospital,2.2,Reservoir Hills Mall,4.8,"University of KwaZulu-Natal, Westville",23.5,King Shaka International Airport,7.5,,6.9,2026-12-18
-ngangelizwe,77.6,Maclear,7.4,Life St Mary`s Private Hospital,6.7,BT Ngebs Mall,7.7,Walter Sisulu University,17.0,Mthatha Airport,49.0,,48.7,2026-12-18
+ngangelizwe,72.6,Maclear,1.9,Life St Mary`s Private Hospital,1.3,BT Ngebs Mall,3.5,SAPS Academy,13.1,Mthatha Airport,52.9,,52.9,2026-12-18
 ngcobo,54.0,Cala Road,46.2,Dutywa Community Health Centre,45.1,Mbashe Mall,46.4,,58.2,Mthatha Airport,98.7,,93.5,2026-12-18
 ngodwana,4.4,Ngodwana,29.4,M-Care Private Hospital,30.2,,3.7,Sappi Ngodwana training centre,48.2,Kruger Mpumalanga International Airport,271.4,,238.6,2026-12-18
 ngome,101.6,Tayside,15.8,Siloah Lutheran Mission TB Hospital,19.7,,27.4,King Bhekuzulu High School,122.0,Richards Bay Airport,118.1,Main Beach,118.1,2026-12-18
 ngqamakhwe,19.8,Butterworth,4.3,Ngqamakhwe Clinic,4.8,,0.2,,99.6,Mthatha Airport,63.9,Bead Beach,62.3,2026-12-18
 ngqayi,22.4,Maclear,20.3,Nessie Knight Hospital,44.4,,25.3,Ingwe TVET College - Tlokoeng Campus,72.5,Mthatha Airport,123.3,,122.9,2026-12-18
-ngqeleni,100.0,Maclear,8.6,Canzibe Hospital,30.8,BT Ngebs Mall,32.3,SAPS Academy,42.7,Mthatha Airport,23.5,,23.5,2026-12-18
+ngqeleni,92.7,Maclear,14.4,St. Barnabas Provincial Hospital,24.7,BT Ngebs Mall,25.9,SAPS Academy,36.5,Mthatha Airport,30.6,,30.6,2026-12-18
 nhlanhleni,57.6,Tayside,2.8,,19.2,,45.5,Ezakheni FET College,117.6,Pietermaritzburg Airport,127.8,,127.6,2026-12-18
 niekerkshoop,49.5,Prieska,9.8,,88.9,,167.9,Bo-Karoo Opleiding,177.5,Upington Airport,31.8,,520.2,2026-12-18
 nietverdiend,66.7,Zeerust,34.9,Bamalete Lutheran Hospital,63.5,Lehurutsi Winkel Sentrum,62.4,Taletso College,116.9,Mahikeng International Airport,98.4,,689.2,2026-12-18
 nieuwoudtville,53.9,Calvinia Station,52.8,Abraham Esau Hospital,69.5,Maskam Mall,121.2,West Coast College,279.2,Cape Town International Airport,97.6,Curlew Beach,97.6,2026-12-18
 nigel,8.4,Nigel,18.9,Pholosong Hospital,7.5,The Angelo,21.0,Veritas College,44.3,O.R. Tambo International Airport,55.9,,424.6,2026-12-18
 nkandla,79.2,KwaDukuza,4.6,Nkandla Hospital,27.1,Melmoth Mall,4.4,Umfolozi College,94.8,Richards Bay Airport,73.9,,70.1,2026-12-18
-noenieput,96.5,Lutzputs,103.6,Nelson Rolihalahla Mandela Clinic,67.5,Askham Trading Post,125.3,Upington Educational College,122.5,Upington Airport,116.3,,399.7,2026-12-18
+noenieput,110.0,Lutzputs,105.4,Nelson Rolihalahla Mandela Clinic,86.4,Askham Trading Post,150.1,Upington Educational College,147.8,Upington Airport,106.0,,369.9,2026-12-18
 nondweni,42.6,Tayside,13.9,Charles Johnson Memorial Hospital,21.2,,43.9,Mthashane College,140.3,Richards Bay Airport,134.7,,128.2,2026-12-18
 nongoma,124.8,Tayside,0.9,Benedictine Provincial Hospital,33.0,,3.3,King Bhekuzulu High School,103.1,Richards Bay Airport,92.5,Mission Rocks Beach,92.1,2026-12-18
 norkempark,2.4,Birchleigh,5.5,Arwyp Medical Centre and Private Hospital,2.0,,2.6,Ekurhuleni West TVET College Kempton Park Campus,8.8,O.R. Tambo International Airport,21.1,,471.1,2026-12-18
 normandien,23.8,Ngagane,28.4,Newcastle Private Hospital,28.2,,31.9,,194.0,Pietermaritzburg Airport,216.7,,216.6,2026-12-18
 northam,34.9,Heystekrand,11.3,Union Mine Hospital,24.6,,35.2,,127.5,Lanseria International Airport,45.8,,586.6,2026-12-18
-norvalspont,7.0,Agtertang,27.3,Manu de Pico Hospital,126.1,Bridgegate Shopping Centre,72.7,Noupoort Christian Education College,193.4,Bram Fischer International Airport,13.1,,344.6,2026-12-18
+norvalspont,13.2,Agtertang,33.5,Manu de Pico Hospital,120.1,Bridgegate Shopping Centre,77.4,Noupoort Christian Education College,189.5,Bram Fischer International Airport,7.0,,345.2,2026-12-18
 norwood,3.8,Rosebank,1.8,,1.5,Norwood Mall,3.2,Central Johannesburg TVET College,16.2,O.R. Tambo International Airport,3.7,,478.5,2026-12-18
 nottingham-road,0.6,Nottingham Road,7.6,First Aid Shed,26.0,Howick Main,15.2,Africa Co-operative Action Trust Traning Centre,51.2,Pietermaritzburg Airport,113.3,,113.4,2026-12-18
 noupoort,2.4,Noupoort,3.3,Fritz Visser Hospital,109.3,,2.3,Noupoort Christian Education College,267.5,Bram Fischer International Airport,85.5,,292.3,2026-12-18
@@ -770,46 +770,46 @@ nquthu,44.7,Tayside,17.7,Charles Johnson Memorial Hospital,41.4,,47.8,Umfolozi C
 nqweba,0.7,Nqweba,0.6,Sundays Valley Hospital,38.4,,21.1,SAPS Academy Addo,67.2,Chief Dawid Stuurman International Airport,49.9,,49.4,2026-12-18
 nsuze,26.8,Shakaskraal,13.9,Appelbosch Hospital,27.5,Ballito Farmers' Market,30.0,Shakaland Technical College,33.1,King Shaka International Airport,31.3,Salt Rock Beach,31.3,2026-12-18
 ntabamhlophe,47.6,Rosetta,12.1,,27.5,,65.3,Africa Co-operative Action Trust Traning Centre,100.8,Pietermaritzburg Airport,163.9,,164.0,2026-12-18
-ntabankulu,81.3,Maclear,3.4,Sipetu Hospital,15.5,,49.3,Tsolo Agricultural and Rural Development Institute,73.9,Mthatha Airport,66.8,,66.9,2026-12-18
+ntabankulu,91.1,Maclear,18.4,Sipetu Hospital,0.6,,46.9,Kokstad College,88.8,Mthatha Airport,69.8,,69.7,2026-12-18
 ntabethemba,41.5,Berry Park,19.9,Martje Venter Hospital,43.1,Nonesi Mall,36.1,Walter Sisulu University - Komani Campus,217.2,Mthatha Airport,166.1,Hamburg Beach,165.8,2026-12-18
 ntabozuko,1.1,Ntabozuko,12.3,Bhisho Provincial Hospital,14.3,Eyabantu Mall,8.9,Walter Sisulu University - Potsdam Site,180.5,Mthatha Airport,33.8,,30.5,2026-12-18
 ntambanana,100.3,KwaDukuza,21.8,Life Empangeni Private Hospital,24.3,,16.6,Owen Sitole College of Agriculture,34.9,Richards Bay Airport,35.9,,34.1,2026-12-18
 ntuzuma,2.8,kwaMashu,3.9,Dr Pixley Ka Isaka Seme Memorial Hospital,3.3,Midway Crossing,1.4,Elangeni College - Ntuzuma Campus,20.8,King Shaka International Airport,11.2,,11.2,2026-12-18
 nuwerus,77.4,Vredendal,59.8,Joe Slovo Community Health Centre,79.4,Maskam Mall,189.1,West Coast College,334.6,Cape Town International Airport,89.5,Curlew Beach,62.1,2026-12-18
 nxuba,1.4,Nxuba,1.0,Nxuba Provincial Hospital,115.7,,96.3,Grootfontein Agricultural Development Institute,201.5,Chief Dawid Stuurman International Airport,172.7,,173.0,2026-12-18
-nyanga,1.9,Philippi,3.3,Mitchells Plain Hospital,0.9,Philippi Plaza,2.0,SAPs Academy - Phillipi,3.4,Cape Town International Airport,8.9,,8.8,2026-12-18
-nyoni,34.9,KwaDukuza,9.7,Catherine Booth Hospital,10.7,Shoprite Checkers,21.2,Umfolozi FET College (Eshowe Campus),69.5,King Shaka International Airport,15.4,,11.4,2026-12-18
+nyanga,2.7,Philippi,4.0,Mitchells Plain Hospital,1.4,Philippi Plaza,2.9,SAPs Academy - Phillipi,2.6,Cape Town International Airport,9.8,,9.7,2026-12-18
+nyoni,33.5,KwaDukuza,9.1,Catherine Booth Hospital,13.4,Shoprite Checkers,20.7,Umfolozi FET College (Eshowe Campus),68.2,King Shaka International Airport,16.3,,14.3,2026-12-18
 ocean-view,8.0,Fish Hoek,0.6,Ocean View Clinic,4.4,Longbeach Mall,7.2,False Bay College (Fish Hoek Campus),30.6,Cape Town International Airport,3.5,Witsands,1.6,2026-12-18
-odendaalsrus,23.0,Welkom Train Station,19.2,Thusanong District Hospital,23.4,GOLDEN GATES MALL,19.4,Central University of Technology,155.2,Bram Fischer International Airport,215.2,,469.1,2026-12-18
-ogies,54.5,Daggafontein,34.5,Evander Hospital,27.2,Megamark Centre,34.2,Gert Sibande FET College - Evander Campus 3 reviews,76.2,O.R. Tambo International Airport,95.1,,391.3,2026-12-18
+odendaalsrus,13.1,Welkom Train Station,2.7,Thusanong District Hospital,12.4,,12.7,Central University of Technology,140.9,Bram Fischer International Airport,231.6,,475.2,2026-12-18
+ogies,51.8,Middelburg,20.9,Anglo Coal Highveld Hospital,24.7,Highland Mews,25.6,,81.9,O.R. Tambo International Airport,101.4,,387.9,2026-12-18
 ohrigstad,3.4,Ohrigstad,29.6,Matibidi Hospital,21.4,Morone Centre,21.9,St. Thomas College,67.6,Air Force Base Hoedspruit,293.1,,294.2,2026-12-18
 olievenhoutbosch,12.5,Centurion,4.4,Doctor's Surgery,2.3,Forest Hill City,8.3,Samsung Engineering Academy,15.5,Lanseria International Airport,28.9,,487.1,2026-12-18
-olifantsfontein,7.0,Oakmoor,7.3,Lenmed Zamokuhle Private Hospital,7.1,Olivewood Lifestyle Centre,13.8,Ekurhuleni West TVET College Kempton Park Campus,18.8,O.R. Tambo International Airport,34.6,,462.2,2026-12-18
+olifantsfontein,1.4,Olifantsfontein,3.5,Tembisa Hospital,2.7,Phumlani Mall,7.0,Sax Building,20.6,O.R. Tambo International Airport,31.5,,470.7,2026-12-18
 olifantshoek,36.2,Erts,52.8,Postmasburg Hospital,40.0,Kathu Village Mall,155.3,Upington Educational College,154.0,Upington Airport,166.9,,586.0,2026-12-18
 onseepkans,104.1,Kakamas,84.2,Nelson Rolihalahla Mandela Clinic,104.5,Kokerboom Shopping Centre,170.2,Upington Highschool,172.8,Upington Airport,53.7,,259.7,2026-12-18
 or-tambo-intern-airp,1.2,O.R. Tambo International Airport,3.3,Arwyp Medical Centre and Private Hospital,2.2,Aero Centre,3.3,Belgium Campus iTversity,0.4,O.R. Tambo International Airport,20.0,,465.5,2026-12-18
-orange-farms,13.0,Stretford,9.1,,8.3,Evaton Mall,11.5,Wilberforce Community College,64.0,O.R. Tambo International Airport,47.1,,476.2,2026-12-18
+orange-farms,0.8,Stretford,2.0,,0.7,,4.6,Wilberforce Community College,53.0,O.R. Tambo International Airport,37.6,,469.5,2026-12-18
 oranjeville,36.7,Sasolburg,41.1,Tokollo Hospital,42.3,Bloukraans Centre,41.0,Flavius Mareka TVET College - Business Studies Campus,94.9,O.R. Tambo International Airport,91.1,,406.5,2026-12-18
 orkney,24.8,Klerksdorp,18.9,West Vaal Hospital (CLOSED),19.5,Tower Mall,25.8,Centurion Acadamy Coolage,165.8,Mahikeng International Airport,180.8,,538.5,2026-12-18
 orlando,0.2,Orlando,0.2,Orlando Clinic,2.4,Bara Mall,0.5,Mooki Memorial College,33.5,Lanseria International Airport,14.4,,483.9,2026-12-18
 osizweni,14.9,Newcastle,7.9,Madadeni Provincial Hospital,3.9,,18.2,Majuba College - Training Centre,208.0,Pietermaritzburg Airport,208.3,,206.3,2026-12-18
 ottosdal,45.2,Delareyville,48.2,Nic Bodenstein Hospital,45.2,Choppies,73.4,Taletso TVET College,111.1,Mahikeng International Airport,197.3,,604.3,2026-12-18
-ottoshoop,11.2,Slurry,26.7,Bophelong Psychiatric Hospital,27.3,Lehurutsi Winkel Sentrum,25.4,Kgora Farmer Training Centre,36.5,Mahikeng International Airport,128.5,,674.2,2026-12-18
+ottoshoop,14.2,Slurry,25.3,Zeerust Hospital,26.8,,30.1,Taletso College,43.2,Mahikeng International Airport,122.4,,666.2,2026-12-18
 oudtshoorn,6.1,Oudtshoorn,4.1,MediClinic Klein Karoo,5.0,,5.5,South Cape TVET College,48.5,George Airport,50.0,,50.2,2026-12-18
-paarl,9.8,Dal Josafat,9.2,TC Newman Hospital,10.8,Market Square,10.5,Hugenote Kollege,53.2,Cape Town International Airport,13.2,,50.3,2026-12-18
+paarl,1.4,Dal Josafat,1.4,TC Newman Hospital,6.0,Drakenstein Centre,3.0,SAPS Academy Paarl,46.1,Cape Town International Airport,21.7,,46.1,2026-12-18
 paarl-east,1.4,Dal Josafat,1.4,TC Newman Hospital,6.0,Drakenstein Centre,3.0,SAPS Academy Paarl,46.1,Cape Town International Airport,21.7,,46.1,2026-12-18
 pabalello,3.8,Upington,3.9,Harry Surtie Hospital,5.0,Kalahari Mall,4.2,Upington Highschool,5.8,Upington Airport,125.9,,426.4,2026-12-18
 pacaltsdorp,6.4,George,3.3,ThembalethuCommunity Day Centre,5.7,Garden Route Mall,6.3,Outeniqua Research Farm,7.6,George Airport,7.1,Herolds Bay,3.0,2026-12-18
 paddock,62.5,Kelso,9.6,Murchison Provincial District Hospital,10.1,Gamalakhe Lifestyle Center,9.1,Esayidi TVET - Gamalakhe Campus,124.5,Pietermaritzburg Airport,16.3,,16.3,2026-12-18
 palmietfontein,78.4,Aliwal North,14.0,Empilisweni Hospital,78.1,Bridgegate Shopping Centre,79.4,Ikhala TVET College,169.0,Mthatha Airport,187.8,,232.6,2026-12-18
-pampierstat,9.8,Hartswater,11.9,Connie Vorster Hospital,1.2,Shopping Complex,26.0,Taung College of Agriculture,114.8,Kimberley Airport,227.3,,631.4,2026-12-18
-park-road,14.0,Hamilton,9.9,Rosepark Hospital,10.2,Southern Centre,11.1,UVS - Paradys Experimental Farm,23.0,Bram Fischer International Airport,165.1,,422.4,2026-12-18
+pampierstat,10.0,Hartswater,12.2,Connie Vorster Hospital,1.2,Shopping Complex,26.3,Taung College of Agriculture,114.5,Kimberley Airport,227.1,,631.4,2026-12-18
+park-road,1.5,Bloemfontein,0.9,First National Hospital,0.6,Loch Logan Mall,1.7,Grey College,9.0,Bram Fischer International Airport,177.5,,420.2,2026-12-18
 parkview,2.4,Rosebank,1.9,Netcare Rosebank Hospital,2.1,Rosebank Mall,1.8,Fashion Design School - LISOF,21.3,O.R. Tambo International Airport,3.3,,482.4,2026-12-18
 parow,0.6,Tygerberg,1.3,Cape Eye Hospital,0.4,Parow Centre,0.3,UNISA,7.1,Cape Town International Airport,10.4,Milnerton Beach,10.4,2026-12-18
 parys,36.2,,1.6,Parys District Hospital,36.5,SUPERSPAR Sasolburg,38.7,Flavius Mareka TVET College - Engineering Studies Campus,115.0,O.R. Tambo International Airport,99.1,,470.4,2026-12-18
 patensie,17.7,Gonnakop,37.4,P.Z. Meyer Hospital,42.9,Fountains Mall,46.5,King's College,92.7,Chief Dawid Stuurman International Airport,41.9,,42.3,2026-12-18
-paterson,23.9,Addo,42.9,Sundays Valley Hospital,51.4,Zonke Plaza,22.5,SAPS Academy Addo,67.3,Chief Dawid Stuurman International Airport,33.0,,31.3,2026-12-18
-paul-roux,30.2,Arlington,30.2,,38.3,Dihlabeng Mall,38.8,ARC Small Grains Institute - Bethlehem,183.2,Bram Fischer International Airport,234.9,,345.1,2026-12-18
+paterson,29.0,Addo,49.5,Sundays Valley Hospital,53.3,Peppergrove Mall,29.0,SAPS Academy Addo,69.2,Chief Dawid Stuurman International Airport,31.0,,29.7,2026-12-18
+paul-roux,31.1,Arlington,31.6,,36.9,Dihlabeng Mall,37.6,ARC Small Grains Institute - Bethlehem,184.3,Bram Fischer International Airport,235.3,,343.5,2026-12-18
 paulpietersburg,83.3,Tayside,37.3,Vryheid Hospital,38.0,AbaQulusi Plaza,39.8,Mthashane College,192.5,Richards Bay Airport,187.1,Nine Mile Beach,181.0,2026-12-18
 pearston,50.2,KwaNojoli,50.5,Andries Vosloo Hospital,128.4,Rosedale Centre,63.6,,160.4,Chief Dawid Stuurman International Airport,141.1,,141.9,2026-12-18
 peddie,41.4,Qonce,2.0,Nompumelelo Hospital,41.1,Eyabantu Mall,40.7,Lovedale TVET College,167.2,Chief Dawid Stuurman International Airport,25.9,,25.7,2026-12-18
@@ -830,48 +830,48 @@ phokeng,1.9,Phokeng,5.8,Impala Platinum Mines Hospital (Bafokeng Hospital),8.8,F
 phola,51.8,Rayton,18.6,CLINIC,25.6,Highland Mews,24.7,,77.4,O.R. Tambo International Airport,97.1,,395.5,2026-12-18
 pholile,78.5,Maclear,18.8,Khotsong TB Hospital,77.8,,33.3,Ingwe TVET College - Tlokoeng Campus,127.1,Mthatha Airport,158.0,,158.1,2026-12-18
 phumalanga,87.1,Aliwal North,23.6,Empilisweni Hospital,87.0,Bridgegate Shopping Centre,86.5,Ingwe TVET College - Tlokoeng Campus,146.3,Mthatha Airport,200.4,,210.5,2026-12-18
-phuthaditjhaba,45.9,Bethlehem,8.5,,17.5,Mandela Park Shopping Centre,13.2,University of The Free State Qwaqwa Campus,213.4,Pietermaritzburg Airport,256.1,,271.8,2026-12-18
+phuthaditjhaba,56.3,Van Reenen,3.2,Clinic,2.0,Mandela Park Shopping Centre,3.2,University of The Free State Qwaqwa Campus,198.0,Pietermaritzburg Airport,257.2,,257.1,2026-12-18
 pienaar,25.6,Malalane,18.2,Temba Hospital,13.9,,10.4,,17.3,Kruger Mpumalanga International Airport,249.4,Lala Nek Beach,190.0,2026-12-18
 pienaarsrivier,22.8,Hammanskraal,22.4,Jubilee District Hospital,19.8,,20.0,Moretele College of Education,89.8,Lanseria International Airport,76.2,,479.2,2026-12-18
 piet-plessis,78.6,Kameel,24.2,Tlakgameng Community Health Centre,87.0,,83.8,Armoedsvlakte Research Station,127.6,Mahikeng International Airport,292.5,,765.1,2026-12-18
 piet-retief,99.3,Volksrus,1.3,Piet Retief Hospital,0.3,Piet Retief Shopping Centre,86.1,Mthashane College,183.4,Kruger Mpumalanga International Airport,194.5,Nine Mile Beach,193.1,2026-12-18
 pietermaritzburg,1.3,Pietermaritzburg,0.5,Netcare St Anne's Hospital,2.5,Liberty Midland Mall,2.2,University of Kwazulu-Natal Pietermaritzburg Campus,4.9,Pietermaritzburg Airport,67.9,,67.1,2026-12-18
-piketberg,9.9,Piketberg,8.8,Radie Kotze Hospital,65.5,,39.9,West Coast College,125.9,Cape Town International Airport,46.5,,46.4,2026-12-18
+piketberg,1.6,Piketberg,0.7,Radie Kotze Hospital,59.5,De Zwartland Mark't,41.4,Langgewens Research Farm,119.0,Cape Town International Airport,53.8,,53.6,2026-12-18
 pilgrim-s-rest,25.5,Ohrigstad,19.7,Sabie Hospital,19.5,uSave,43.3,Milites Dei Training Academy,63.4,Kruger Mpumalanga International Airport,303.2,,266.1,2026-12-18
 pinelands,0.6,Ndabeni,2.2,Vincent Pallotti Hospital,1.5,central square,0.6,College of Cape Town (Pinelands Campus),10.5,Cape Town International Airport,3.4,,3.3,2026-12-18
 pinetown,1.4,Sarnia,1.1,,4.0,Delcairn Lifestyle Centre,3.4,University of KwaZulu-Natal,32.7,King Shaka International Airport,16.0,Suncoast Beach,14.0,2026-12-18
 plessislaer,1.7,Sinadini,3.5,Harry Gwala Regional Hospital,4.0,Greater Edendale Mall,5.2,Durban University of Technology Indumiso Campus,9.7,Pietermaritzburg Airport,72.2,,72.0,2026-12-18
-plettenberg-bay,44.2,Belvedere,14.4,Mediclinic Plettenberg Hospital,12.4,Old Nick Shopping Mall,85.2,NMU George Campus,99.4,George Airport,6.3,,6.3,2026-12-18
+plettenberg-bay,34.6,Belvedere,0.3,Mediclinic Plettenberg Hospital,1.4,The Market Square,77.7,NMU George Campus,91.2,George Airport,1.1,Central Beach,1.1,2026-12-18
 plooysburg,40.1,Broadwaters,45.7,Prof ZK Mathews Hospital,50.1,,47.5,NIHE Galeshewe Campus,50.0,Kimberley Airport,103.2,,558.9,2026-12-18
 pofadder,116.0,Kakamas,120.3,Nelson Rolihalahla Mandela Clinic,116.0,Kokerboom Shopping Centre,186.4,Upington Highschool,190.5,Upington Airport,104.5,,248.2,2026-12-18
-point,2.0,Wests,0.1,KwaZulu-Natal Children’s Hospital,1.8,The Workshop,1.5,IIE Rosebank College,28.8,King Shaka International Airport,0.9,New Beach,0.3,2026-12-18
+point,2.3,Wests,0.1,Addington Hospital,1.5,The Workshop,1.2,IIE Rosebank College,28.6,King Shaka International Airport,0.7,New Beach,0.4,2026-12-18
 polokwane,13.8,Polokwane Train Station,10.2,Netcare Pholoso Hospital,10.3,Savannah Mall,11.8,University of South Africa,17.0,Polokwane International Airport,261.5,,424.4,2026-12-18
 pongola,130.7,Tayside,13.2,Itshelejuba Hospital,16.3,,66.5,King Bhekuzulu High School,166.3,Richards Bay Airport,125.4,Nine Mile Beach,122.5,2026-12-18
 port-alfred,0.1,Port Alfred,0.8,Port Alfred Hospital,22.8,Ekhuphumleni Retail Centre,46.2,Rhodes University,126.0,Chief Dawid Stuurman International Airport,1.6,East Beach,1.6,2026-12-18
 port-edward,90.2,Kelso,25.1,Netcare Margate Private Hospital,30.3,Gamalakhe Lifestyle Center,23.2,Southcity Christian College,156.7,Mthatha Airport,1.4,Port Edward Beach,1.1,2026-12-18
 port-nolloth,309.8,Vredendal,61.5,Kleinzee Hospital,92.5,Plaza Springbok Shopping Center,405.2,Upington Highschool,407.7,Upington Airport,125.9,,30.8,2026-12-18
 port-shepstone,48.5,Kelso,0.9,Hibiscus Private Hospital,0.5,Spiller's Wharf,6.1,Enyenyezi Technical College,121.1,Pietermaritzburg Airport,10.4,,1.1,2026-12-18
-port-st-johns,117.9,Maclear,12.0,,31.8,,31.1,Ingwe TVET College,71.0,Mthatha Airport,7.5,,7.5,2026-12-18
+port-st-johns,128.8,Maclear,0.3,,30.3,,28.5,Ingwe TVET College,82.9,Mthatha Airport,2.2,Long Beach,0.4,2026-12-18
 porterville,0.8,Porterville,0.7,Porterville Hospital,49.6,De Keur Sentrum,39.7,Langgewens Research Farm,112.4,Cape Town International Airport,39.2,,78.8,2026-12-18
 postmasburg,54.8,Lime Acres,9.6,Postmasburg Hospital,10.4,Sibilo Shopping Centre,167.5,Upington Educational College,167.2,Upington Airport,122.2,,590.1,2026-12-18
 potchefstroom,1.1,Potchefstroom,1.7,MooiMed Hospital,0.8,Riverwalk Shopping Centre,0.9,University of South Africa Potchefstroom,119.7,Lanseria International Airport,111.9,,511.2,2026-12-18
-prestbury,3.7,Pietermaritzburg,3.7,Fort Napier Hospital,3.6,Athlone Circle Mall,4.3,Durban University of Technology Indumiso Campus,7.5,Pietermaritzburg Airport,72.4,,71.0,2026-12-18
+prestbury,2.9,Pietermaritzburg,3.0,Fort Napier Hospital,2.7,Athlone Circle Mall,4.6,Durban University of Technology Indumiso Campus,7.2,Pietermaritzburg Airport,71.8,,70.6,2026-12-18
 pretoria-central,0.9,Bosmanstraat,1.1,Louis Pasteur Private Hospital,0.5,Capitol Towers North,0.3,Richfield College,33.4,Lanseria International Airport,35.0,,478.1,2026-12-18
-pretoria-moot,0.4,Deerness,0.6,Netcare Moot General,0.4,Jacaranda Mall,2.2,University of Pretoria (Prinshof Campus),37.9,Lanseria International Airport,38.1,,475.7,2026-12-18
+pretoria-moot,0.9,Deerness,0.2,Netcare Moot General,0.6,Jacaranda Mall,2.7,Akademia,38.3,Lanseria International Airport,38.2,,475.7,2026-12-18
 pretoria-north,0.8,Pretoria-Noord,0.7,,0.6,North Park Mall,2.2,"University of Pretoria, Faculty of Veterinary Science, Onderstepoort",38.6,Lanseria International Airport,34.9,,480.5,2026-12-18
 pretoria-west,0.3,Schuttestraat,0.7,Weskoppies Hospital-Dietetics department,1.0,Quagga Sentrum,1.6,Buildings and Estates Infrastructure Planning & Technical Services (Tswana University of Technology),31.3,Lanseria International Airport,32.2,,480.9,2026-12-18
-prieska,1.6,Karabee,19.2,Bill Pickard Hospital,116.6,,146.3,Bo-Karoo Opleiding,211.5,Kimberley Airport,26.6,,470.4,2026-12-18
+prieska,1.1,Prieska,0.5,Bill Pickard Hospital,113.2,,162.2,Bo-Karoo Opleiding,201.6,Upington Airport,8.4,,481.0,2026-12-18
 primrose,2.5,Germiston,1.1,Life Roseacres Hospital,2.9,Golden Walk,7.0,,8.8,O.R. Tambo International Airport,12.4,,469.7,2026-12-18
 prince-albert,41.1,Prince Albert Road,0.4,Prince Albert Hospital,44.3,,44.7,South Cape TVET College,93.1,George Airport,95.0,,95.2,2026-12-18
 prince-alfred-hamlet,38.9,Porterville,39.6,Porterville Hospital,48.1,De Keur Sentrum,54.0,West Coast College,136.6,Cape Town International Airport,58.8,,110.5,2026-12-18
-protea,3.1,Naledi,6.7,Bheki Mlangeni District Hospital,2.0,Protea Glen Shopping Centre,6.8,South West College,39.0,Lanseria International Airport,27.1,,490.7,2026-12-18
+protea,1.8,Merafe,3.6,Bheki Mlangeni District Hospital,0.8,Protea Point Shopping Centre,2.5,South West College,38.7,Lanseria International Airport,23.4,,486.8,2026-12-18
 pudimoe,2.6,Pudimoe,44.2,Joe Morolong Memorial Hospital,21.8,,3.7,,159.3,Kimberley Airport,271.9,,662.7,2026-12-18
 punzana,19.4,Qonce,7.9,Mount Coke Community Health Care Centre,15.6,Eyabantu Mall,16.0,Lovedale TVET College,200.8,Mthatha Airport,22.3,,22.1,2026-12-18
 putfontein,7.9,Daveyton,12.6,Linmed Hospital,6.1,,7.3,East Rand School of the Arts,20.6,O.R. Tambo International Airport,40.2,,448.4,2026-12-18
 qhasa,122.6,Maclear,17.8,Flagstaff Community Health Centre,24.1,,45.1,Ingwe TVET College,111.8,Mthatha Airport,49.6,,49.6,2026-12-18
 qonce,1.8,Qonce,0.9,Grey Provincial Hospital,0.6,Metlife Mall,3.6,University of Fort Hare - Bhisho Campus,190.2,Mthatha Airport,42.0,,41.9,2026-12-18
 qumbu,43.9,Maclear,18.8,Nessie Knight Hospital,6.0,,17.5,Tsolo Agricultural and Rural Development Institute,47.3,Mthatha Airport,84.9,,84.5,2026-12-18
-qumrha,34.6,Mount Ruth,6.1,Komga Hospital,34.6,King's Mall,36.0,John Knox Bokwe Campus,141.1,Mthatha Airport,29.8,,29.4,2026-12-18
+qumrha,35.6,Amabele,1.0,Komga Hospital,35.7,Fingoland Mall,39.9,,135.8,Mthatha Airport,35.0,Bosbokstrand,34.6,2026-12-18
 rabie-ridge,2.7,Leralla,3.3,Carstenhof Clinic,2.9,Birch Acres Mall,3.7,Midrand Campus,14.5,O.R. Tambo International Airport,21.7,,475.8,2026-12-18
 rakgoadi,72.0,Steelpoort,2.2,Matlala Hospital,36.8,,9.3,Tompi Seleka College of Agriculture,111.5,Polokwane International Airport,195.8,,377.0,2026-12-18
 randburg,7.0,Sandton,1.5,Mediclinic Sandton,1.9,Sanlam Centre,2.3,,17.0,Lanseria International Airport,12.7,,490.8,2026-12-18
@@ -880,7 +880,7 @@ rankin-s-pass,55.1,Nylstroom,52.5,Limpopo MDR TB Unit,51.1,,14.9,SAPS Thabazimbi
 ratanda,11.6,Kaydale,6.0,Heidelberg Hospital,7.9,,28.5,Ekurhuleni West TVET College,47.2,O.R. Tambo International Airport,49.9,,430.3,2026-12-18
 ravensmead,1.7,Tygerberg,1.7,Tygerberg Hospital,1.7,Shoprite Park,1.6,UNISA,5.2,Cape Town International Airport,11.1,Lagoon Beach,11.1,2026-12-18
 rawsonville,11.8,Goudini Road,16.4,Medi Clinic Worcester,15.0,,14.5,Boland College,70.0,Cape Town International Airport,6.3,,62.0,2026-12-18
-reddersburg,29.1,Edenburg,57.8,Albert Nzula District Hospital,56.3,Kenworth Shopping Centre,50.4,UVS - Paradys Experimental Farm,64.8,Bram Fischer International Airport,123.2,,378.9,2026-12-18
+reddersburg,24.6,Edenburg,55.8,Albert Nzula District Hospital,54.3,Kenworth Shopping Centre,48.2,UVS - Paradys Experimental Farm,63.3,Bram Fischer International Airport,122.3,,384.7,2026-12-18
 redelinghuys,33.4,Eendekuil,41.7,Citrusdal Hospital,48.0,Cedar Mill Mall,41.1,West Coast College,160.2,Cape Town International Airport,32.4,,23.5,2026-12-18
 reigerpark,1.2,East Rand,2.6,Tambo Memorial Hospital,5.3,Golden Walk,4.5,,9.7,O.R. Tambo International Airport,17.6,,463.6,2026-12-18
 reitz,48.8,Bethlehem,7.3,Reitz Provincial Hospital,49.9,Dihlabeng Mall,41.8,ARC Small Grains Institute - Bethlehem,188.6,O.R. Tambo International Airport,187.2,,327.1,2026-12-18
@@ -889,7 +889,7 @@ rhodes,44.5,Maclear,33.1,,92.7,,55.1,Ingwe TVET College - Tlokoeng Campus,102.7,
 richards-bay,99.2,KwaDukuza,0.3,Netcare The Bay Hospital,0.8,,1.2,University of Zululand Richards Bay Campus,3.8,Richards Bay Airport,4.5,,4.2,2026-12-18
 richmond-c,27.9,Merriman,11.9,Richmond Hospital,75.6,,103.4,Noupoort Christian Education College,293.2,Kimberley Airport,175.3,,296.5,2026-12-18
 richmond-kzn,27.6,Sinadini,5.9,Richmond Chest Hospital,30.7,Greater Edendale Mall,30.0,KZN Poultry Institute,32.8,Pietermaritzburg Airport,61.0,Umgababa Hanggliding Site,60.9,2026-12-18
-riebeeck-east,31.6,Atherstone,41.8,Settlers Hospital,42.7,Peppergrove Mall,42.4,Eastcape Midlands TVET College,106.8,Chief Dawid Stuurman International Airport,65.6,,64.9,2026-12-18
+riebeeck-east,23.8,Atherstone,35.4,Settlers Hospital,36.3,Peppergrove Mall,36.0,Rhodes University,100.5,Chief Dawid Stuurman International Airport,57.3,,56.4,2026-12-18
 riebeek-west,5.0,Riebeek-Kasteel,19.6,Hospitaal Swartland,18.7,De Zwartland Mark't,18.6,Langgewens Research Farm,74.1,Cape Town International Airport,13.3,,55.1,2026-12-18
 riemvasmaak,34.6,Lutzputs,1.1,Nelson Rolihalahla Mandela Clinic,45.5,Kokerboom Shopping Centre,90.3,Upington Highschool,91.9,Upington Airport,39.2,,343.5,2026-12-18
 rietbron,79.0,Vlakteplaas,53.7,Willowmore Hospital,80.4,Beaufort Mall,116.8,South Cape TVET College,142.1,George Airport,125.9,,125.9,2026-12-18
@@ -916,14 +916,14 @@ rouxville,36.8,Aliwal North,31.5,Stoffel Coetzee Provincial Hospital,36.0,Bridge
 rust-de-winter,37.9,Hammanskraal,27.6,KwaMahlanga Hospital,35.6,,31.7,Marapyane College of Agriculture,105.1,Lanseria International Airport,96.3,,452.2,2026-12-18
 rustenburg,0.4,Rustenburg,0.9,Life Peglerae Hospital,2.3,Rustenburg Mall,0.8,Rustenburg Campus,74.2,Lanseria International Airport,39.3,,572.4,2026-12-18
 saamboubrug,129.3,Cilliersrus,96.8,Helene Franz Hospital,55.2,,120.6,Altona: Iscor Mining Training College - DEFUNCT,168.8,Polokwane International Airport,344.2,,601.7,2026-12-18
-sabie,31.6,,10.0,Sabie Hospital,10.0,,31.7,Africa School of Missions,40.6,Kruger Mpumalanga International Airport,294.2,,247.8,2026-12-18
+sabie,31.8,,0.3,Sabie Hospital,0.6,,30.5,Milites Dei Training Academy,45.3,Kruger Mpumalanga International Airport,299.5,,251.1,2026-12-18
 sakhile,3.0,Standerton,48.3,Sasol Medical Centre,49.4,Mall @ Emba,5.3,Gert Sibande College,134.3,O.R. Tambo International Airport,145.5,,334.3,2026-12-18
 saldanha,0.6,Saldanha,11.7,Vredenburg Provincial Hospital,10.7,,11.8,West Coast College,123.1,Cape Town International Airport,1.9,,0.7,2026-12-18
 samora-machel,1.2,Philippi,3.7,Mitchells Plain Hospital,2.0,Colorado Shopping centre,1.8,SAPs Academy - Phillipi,6.1,Cape Town International Airport,7.1,,7.0,2026-12-18
 sandringham,6.0,Marlboro,0.5,National Health Laboratory Service,1.7,Linksfield Terrace Shopping Centre,2.9,Johannesburg College - Alexandra Campus,12.0,O.R. Tambo International Airport,8.6,,477.2,2026-12-18
 sandton,3.2,Sandton,1.8,Mediclinic Morningside,0.3,Morningside Shopping Centre,2.6,Boston City Campus,18.7,O.R. Tambo International Airport,11.4,,484.6,2026-12-18
-sannieshof,36.2,Delareyville,38.6,Gelukspan Hospital,35.7,Choppies,57.5,Taletso TVET College,80.9,Mahikeng International Airport,186.6,,631.5,2026-12-18
-saron,7.5,Halfmanshof,19.3,Porterville Hospital,33.7,De Keur Sentrum,30.7,Langgewens Research Farm,94.7,Cape Town International Airport,19.2,,73.7,2026-12-18
+sannieshof,39.3,Delareyville,42.0,Gelukspan Hospital,38.9,Choppies,55.6,Taletso TVET College,83.7,Mahikeng International Airport,184.5,,626.9,2026-12-18
+saron,5.6,Halfmanshof,18.4,Porterville Hospital,35.7,De Keur Sentrum,29.2,Langgewens Research Farm,94.7,Cape Town International Airport,20.1,,72.3,2026-12-18
 saselamani,101.8,Musina,20.5,,26.7,,37.6,Madzivhandila College of Agriculture,126.2,Phalaborwa Airport,447.7,,433.2,2026-12-18
 sasolburg,5.9,Sasolburg,1.4,Fezi Ngubentombi District Hospital,2.7,SUPERSPAR Sasolburg,0.9,Flavius Mareka TVET College - Engineering Studies Campus,85.6,O.R. Tambo International Airport,73.6,,447.4,2026-12-18
 sawoti,23.6,Kelso,19.5,Baniyena Primary Health Care Clinic,17.3,,5.6,As-Salaam Educational Institute,70.3,Pietermaritzburg Airport,23.3,,23.3,2026-12-18
@@ -932,9 +932,9 @@ schoemansdal,27.3,Malalane,6.4,Shongwe Hospital,6.4,,46.1,,58.0,Kruger Mpumalang
 schweizer-reneke,49.3,Delareyville,8.2,Schweizer-Reneke Hospital,50.0,Choppies,73.0,,147.2,Mahikeng International Airport,261.9,,627.0,2026-12-18
 scottburgh,3.0,Kelso,6.0,GJ Crookes Hospital,5.7,,17.0,As-Salaam Educational Institute,82.6,Pietermaritzburg Airport,4.6,,1.7,2026-12-18
 sea-point,3.1,Cape Town Station,1.6,New Somerset Hospital,0.7,Adelphi Centre,1.3,Cape Peninsula University of Technology (Granger Bay Campus),20.0,Cape Town International Airport,0.2,Three Anchor Bay Beach,0.1,2026-12-18
-seafield,21.2,Port Alfred,18.6,Marjorie Parrish SANTA Hospital,40.2,Ekhuphumleni Retail Centre,41.6,Eastcape Midlands TVET College,139.7,Chief Dawid Stuurman International Airport,17.4,,17.4,2026-12-18
+seafield,16.1,Port Alfred,16.0,Marjorie Parrish SANTA Hospital,38.8,Ekhuphumleni Retail Centre,54.8,Rhodes University,142.0,Chief Dawid Stuurman International Airport,1.1,,1.0,2026-12-18
 sebayeng,33.2,Polokwane Train Station,12.8,Mankweng Hospital,26.3,Mall of the North,10.8,University of Limpopo Experimental Farm,30.2,Polokwane International Airport,292.6,,424.6,2026-12-18
-sebenza,5.4,Marlboro,3.9,Busamed Modderfontein Private Hospital Orthopaedic & Oncology Centre,1.6,Flamingo Shopping Centre,6.5,Ekurhuleni West TVET College Kempton Park Campus,8.9,O.R. Tambo International Airport,15.4,,474.5,2026-12-18
+sebenza,4.0,Isando,2.8,Medicross,0.5,,6.3,Belgium Campus iTversity,5.6,O.R. Tambo International Airport,14.5,,471.3,2026-12-18
 sebokeng,0.9,Houtheuwel,0.3,Sebokeng Hospital,0.8,Price n Pride,1.3,Vaal University of Technology,65.4,O.R. Tambo International Airport,51.6,,461.1,2026-12-18
 secunda,46.2,Standerton,0.3,Sasol Medical Centre,3.9,Secunda Mall,10.2,Gert Sibande FET College - Evander Campus 3 reviews,103.0,O.R. Tambo International Airport,118.6,,363.7,2026-12-18
 sekgosese,23.4,Groot-Spelonke,6.5,Middlewater clinic,2.5,Manyama Shopping Complex,25.5,Lemana College,87.2,Polokwane International Airport,351.4,,424.4,2026-12-18
@@ -952,7 +952,7 @@ sheepmoor,90.6,Volksrus,41.9,Mediclinic Ermelo,41.6,Merino Mall,42.0,Gert Siband
 siloam,52.8,Cilliersrus,2.8,Siloam Hospital,28.1,,25.6,Venda Nursing College,132.6,Polokwane International Airport,399.6,,465.9,2026-12-18
 silverton,0.6,Silverton,0.1,Silverton Clinic,3.6,Lynn Ridge Mall,4.9,Varsity College,43.4,Lanseria International Airport,46.1,,467.4,2026-12-18
 simon-s-town,1.2,Simon's Town,7.1,False Bay Hospital,6.1,Fish Hoek Town Square,6.3,False Bay College (Fish Hoek Campus),29.3,Cape Town International Airport,0.9,Seaforth Beach,0.2,2026-12-18
-sinoville,3.3,Pyramid South,4.3,Montana Private Hospital,2.5,,6.1,"University of Pretoria, Faculty of Veterinary Science, Onderstepoort",45.7,Lanseria International Airport,42.0,,474.8,2026-12-18
+sinoville,4.4,Wonderboom,1.8,Montana Private Hospital,1.1,,3.4,Akademia,41.8,Lanseria International Airport,39.8,,475.3,2026-12-18
 siyabuswa,75.5,Cullinan Station,9.8,,4.8,,8.0,UMP Siyabuswa Campus,133.4,O.R. Tambo International Airport,134.1,,413.2,2026-12-18
 siyathemba,19.3,Erts,49.4,Postmasburg Hospital,23.8,Kathu Village Mall,175.7,Upington Educational College,174.5,Upington Airport,169.9,,606.5,2026-12-18
 skukuza,75.9,Hectorspruit,41.7,Agincourt Community Health Center,59.1,Dwarsloop Mall,46.1,Mpumalanga Traffic College,79.1,Air Force Base Hoedspruit,296.6,Lala Nek Beach,209.2,2026-12-18
@@ -961,7 +961,7 @@ somerset-west,0.9,Somerset West,1.2,Helderberg Hospital,0.7,Twin Oaks Centre,1.9
 sonskyn,,,,,,,,,,,,,,2026-12-18
 sophia-town,2.0,Westbury,1.6,Soni Medical and Dental Centre,2.2,Melvile Corner,2.2,,26.3,O.R. Tambo International Airport,7.1,,484.9,2026-12-18
 soshanguve,2.4,Soshanguve,5.3,,1.3,Soshanguve Crossing,0.2,,47.5,Lanseria International Airport,34.9,,490.7,2026-12-18
-southport,38.6,Kelso,11.5,Hibiscus Private Hospital,10.2,Spiller's Wharf,12.4,Enyenyezi Technical College,110.7,Pietermaritzburg Airport,5.1,Bananna Beach,5.1,2026-12-18
+southport,38.8,Kelso,10.2,Hibiscus Private Hospital,9.2,Spiller's Wharf,13.6,Enyenyezi Technical College,113.7,Pietermaritzburg Airport,0.9,Bananna Beach,0.4,2026-12-18
 soutpan,47.0,Bloemfontein,44.3,Medicare Healthcare Group,44.3,Bloemgate Centre,34.9,Glen Agricultural Training Institute,47.7,Bram Fischer International Airport,199.1,Sandbaai,461.9,2026-12-18
 springbok,229.3,Vredendal,0.6,Springbok Hospital,0.2,Plaza Springbok Shopping Center,342.1,West Coast College,356.4,Upington Airport,89.3,,78.4,2026-12-18
 springfontein,0.3,Springfontein,27.0,Albert Nzula District Hospital,106.7,Bridgegate Shopping Centre,107.2,Ikhala TVET College,142.3,Bram Fischer International Airport,41.1,,364.7,2026-12-18
@@ -970,12 +970,12 @@ st-faiths,55.7,Kelso,17.4,,27.7,,31.3,Isayidi FET,99.6,Pietermaritzburg Airport,
 st-francis-bay,15.2,Humansdorp,14.8,Life Isivivana Private Hospital,7.7,,18.6,King's College,82.3,Chief Dawid Stuurman International Airport,7.5,,3.1,2026-12-18
 st-helena-bay,20.4,Salkor,15.8,Vredenburg Provincial Hospital,16.8,,15.9,West Coast College,144.1,Cape Town International Airport,2.5,,2.4,2026-12-18
 standerton,12.6,Standerton,50.5,Sasol Medical Centre,53.0,Secunda Mall,11.4,Gert Sibande College,144.5,O.R. Tambo International Airport,156.8,,324.6,2026-12-18
-stanford,26.4,Caledon,5.1,Stanford community clinic,19.3,Great White Junction,51.2,Tygerhoek Research Farm,99.6,Cape Town International Airport,13.5,,13.0,2026-12-18
+stanford,22.4,Caledon,0.9,Stanford community clinic,19.3,Great White Junction,52.2,Tygerhoek Research Farm,94.4,Cape Town International Airport,10.5,,10.5,2026-12-18
 steenberg,1.3,Retreat,1.5,D.P. Marais Hospital,1.7,Tokai Junction,4.7,"Cape Academy of Maths, Science and Technology",15.9,Cape Town International Airport,6.1,St James Beach,4.3,2026-12-18
-steinkopf,280.8,Vredendal,42.2,Nababeep Community Health Centre,51.4,Plaza Springbok Shopping Center,348.6,Upington Highschool,351.4,Upington Airport,126.3,,81.3,2026-12-18
-stella,17.8,Kameel,34.7,Ratlou Hospital,48.5,,51.0,Armoedsvlakte Research Station,104.3,Mahikeng International Airport,259.0,,704.0,2026-12-18
+steinkopf,276.0,Vredendal,36.5,Nababeep Community Health Centre,46.6,Plaza Springbok Shopping Center,353.2,Upington Highschool,356.0,Upington Airport,119.5,,76.5,2026-12-18
+stella,18.7,Kameel,36.2,Ratlou Hospital,47.4,,49.7,Armoedsvlakte Research Station,105.7,Mahikeng International Airport,260.5,,704.7,2026-12-18
 stellenbosch,0.7,Stellenbosch,1.1,Mediclinic Winelands Orthopaedic Hospital,0.4,Eikestad Mall,1.7,Boland College,23.6,Cape Town International Airport,18.3,,18.1,2026-12-18
-sterkspruit,54.2,Aliwal North,12.9,Empilisweni Hospital,54.1,Bridgegate Shopping Centre,55.0,Ikhala TVET College,171.8,Mthatha Airport,166.9,,237.1,2026-12-18
+sterkspruit,66.5,Aliwal North,0.6,Empilisweni Hospital,66.3,Bridgegate Shopping Centre,67.4,Ikhala TVET College,168.1,Mthatha Airport,178.0,,233.3,2026-12-18
 sterkstroom,7.8,Sterkstroom,41.9,Frontier Hospital,43.1,Nonesi Mall,42.2,Ikhala TVET College,202.2,Mthatha Airport,151.2,,198.8,2026-12-18
 steunmekaar,46.3,Edenburg,37.1,Jagersfontein Provincial Hospital,67.8,Southern Centre,66.4,UVS - Paradys Experimental Farm,80.6,Bram Fischer International Airport,117.9,Sandbaai,442.3,2026-12-18
 steve-vukile-tshwete,7.5,Amabele,12.1,Bhisho Provincial Hospital,19.4,Metlife Mall,10.6,SAPS Academy - All Saints,171.7,Mthatha Airport,52.3,Orient Beach,49.7,2026-12-18
@@ -983,8 +983,8 @@ steynsburg,58.9,Burgersdorp,10.1,Steynsburg Hospital,107.7,Bridgegate Shopping C
 steynsrus,31.8,Arlington,44.4,Netcare Kroon Hospital,47.5,Maokeng Mall,46.1,DCS Training College,177.4,Bram Fischer International Airport,201.4,,397.6,2026-12-18
 steytlerville,21.9,Mount Stewart,52.2,Sawas Memorial Provincial Hospital,93.6,Fountains Mall,97.1,King's College,138.6,Chief Dawid Stuurman International Airport,82.6,,82.5,2026-12-18
 stilfontein,11.0,Klerksdorp,3.2,Duff Scott Hospital,7.3,Matlosana Mall,11.3,Centurion Acadamy Coolage,152.5,Lanseria International Airport,146.3,,527.7,2026-12-18
-still-bay,26.0,Riversdale,9.6,Melkhoutfontein Kliniek,10.1,Fynbos Shopping Centre,108.6,Outeniqua Research Farm,104.2,George Airport,11.8,,11.5,2026-12-18
-storms-river,79.8,Humansdorp,15.6,,49.8,Old Nick Shopping Mall,93.1,King's College,140.8,George Airport,6.4,,6.2,2026-12-18
+still-bay,24.4,Albertinia,5.8,Melkhoutfontein Kliniek,0.7,Fynbos Shopping Centre,102.8,Outeniqua Research Farm,98.2,George Airport,8.6,,1.0,2026-12-18
+storms-river,81.2,Humansdorp,16.6,,48.1,Old Nick Shopping Mall,94.4,King's College,139.3,George Airport,5.2,,5.1,2026-12-18
 strand,0.1,Strand,0.6,Mediclinic Strand Private Hospital,0.8,Southside Centre,2.1,Boland College,26.8,Cape Town International Airport,0.7,,0.5,2026-12-18
 strandfontein,4.1,Kapteinsklip Station,4.9,Melomed Mitchells Plain Private Hospital,0.4,Bayview Centre,6.4,SAPs Academy - Phillipi,11.7,Cape Town International Airport,1.8,,1.1,2026-12-18
 struisbaai,30.7,Bredasdorp,29.4,Otto Du Plessis Hospitaal,0.1,Struisbaai Mall,73.1,Tygerhoek Research Farm,161.9,Cape Town International Airport,1.7,,0.3,2026-12-18
@@ -999,27 +999,27 @@ sunrise,0.6,De Aar,2.6,De Aar New Hospital,0.9,,99.4,Bo-Karoo Opleiding,218.2,Ki
 sunrise-view,,,,,,,,,,,,,,2026-12-18
 sutherland,118.2,Prince Albert Road,3.7,Sutherland Hospital,123.2,,156.5,West Coast College,242.4,George Airport,163.8,,217.7,2026-12-18
 suurbraak,5.1,Bontbokskloof,17.7,Swellendam Provincial Hospital,18.7,,68.9,Tygerhoek Research Farm,160.2,George Airport,47.0,,45.0,2026-12-18
-swartberg,108.0,Gezubuso,23.8,Franklin Clinic,43.9,,43.3,Kokstad College,124.2,Pietermaritzburg Airport,130.4,,130.1,2026-12-18
-swartkops,8.7,Aloes,16.3,Kwazakhele Day Hospital,10.6,Zonke Plaza,17.5,Nelson Mandela University Missionvale Campus,27.2,Chief Dawid Stuurman International Airport,9.8,,5.8,2026-12-18
+swartberg,106.0,Gezubuso,13.9,Franklin Clinic,35.1,,34.7,Kokstad College,121.6,Pietermaritzburg Airport,120.6,Margate Beach,120.4,2026-12-18
+swartkops,1.8,Swartkops,3.3,Kwazakhele Day Hospital,5.3,Kenako Mall,5.2,Eastcape Training Centre,15.1,Chief Dawid Stuurman International Airport,3.1,,2.8,2026-12-18
 swartruggens,6.2,Swartruggens,4.4,Swartruggens Hospital,50.8,Foro Shopping Center,41.9,Lebone II - College of the Royal Bafokeng,119.8,Mahikeng International Airport,48.3,,621.0,2026-12-18
-swellendam,20.5,Swellendam,21.2,Swellendam Provincial Hospital,21.1,,46.2,Tygerhoek Research Farm,168.3,Cape Town International Airport,31.2,Hippo Pools,31.0,2026-12-18
-sydenham,3.0,Temple,1.5,King Dinuzulu Hospital,1.3,,2.3,,26.0,King Shaka International Airport,6.2,Suncoast Beach,6.0,2026-12-18
+swellendam,1.0,Swellendam,0.6,Swellendam Provincial Hospital,0.6,,51.5,Tygerhoek Research Farm,169.9,Cape Town International Airport,50.7,,50.2,2026-12-18
+sydenham,6.4,Kenville,3.5,FOSA TB Hospital,2.6,Reservoir Hills Mall,2.7,"University of KwaZulu-Natal, Westville",26.9,King Shaka International Airport,10.6,Suncoast Beach,10.3,2026-12-18
 tabase,63.1,Maclear,17.0,,91.6,,29.0,Ingwe TVET College - Tlokoeng Campus,121.7,Mthatha Airport,170.9,,170.4,2026-12-18
 table-bay-harbour,1.4,Cape Town Station,0.9,New Somerset Hospital,0.4,Clock Tower Centre,0.5,Waterfront Theatre School,17.7,Cape Town International Airport,1.0,,0.1,2026-12-18
 table-view,8.4,Acacia Park,2.6,Netcare Blaauwberg Hospital,0.1,Tableview Shopping Centre,2.2,Parklands College,19.0,Cape Town International Airport,0.9,Shipwreck,0.9,2026-12-18
 tafalehashe,,,,,,,,,,,,,,2026-12-18
 tamara,17.5,Qonce,17.3,Mount Coke Community Health Care Centre,18.4,Metlife Mall,17.7,Lovedale TVET College,188.0,Chief Dawid Stuurman International Airport,38.0,Hamburg Beach,37.8,2026-12-18
-tarkastad,57.5,Sterkstroom,7.3,,65.8,Nonesi Mall,64.0,Walter Sisulu University - Komani Campus,229.6,Chief Dawid Stuurman International Airport,165.8,,189.3,2026-12-18
+tarkastad,56.3,Sterkstroom,0.3,Martje Venter Hospital,59.2,Nonesi Mall,56.2,Walter Sisulu University - Komani Campus,228.2,Chief Dawid Stuurman International Airport,171.7,,182.6,2026-12-18
 tarlton,3.7,Tarlton,9.1,Sterkfontein Psychiatric Hospital,12.6,,14.6,Western College TVET,29.5,Lanseria International Airport,38.1,,516.9,2026-12-18
 taung,0.9,Taung,22.2,Connie Vorster Hospital,1.0,,2.5,Taung College of Agriculture,137.3,Kimberley Airport,250.7,,643.4,2026-12-18
 taylors-halt,6.0,Gezubuso,17.4,Harry Gwala Regional Hospital,17.9,Greater Edendale Mall,17.5,Cedara College of Agriculture,23.5,Pietermaritzburg Airport,82.1,,82.1,2026-12-18
 temba,2.8,Hammanskraal,1.5,Jubilee District Hospital,1.2,,0.2,Tshwane North TVET College,69.6,Lanseria International Airport,58.4,,477.8,2026-12-18
-tembisa,1.1,Tembisa,2.2,Lenmed Zamokuhle Private Hospital,1.2,Mall of Tembisa,8.8,Ekurhuleni West TVET College Kempton Park Campus,15.2,O.R. Tambo International Airport,26.9,,470.5,2026-12-18
+tembisa,1.3,Leralla,5.6,Lenmed Zamokuhle Private Hospital,2.1,Birch Acres Mall,6.3,Ekurhuleni West TVET College Kempton Park Campus,12.7,O.R. Tambo International Airport,23.6,,472.0,2026-12-18
 tembisa-south,1.3,Leralla,5.6,Lenmed Zamokuhle Private Hospital,2.1,Birch Acres Mall,6.3,Ekurhuleni West TVET College Kempton Park Campus,12.7,O.R. Tambo International Airport,23.6,,472.0,2026-12-18
 thaba-nchu,22.7,Meadows,16.4,Bophelong Clinic,21.6,Reahola Shopping Centre,21.3,Motheo FET College Thaba Nchu Campus,62.8,Bram Fischer International Airport,188.4,,355.8,2026-12-18
 thabazimbi,66.5,Heystekrand,11.8,,12.5,Explore Africa Outdoor Equipment,44.0,SAPS Thabazimi Tactical Academy,152.5,Lanseria International Airport,77.1,,590.0,2026-12-18
 thabong,2.6,Welkom Train Station,0.7,Ernest Oppenheimer Hospital,2.2,GOLDEN GATES MALL,1.3,Ed-U-College Welkom,133.3,Bram Fischer International Airport,235.5,,461.5,2026-12-18
-the-barrage,20.6,Houtheuwel,16.2,Drs Reid and de Lange Eye Clinic,14.6,,16.4,Vanderbijlpark Technical College,83.5,O.R. Tambo International Airport,67.7,,468.7,2026-12-18
+the-barrage,21.1,Sasolburg,14.4,Drs Reid and de Lange Eye Clinic,13.2,SUPERSPAR Sasolburg,16.6,Flavius Mareka TVET College - Engineering Studies Campus,89.3,O.R. Tambo International Airport,74.5,,462.3,2026-12-18
 thembalethu,4.5,George,0.2,ThembalethuCommunity Day Centre,2.5,Garden Route Mall,6.4,NMU George Campus,9.8,George Airport,5.4,,3.7,2026-12-18
 theunissen,41.9,Welkom Train Station,34.2,Virginia Provincial,41.1,,43.9,Ed-U-College Welkom,90.4,Bram Fischer International Airport,268.3,Sandbaai,456.5,2026-12-18
 thina-falls,63.9,Maclear,21.6,Sipetu Hospital,14.3,,24.9,Tsolo Agricultural and Rural Development Institute,49.2,Mthatha Airport,67.0,,66.5,2026-12-18
@@ -1037,7 +1037,7 @@ tolwe,118.1,Cilliersrus,56.7,Thaba Leshoba Health Centre,49.6,,76.8,Altona: Isco
 tom-burke,165.5,Cilliersrus,42.5,,16.9,General Dealer,90.9,FET,168.9,Polokwane International Airport,284.0,,609.1,2026-12-18
 tonga,30.1,Hectorspruit,0.7,Tonga Hospital,27.4,,66.5,,76.4,Kruger Mpumalanga International Airport,197.9,Lala Nek Beach,130.9,2026-12-18
 tongaat,1.4,Tongaat Central,1.0,Mediclinic Victoria,9.3,Lifestyle Shopping Centre,20.7,Elangeni College,3.9,King Shaka International Airport,9.3,,4.6,2026-12-18
-touws-river,3.6,Touwsrivier,3.7,Touwsrivier Kliniek,3.6,,62.6,De La Bat Campus,149.7,Cape Town International Airport,40.5,,130.3,2026-12-18
+touws-river,0.4,Touwsrivier,0.4,Touwsrivier Kliniek,0.1,,62.7,De La Bat Campus,149.7,Cape Town International Airport,41.6,,134.0,2026-12-18
 town-hill,3.1,Victoria,1.3,Greys Hospital,1.3,Athlone Circle Mall,6.6,University of Kwazulu-Natal Pietermaritzburg Campus,9.2,Pietermaritzburg Airport,71.6,,71.1,2026-12-18
 trichardt,53.5,Standerton,3.9,Highveld Mediclinic,9.2,Secunda Mall,15.7,Gert Sibande FET College - Evander Campus 3 reviews,109.1,O.R. Tambo International Airport,125.7,,356.7,2026-12-18
 trompsburg,13.3,Trompsburg,11.0,Albert Nzula District Hospital,99.8,Fleurdal Mall,93.5,UVS - Paradys Experimental Farm,109.7,Bram Fischer International Airport,74.3,,375.3,2026-12-18
@@ -1047,10 +1047,10 @@ tseseng,63.9,Van Reenen,11.1,Elizabeth Ross Hospital,17.3,Mandela Park Shopping 
 tshamutumbu,52.2,Musina,39.2,Mutale Health Center,40.0,,40.1,Manenu Traffic College,183.5,Phalaborwa Airport,464.2,,493.1,2026-12-18
 tshaulu,87.9,Musina,17.0,,23.0,,23.5,Manenu Traffic College,134.4,Phalaborwa Airport,442.3,,443.8,2026-12-18
 tshidilamolomo,71.6,Kraaipan,74.3,Tlakgameng Community Health Centre,84.9,Morena Mall,85.8,Mmabatho College of Nursing,80.5,Mahikeng International Airport,244.4,,754.1,2026-12-18
-tshilwavhusiku,5.2,Cilliersrus,19.3,Crestcare Zoutpansberg Hospital,20.1,,34.5,Lemana College,87.4,Polokwane International Airport,350.6,,477.3,2026-12-18
+tshilwavhusiku,4.7,Cilliersrus,17.0,Crestcare Zoutpansberg Hospital,17.8,,32.7,Lemana College,88.8,Polokwane International Airport,352.4,,476.4,2026-12-18
 tshitale,19.2,Groot-Spelonke,18.2,Middlewater clinic,13.5,Manyama Shopping Complex,16.6,Lemana College,84.3,Polokwane International Airport,350.5,,435.9,2026-12-18
 tsineng,93.2,Erts,42.0,Tshwarango District Hospital,57.6,Mokala Mall,136.2,Armoedsvlakte Research Station,253.9,Kimberley Airport,276.9,,677.8,2026-12-18
-tsolo,39.6,Maclear,4.0,St. Lucy's Hospital,22.8,,8.8,Tsolo Agricultural and Rural Development Institute,27.4,Mthatha Airport,82.6,,82.6,2026-12-18
+tsolo,46.7,Maclear,1.9,Dr Malizo Mpehle Memorial,16.3,,2.1,Tsolo Agricultural and Rural Development Institute,27.7,Mthatha Airport,75.6,,75.6,2026-12-18
 tsomo,49.7,Butterworth,14.1,Cofimvaba Provicial Hospital,25.2,,29.9,,109.6,Mthatha Airport,89.4,Bosbokstrand,89.4,2026-12-18
 tubatse,24.4,Burgersfort,24.5,Sekororo Hospital,23.0,Tubatse Crossing Mall,23.0,St. Thomas College,69.2,Air Force Base Hoedspruit,291.9,,326.4,2026-12-18
 tuinplaas,39.6,Nylstroom,31.5,,39.8,,12.2,Marapyane College of Agriculture,131.4,Polokwane International Airport,137.0,,444.9,2026-12-18
@@ -1062,7 +1062,7 @@ tweespruit,39.2,Cabriere,18.3,Drs Herbst and Mostert Incorporated,31.0,Botshabel
 tyefu,39.0,Dimbaza,19.8,Nompumelelo Hospital,45.1,,36.9,Fort Cox Agriculture and Forestry Training Institute,158.0,Chief Dawid Stuurman International Airport,45.5,,44.7,2026-12-18
 tylden,10.9,Imvani,21.5,Cathcart Provincial Hospital,28.1,Riverside Mall,20.4,Walter Sisulu University - Komani Campus,168.0,Mthatha Airport,128.5,,128.4,2026-12-18
 tzaneen,47.5,Groot-Spelonke,0.8,Van Velden Memorial Hospital,0.3,Tzaneng Mall,0.5,Tzaneen FET College,71.7,Polokwane International Airport,317.3,,388.0,2026-12-18
-ugie,21.2,Maclear,20.2,Maclear Hospital,65.7,,57.0,Tsolo Agricultural and Rural Development Institute,62.3,Mthatha Airport,127.8,,127.8,2026-12-18
+ugie,18.3,Maclear,17.4,Maclear Hospital,60.3,,51.3,Tsolo Agricultural and Rural Development Institute,57.1,Mthatha Airport,122.4,,122.4,2026-12-18
 ulundi,106.4,Tayside,10.8,Nkonjeni Provincial Hospital,30.0,Melmoth Mall,2.8,SAPS Academy - Ulundi,79.0,Richards Bay Airport,79.7,,77.6,2026-12-18
 umbilo,1.5,Umbilo,0.9,King Edward VIII Hospital,3.0,Glenwood Village,0.3,,32.1,King Shaka International Airport,6.2,New Beach,1.6,2026-12-18
 umbumbulu,15.3,Winkelspruit,14.0,,16.9,Galleria Mall,12.8,Coastal KZN TVET College,52.4,Pietermaritzburg Airport,15.4,,15.5,2026-12-18
@@ -1079,15 +1079,15 @@ utrecht,35.3,Newcastle,0.7,Niemeyer Memorial Hospital,26.7,,36.5,Majuba College 
 vaal-marina,28.8,Spruytsrus,28.6,Els Medsorg,31.6,River Square Shopping Centre,38.2,North-West University Vanderbijlpark Campus,70.3,O.R. Tambo International Airport,68.8,,418.4,2026-12-18
 vaalbank,64.1,Hammanskraal,2.1,Clinic Vaalbank,18.7,,22.0,UMP Siyabuswa Campus,124.7,O.R. Tambo International Airport,121.4,,426.0,2026-12-18
 vaalwater,51.3,Nylstroom,49.7,Limpopo MDR TB Unit,49.3,Modi Mall,41.3,SAPS Thabazimbi Tactical Academy,146.9,Polokwane International Airport,151.4,,529.2,2026-12-18
-val,29.9,Standerton,20.9,Nthorwane Clinic,31.4,Mall @ Emba,30.3,Gert Sibande College,105.3,O.R. Tambo International Airport,116.2,,363.5,2026-12-18
+val,34.0,Standerton,16.7,Nthorwane Clinic,31.3,Mall @ Emba,34.4,Gert Sibande College,101.4,O.R. Tambo International Airport,112.2,,367.4,2026-12-18
 van-reenen,1.0,Van Reenen,27.0,Thebe District Hospital,26.7,The Harri Lifestyle Centre,56.2,University of The Free State Qwaqwa Campus,171.9,Pietermaritzburg Airport,219.5,Salt Rock Beach,219.5,2026-12-18
 van-stadensrus,32.0,Jammerdrif,41.9,,84.1,Bridgegate Shopping Centre,86.3,Ikhala TVET College,122.3,Bram Fischer International Airport,161.1,,296.1,2026-12-18
-van-zylsrus,133.5,Erts,144.5,Tshwarango District Hospital,112.5,Askham Trading Post,167.2,Upington Educational College,163.9,Upington Airport,250.1,,548.9,2026-12-18
+van-zylsrus,135.7,Erts,136.8,Tshwarango District Hospital,126.5,Askham Trading Post,190.5,Upington Educational College,187.2,Upington Airport,273.0,,569.8,2026-12-18
 vanderbijlpark,8.8,Leeuhof,0.5,Johan Heyns Community Health Centre,1.6,Vaal Mall,0.7,Vanderbijlpark Technical College,74.4,O.R. Tambo International Airport,61.4,,455.5,2026-12-18
 vanderkloof,49.2,Orange River,23.2,OraniaMed,22.5,Die Kuierstoep,23.0,Bo-Karoo Opleiding,129.2,Kimberley Airport,23.7,Sandbaai,435.6,2026-12-18
 vanrhynsdorp,28.4,Klawer,31.5,Vredendal Hospital,31.4,Maskam Mall,112.8,West Coast College,265.8,Cape Town International Airport,59.5,Curlew Beach,59.5,2026-12-18
 vanwyksvlei,99.6,Diklipspoort,115.7,,162.5,,218.1,Upington Highschool,223.0,Upington Airport,118.6,,376.5,2026-12-18
-ventersburg,49.3,Welkom Train Station,37.2,Virginia Provincial,48.7,GOLDEN GATES MALL,47.5,Central University of Technology,143.5,Bram Fischer International Airport,228.0,,415.8,2026-12-18
+ventersburg,39.4,Welkom Train Station,27.5,Virginia Provincial,38.8,GOLDEN GATES MALL,37.7,Central University of Technology,138.8,Bram Fischer International Airport,230.2,,425.2,2026-12-18
 ventersdorp,16.3,Makokskraal,0.4,J B Marks Community Health Centre,52.0,,34.3,SA Police Services - Mounted Academy,121.1,Lanseria International Airport,112.9,,562.1,2026-12-18
 venterstad,34.2,Old Bethulie Train Station,54.7,,86.9,Bridgegate Shopping Centre,86.1,Ikhala TVET College,192.7,Bram Fischer International Airport,33.6,,316.1,2026-12-18
 vereeniging,0.8,Vereeniging,4.3,Midvaal Private Hospital,4.5,River Square Shopping Centre,7.0,North-West University Vanderbijlpark Campus,67.7,O.R. Tambo International Airport,56.6,,449.8,2026-12-18
@@ -1096,33 +1096,33 @@ verkeerdevlei,62.6,Bloemfontein,41.2,Winburg Provincial Hospital,43.5,Botshabelo
 verkykerskop,41.4,Van Reenen,37.0,Thebe District Hospital,37.5,,64.8,,209.2,Pietermaritzburg Airport,240.2,,247.1,2026-12-18
 verulam,4.0,Verulam,3.9,Osindisweni Hospital,5.8,Waterloo Shopping Centre,8.3,Elangeni College,10.5,King Shaka International Airport,11.4,,11.2,2026-12-18
 vhulaudzi,49.0,Cilliersrus,7.2,Siloam Hospital,25.8,Elim Shopping Centre,23.2,Venda Nursing College,124.2,Polokwane International Airport,391.2,,458.6,2026-12-18
-victoria-west,8.5,Hutchinson,74.0,Nelspoort Hospital,115.6,Beaufort Mall,160.8,Police Training College,294.6,George Airport,207.8,,286.1,2026-12-18
+victoria-west,12.7,Hutchinson,76.9,Nelspoort Hospital,117.3,Beaufort Mall,164.9,Police Training College,297.2,George Airport,204.0,,289.7,2026-12-18
 vierfontein,27.1,Klerksdorp,17.4,West Vaal Hospital (CLOSED),27.1,City Mall Klerksdorp,29.0,Centurion Acadamy Coolage,173.9,Lanseria International Airport,164.0,,513.1,2026-12-18
 viljoensdrif,9.3,Vereeniging,10.6,Netcare Vaalpark Hospital,8.7,South East Corner Shopping Centre,6.9,North-West University Vanderbijlpark Campus,74.9,O.R. Tambo International Airport,64.8,,442.9,2026-12-18
 viljoenskroon,44.8,Klerksdorp,37.6,West Vaal Hospital (CLOSED),44.4,Matlosana Mall,46.6,Centurion Acadamy Coolage,166.1,Lanseria International Airport,152.7,,491.0,2026-12-18
 villa-nora,124.9,Polokwane Train Station,38.3,,39.7,,60.1,FET,124.7,Polokwane International Airport,228.9,,556.3,2026-12-18
-villieria,1.4,Queenswood,4.3,Pretoria Urology Hospital,2.1,Plaza Link Centre,2.3,Akademia,41.9,Lanseria International Airport,42.7,,471.2,2026-12-18
-villiers,5.4,Villiers,24.3,Mafube District Hospital,68.3,,67.1,Gert Sibande College,110.1,O.R. Tambo International Airport,113.1,,371.7,2026-12-18
+villieria,0.6,Pierneefsrus,2.8,Netcare Moot General,1.5,Queenswood Quarter,1.7,Akademia,40.2,Lanseria International Airport,41.1,,472.7,2026-12-18
+villiers,1.3,Villiers,29.8,Mafube District Hospital,63.4,,65.1,Gert Sibande College,105.2,O.R. Tambo International Airport,108.8,,374.7,2026-12-18
 villiersdorp,24.3,,31.6,Caledon Hospital,34.3,Drakenstein Centre,22.5,Fountain Quad,57.8,Cape Town International Airport,32.8,,37.8,2026-12-18
-vioolsdrif,279.2,Kakamas,81.7,Nababeep Community Health Centre,90.6,Plaza Springbok Shopping Center,343.9,Upington Highschool,346.1,Upington Airport,162.7,,94.2,2026-12-18
+vioolsdrif,291.0,Kakamas,92.7,Nababeep Community Health Centre,102.6,Plaza Springbok Shopping Center,354.8,Upington Highschool,356.8,Upington Airport,169.3,,86.5,2026-12-18
 virginia,18.5,Welkom Train Station,1.7,Virginia Provincial,17.8,GOLDEN GATES MALL,18.5,Ed-U-College Welkom,123.6,Bram Fischer International Airport,243.4,,446.2,2026-12-18
 volksrust,0.3,Volksrus,2.4,Amajuba Memorial Hospital,40.0,PioneerPark Shopping Centre,40.0,Majuba College - Training Centre,213.8,O.R. Tambo International Airport,225.6,,255.3,2026-12-18
 vorstershoop,199.5,Erts,125.4,Ganyesa District Hospital,169.1,Mokala Mall,193.3,Armoedsvlakte Research Station,246.9,Mahikeng International Airport,386.2,,709.1,2026-12-18
-vosburg,61.4,Britstown,107.2,Bill Pickard Hospital,109.8,,173.5,Bo-Karoo Opleiding,274.0,Kimberley Airport,114.6,,375.8,2026-12-18
+vosburg,59.5,Britstown,101.7,Bill Pickard Hospital,108.4,,169.1,Bo-Karoo Opleiding,268.7,Kimberley Airport,109.2,,381.6,2026-12-18
 vosloorus,5.6,Lindela,0.7,Clinix Botshelong - Empilweni Private Hospital,0.4,Gold Spot Centre,4.7,Ekurhuleni West TVET College,23.1,O.R. Tambo International Airport,24.2,,455.0,2026-12-18
 vosman,35.8,Middelburg,1.6,CLINIC,11.4,Highland Mews,8.7,,93.8,O.R. Tambo International Airport,113.4,,382.9,2026-12-18
 vrede,52.5,Standerton,1.7,Vrede Hospital (Thebe/phumelela District Hospital),83.5,Amajuba Mall,54.5,Gert Sibande College,170.3,O.R. Tambo International Airport,177.3,,303.3,2026-12-18
-vredefort,31.7,Koppies,27.4,Parys District Hospital,45.8,Mooirivier Mall,44.5,Potchefstroom College of Agriculture,141.2,O.R. Tambo International Airport,125.4,,470.2,2026-12-18
+vredefort,32.6,Koppies,16.0,Parys District Hospital,41.8,Mooirivier Mall,41.6,Potchefstroom College of Agriculture,129.8,O.R. Tambo International Airport,114.0,,469.9,2026-12-18
 vredenburg,9.9,Salkor,6.3,Vredenburg Provincial Hospital,7.4,,6.2,West Coast College,133.9,Cape Town International Airport,9.5,,9.3,2026-12-18
 vredendal,1.4,Vredendal,1.0,Vredendal Hospital,1.4,Maskam Mall,113.3,West Coast College,256.7,Cape Town International Airport,28.8,Curlew Beach,28.7,2026-12-18
 vryburg,23.9,Vryburg,21.0,Joe Morolong Memorial Hospital,22.1,,16.9,Armoedsvlakte Research Station,171.1,Mahikeng International Airport,295.8,,697.7,2026-12-18
 vryheid,52.1,Tayside,1.0,Vryheid Hospital,0.6,AbaQulusi Plaza,1.5,Mthashane College,166.8,Richards Bay Airport,167.8,,163.6,2026-12-18
 vulindlela,1.2,Fort Jackson,2.9,Nkqubela Chest Hospital,2.9,Mdantsane City Mall,5.0,Walter Sisulu University - Potsdam Site,177.4,Mthatha Airport,22.1,Orient Beach,20.2,2026-12-18
 vuwani,62.2,Groot-Spelonke,14.8,Tshilidzini General Hospital,15.1,,14.6,Venda Nursing College,117.3,Phalaborwa Airport,391.9,,430.4,2026-12-18
-wakkerstroom,33.7,Volksrus,32.3,Amajuba Memorial Hospital,63.6,PioneerPark Shopping Centre,62.8,Majuba College - Training Centre,222.5,Kruger Mpumalanga International Airport,238.6,,249.7,2026-12-18
+wakkerstroom,25.6,Volksrus,25.4,Amajuba Memorial Hospital,46.0,,45.3,Majuba College - Training Centre,233.2,O.R. Tambo International Airport,245.8,,238.9,2026-12-18
 walmer,4.2,Gqeberha,0.2,Netcare Akeso,1.1,6th Avenue Shopping Centre,1.9,Propella Business Incubator NMU,2.7,Chief Dawid Stuurman International Airport,5.7,King's Beach,4.2,2026-12-18
 wanda,21.4,Belmont,24.4,OraniaMed,23.8,Saamstaan Winkelsentrum,24.7,Bo-Karoo Opleiding,94.9,Kimberley Airport,22.2,,477.5,2026-12-18
-warden,68.7,Van Reenen,44.6,Busamed Harrismith Private Hospital,47.0,,66.7,University of The Free State Qwaqwa Campus,207.2,O.R. Tambo International Airport,209.7,,287.2,2026-12-18
+warden,70.5,Van Reenen,47.7,Busamed Harrismith Private Hospital,50.0,,71.5,University of The Free State Qwaqwa Campus,204.1,O.R. Tambo International Airport,206.9,,287.5,2026-12-18
 warrenton,2.0,Warrenton,39.6,Christiana Hospital,40.3,Shopping Complex,64.0,Taung College of Agriculture,76.3,Kimberley Airport,191.7,,593.6,2026-12-18
 wartburg,26.2,Victoria,19.4,Montebello Provincial Hospital,6.3,Wartburg Mall,24.3,St Charles College,27.7,Pietermaritzburg Airport,53.1,,53.1,2026-12-18
 wasbank,36.2,Tayside,17.5,Amakhasi Clinic,38.0,eZakheni Rank,37.7,Ezakheni FET College,149.5,Pietermaritzburg Airport,164.9,,164.9,2026-12-18
@@ -1131,8 +1131,8 @@ waterval,35.5,Groot-Spelonke,9.2,,8.9,Elim Shopping Centre,8.0,Rivoni Society fo
 waterval-boven,0.7,Waterval Boven,1.4,Waterval Boven Hospital,66.1,,0.9,FET,83.6,Kruger Mpumalanga International Airport,235.5,,269.7,2026-12-18
 wedela,12.3,Oberholzer,6.6,Leslie Williams Memorial Hospital,11.5,Carletonville Mall,39.3,North West University,78.3,Lanseria International Airport,72.1,,506.5,2026-12-18
 weenen,43.9,uMnambithi,26.3,Estcourt Hospital,30.6,Ezakheni plaza,32.6,Ezakheni FET College,93.3,Pietermaritzburg Airport,133.3,Salt Rock Beach,133.4,2026-12-18
-welbekend,22.3,Daveyton,24.8,Netcare Pretoria East Hospital,20.7,,9.2,UNISA experimental Farm,31.8,O.R. Tambo International Airport,50.6,,444.6,2026-12-18
-welkom,10.5,Welkom Train Station,5.3,St Helena Private Hospital,8.7,,13.1,Ed-U-College Welkom,125.1,Bram Fischer International Airport,246.0,,469.5,2026-12-18
+welbekend,21.8,Daveyton,23.0,Lenmed Zamokuhle Private Hospital,19.9,,11.0,UNISA experimental Farm,29.9,O.R. Tambo International Airport,48.5,,447.0,2026-12-18
+welkom,1.8,Welkom Train Station,1.4,Old Welkom Provincial ( Not in Use),0.5,,4.1,Ed-U-College Welkom,131.9,Bram Fischer International Airport,237.8,,465.2,2026-12-18
 wellington,3.4,Malan,14.3,Mediclinic Paarl,5.2,Market Square,4.4,Cape Peninsula University of Technology (Wellington Campus),56.3,Cape Town International Airport,23.1,,54.4,2026-12-18
 wembezi,29.0,Rosetta,5.8,,32.9,,48.7,Africa Co-operative Action Trust Traning Centre,84.5,Pietermaritzburg Airport,143.6,,143.6,2026-12-18
 wentworth,1.7,Merebank,2.4,Clairwood Hospital,3.2,,6.2,Mangosuthu University of Technology,40.0,King Shaka International Airport,2.3,,1.6,2026-12-18
@@ -1143,9 +1143,9 @@ westonaria,13.1,Westonaria,15.5,Fochville Hospital,20.8,Maharaj Centre,22.5,UNIS
 westville,4.9,Poet's Corner,1.8,Life Westville Hospital,1.3,Westville Mall,2.2,"University of KwaZulu-Natal, Westville",30.4,King Shaka International Airport,10.2,Suncoast Beach,8.3,2026-12-18
 weza,,,,,,,,,,,,,,2026-12-18
 whittlesea,39.6,Cathcart,13.2,Hewu Hospital,43.6,Nonesi Mall,14.4,Walter Sisulu University - Komani Campus,200.4,Mthatha Airport,132.3,,131.8,2026-12-18
-wierdabrug,4.6,Centurion,4.2,Doctor's Surgery,1.6,Eldo Square Strip Mall,4.1,Centurion Academy,23.8,Lanseria International Airport,32.8,,480.9,2026-12-18
+wierdabrug,4.6,Centurion,3.1,Centurion Day Hospital,2.1,Eldo Square Strip Mall,3.5,South African Air Force College,26.2,Lanseria International Airport,33.0,,480.1,2026-12-18
 williston,130.5,Calvinia Station,131.7,Abraham Esau Hospital,212.6,Beaufort Mall,261.7,West Coast College,286.6,Upington Airport,221.5,,280.0,2026-12-18
-willowmore,70.0,Vlakteplaas,14.5,Willowmore Hospital,91.7,Old Nick Shopping Mall,113.6,NMU George Campus,126.9,George Airport,87.8,,87.7,2026-12-18
+willowmore,77.0,Vlakteplaas,1.1,Willowmore Hospital,82.9,Old Nick Shopping Mall,115.3,NMU George Campus,129.4,George Airport,77.1,,76.7,2026-12-18
 willowvale,43.0,Butterworth,7.0,Willowvale Hospital,31.7,Mbashe Mall,30.0,,78.0,Mthatha Airport,46.3,,20.8,2026-12-18
 winburg,65.7,Welkom Train Station,1.4,Winburg Provincial Hospital,65.0,GOLDEN GATES MALL,66.2,Ed-U-College Welkom,94.1,Bram Fischer International Airport,272.3,,412.3,2026-12-18
 windsorton,12.8,Koedoe,29.9,,46.7,,43.4,NIHE Galeshewe Campus,52.8,Kimberley Airport,166.1,,587.9,2026-12-18
@@ -1159,17 +1159,17 @@ wolseley,2.2,Wolseley,13.3,Ceres Hospital,14.4,De Keur Sentrum,27.9,Hugenote Kol
 wolwefontein,12.4,Kleinpoort,45.6,Sundays Valley Hospital,53.1,Rosedale Centre,55.2,Riebeek College,87.4,Chief Dawid Stuurman International Airport,57.6,,61.0,2026-12-18
 wonderboompoort,1.5,Mountain View,1.0,Eugene Marais Hospital,0.6,Mayville Mall,3.4,University of Pretoria (Prinshof Campus),36.7,Lanseria International Airport,35.3,,478.8,2026-12-18
 woodstock,0.4,Woodstock,1.9,Groote Schuur Hospital,0.8,The Palms Décor and Lifestyle Centre,0.3,SAE Institute,14.9,Cape Town International Airport,3.0,,1.0,2026-12-18
-worcester,14.7,Worcester,13.2,Eben Donges Provincial,14.2,Q Square Centre,13.8,Boland College,91.6,Cape Town International Airport,20.9,,79.0,2026-12-18
-wrenchville,55.9,Erts,4.2,Kuruman Provincial Hospital,2.3,Ruben Crazy Corner,122.6,,197.8,Kimberley Airport,223.3,,673.5,2026-12-18
+worcester,0.7,Worcester,0.8,Medi Clinic Worcester,0.4,Q Square Centre,1.3,Boland College,85.6,Cape Town International Airport,20.8,,77.2,2026-12-18
+wrenchville,54.0,Erts,2.3,Kuruman Provincial Hospital,0.2,Ruben Crazy Corner,123.5,,196.9,Kimberley Airport,221.2,,672.0,2026-12-18
 wynberg,0.6,Wynberg,0.9,,0.4,78 on Main,4.9,Varsity College,13.3,Cape Town International Airport,9.6,Bali Beach,9.3,2026-12-18
-xamdeboo,74.3,Graaf-Reinet,23.7,Xamdeboo Hospital,125.0,Beaufort Mall,74.0,Police Training College,207.0,George Airport,153.7,,152.0,2026-12-18
+xamdeboo,51.2,Graaf-Reinet,0.7,Xamdeboo Hospital,139.2,Beaufort Mall,50.8,Police Training College,221.4,Chief Dawid Stuurman International Airport,172.0,,171.3,2026-12-18
 yeoville,1.8,Doornfontein,1.2,Netcare Rand Hospital,2.0,Killarney Mall,1.4,University of Johannesburg - Doornfontein Campus,18.3,O.R. Tambo International Airport,1.4,,478.0,2026-12-18
 zaaiplaas,67.2,Steelpoort,32.8,Groblersdal Hospital,32.6,,24.4,Maleoskop Police Tactical Academy (Abandoned),141.1,Kruger Mpumalanga International Airport,201.3,,344.4,2026-12-18
 zamdela,1.5,Sasolburg,5.6,Fezi Ngubentombi District Hospital,7.1,SUPERSPAR Sasolburg,3.5,Flavius Mareka TVET College - Business Studies Campus,87.4,O.R. Tambo International Airport,76.1,,443.1,2026-12-18
 zamuxolo,52.6,Maclear,5.7,,85.3,,26.1,Ingwe TVET College - Tlokoeng Campus,112.3,Mthatha Airport,164.7,,164.3,2026-12-18
 zastron,64.1,Aliwal North,16.9,,63.5,Bridgegate Shopping Centre,65.5,Ikhala TVET College,154.9,Bram Fischer International Airport,161.7,,267.1,2026-12-18
 zebediela,57.6,Polokwane Train Station,18.4,Groothoek Hospital,16.8,,22.0,Waterberg Tvet College,62.6,Polokwane International Airport,205.3,,435.1,2026-12-18
-zeerust,11.9,Zeerust,12.3,Zeerust Hospital,10.6,,16.3,Taletso College,72.7,Mahikeng International Airport,96.6,,673.4,2026-12-18
+zeerust,1.1,Zeerust,1.4,Zeerust Hospital,2.2,,11.7,Taletso College,62.5,Mahikeng International Airport,104.4,,672.2,2026-12-18
 zele,13.0,Qonce,9.8,Bhisho Provincial Hospital,11.6,Metlife Mall,8.9,SAPS Academy - All Saints,182.7,Mthatha Airport,52.1,,51.0,2026-12-18
 zonkizizwe,7.9,Kwesine,5.5,Thelle Mogoerane Regional Hospital,4.7,,8.8,Ekurhuleni West TVET College,30.1,O.R. Tambo International Airport,30.2,,449.7,2026-12-18
 zwelitsha,4.2,Qonce,4.6,Grey Provincial Hospital,0.5,Eyabantu Mall,0.7,Lovedale TVET College,192.2,Mthatha Airport,36.5,,36.5,2026-12-18
