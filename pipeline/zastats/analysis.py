@@ -1477,10 +1477,11 @@ def national_findings(n: dict[str, Any], rows: pd.DataFrame) -> list[str]:
         light = eff.get("light")
         if light and light["irr"] and light["p"] is not None and light["p"] < ALPHA:
             out.append(
-                f"Brighter areas record more crime: holding the model's other figures and province fixed, one "
-                f"standard deviation more night-time light goes with {_fmt((light['irr'] - 1) * 100)}% "
-                f"{'more' if light['irr'] >= 1 else 'less'} serious crime per resident. This is an association, "
-                f"not a cause."
+                f"Brighter areas record more crime per resident: holding the model's other figures and province "
+                f"fixed, one standard deviation more night-time light goes with {_fmt((light['irr'] - 1) * 100)}% "
+                f"{'more' if light['irr'] >= 1 else 'less'} serious crime per resident. Light marks where people "
+                f"shop, work and go out, so much of this is visitors counted against few residents, not "
+                f"street lighting making places less safe."
             )
         if m.get("r2_log_rate") is not None:
             cv = m.get("r2_cv")

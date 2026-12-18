@@ -230,6 +230,8 @@ export interface PlacesSummary {
   total: number;
   groups: { group: PlaceGroup; count: number }[];
   nearest: NearbyPlace[];
+  /** Every counted listing, for a map that shows what the figures count. */
+  all: NearbyPlace[];
   /** Listings left out for a low existence score or because they are marked closed. */
   dropped: number;
 }
@@ -269,7 +271,7 @@ export function summarisePlaces(
     .filter((k) => k.name)
     .sort((a, b) => a.distanceM - b.distanceM)
     .slice(0, nearestN);
-  return { total: kept.length, groups, nearest, dropped };
+  return { total: kept.length, groups, nearest, all: kept, dropped };
 }
 
 export const SIZE_BANDS: { label: string; max: number }[] = [

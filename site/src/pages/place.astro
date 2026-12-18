@@ -49,7 +49,11 @@ const description =
       role="region"
       aria-label="Map: tap to move the pin"
     ></div>
-    <p class="small muted">Tap or click the map to move the pin. Map data © OpenStreetMap contributors.</p>
+    <ul id="place-legend" class="place-legend small" aria-label="Map key"></ul>
+    <p class="small muted">
+      Every dot is a place the figures below count; tap one to see what it is. Tap anywhere else to move the
+      pin. Map data © OpenStreetMap contributors; places © Overture Maps Foundation.
+    </p>
   </div>
 
   <section id="place-police" class="place-police" aria-labelledby="place-police-h" hidden>
