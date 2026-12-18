@@ -1,13 +1,13 @@
 {
   "site": "https://gab-wyk.goatcounter.com",
-  "updated_utc": "2026-12-17T18:19:08Z",
+  "updated_utc": "2026-12-18T02:03:59Z",
   "time_zone": "Africa/Johannesburg",
-  "today": "2026-12-17",
+  "today": "2026-12-18",
   "visits": {
-    "today": 17,
-    "last_7_days": 17,
-    "last_30_days": 17,
-    "since_counting_began": 17
+    "today": 0,
+    "last_7_days": 18,
+    "last_30_days": 18,
+    "since_counting_began": 18
   },
   "counting_began": "2026-12-17",
   "top_pages_30d": [
@@ -42,6 +42,11 @@
       "visits": 1
     },
     {
+      "path": "/za-stats/area/reitz",
+      "title": "Reitz: crime, schools and services, from public data | za-stats",
+      "visits": 1
+    },
+    {
       "path": "/za-stats/area/sea-point",
       "title": "Sea Point: crime, schools and services, from public data | za-stats",
       "visits": 1
@@ -54,11 +59,6 @@
     {
       "path": "/za-stats/compare",
       "title": "Compare areas | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/finder",
-      "title": "Filter areas by figures | za-stats",
       "visits": 1
     }
   ]
