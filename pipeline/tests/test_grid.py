@@ -43,14 +43,14 @@ def test_blocks_touching_cover_each_polygon_box():
     assert blocks == [(2, 11), (2, 12)]
 
 
-def test_worldpop_files_from_listing():
-    names = ["zaf_pop_2026_CN_100m_R2025A_v1.tif"] + [
-        f"zaf_{s}_{a}_2026_CN_100m_R2025A_v1.tif" for s in "fm" for a in (0, 1, 5, 15, 20, 60, 65, 70, 75, 80)
-    ]
-    listing = "".join(f'<a href="{n}">{n}</a>' for n in names)
-    got = grid.worldpop_files(listing, 2026)
+def test_worldpop_names():
+    got = grid.worldpop_names(2026)
     assert got["people"] == ["zaf_pop_2026_CN_100m_R2025A_v1.tif"]
-    assert len(got["under_5"]) == 4 and all("_5_" not in f for f in got["under_5"])
+    assert got["under_5"] == [
+        "zaf_f_0_2026_CN_100m_R2025A_v1.tif",
+        "zaf_m_0_2026_CN_100m_R2025A_v1.tif",
+        "zaf_f_1_2026_CN_100m_R2025A_v1.tif",
+        "zaf_m_1_2026_CN_100m_R2025A_v1.tif",
+    ]
     assert len(got["age_15_24"]) == 4
-    assert len(got["age_60_plus"]) == 10
-    assert grid.worldpop_files(listing, 2025)["people"] == []
+    assert len(got["age_60_plus"]) == 14

@@ -1,19 +1,19 @@
 id,name,district,province,lat,lon
 acornhoek,Acornhoek,Ehlanzeni District,Mpumalanga,-24.596350244827587,31.0481632
 actonville,Actonville,Ekurhuleni District,Gauteng,-26.2121237,28.2998418
-addo,Addo,Sarah Baartman District,Eastern Cape,-33.5362,25.668807130056322
+addo,Addo,Sarah Baartman District,Eastern Cape,-33.547881,25.6900563
 adelaide,Adelaide,Amathole District,Eastern Cape,-32.70713026,26.292573499999996
 afsondering,Afsondering,Alfred Nzo District,Eastern Cape,-30.14425,28.969997812499997
 aggeneys,Aggeneys,Namakwa District,Northern Cape,-29.5738,18.820826725467803
-akasia,Akasia,Tshwane District,Gauteng,-25.6311,28.04903631276467
+akasia,Akasia,Tshwane District,Gauteng,-25.6272234,28.0763176
 albertinia,Albertinia,Garden Route District,Western Cape,-34.2085736,21.5826243
 alberton,Alberton,Ekurhuleni District,Gauteng,-26.2608239,28.126997
-alexander-bay,Alexander Bay,Namakwa District,Northern Cape,-28.506149999999998,16.989864864864863
+alexander-bay,Alexander Bay,Namakwa District,Northern Cape,-28.1235848,16.890946
 alexandra,Alexandra,Johannesburg District,Gauteng,-26.105697155555557,28.100692644444443
 alexandra-road,Alexandra Road,Umgungundlovu District,KwaZulu-Natal,-29.619404844444446,30.387780888888887
 alexandria,Alexandria,Sarah Baartman District,Eastern Cape,-33.6338,26.30599630801688
-algoapark,Algoapark,Nelson Mandela District,Eastern Cape,-33.902249999999995,25.567401796407182
-alice,Alice,Amathole District,Eastern Cape,-32.84195,26.773568090909095
+algoapark,Algoapark,Nelson Mandela District,Eastern Cape,-33.90298075,25.5704723375
+alice,Alice,Amathole District,Eastern Cape,-32.79021258,26.83592046
 alicedale,Alicedale,Sarah Baartman District,Eastern Cape,-33.316644,26.0852069
 aliwal-north,Aliwal North,Joe Gqabi District,Eastern Cape,-30.830849999999998,26.742035989010986
 allanridge,Allanridge,Lejweleputswa District,Free State,-27.749363446153843,26.647979707692308
@@ -29,17 +29,17 @@ ashton,Ashton,Cape Winelands District,Western Cape,-33.83625,20.049993222844694
 assen,Assen,Bojanala District,North West,-25.212400000000002,27.56077976190476
 atamelang,Atamelang,Ngaka Modiri Molema District,North West,-26.346,25.389322022332507
 athlone,Athlone,City of Cape Town District,Western Cape,-33.967150000000004,18.517164975093397
-atlantis,Atlantis,City of Cape Town District,Western Cape,-33.566500000000005,18.456962149276258
+atlantis,Atlantis,City of Cape Town District,Western Cape,-33.5103226,18.4739356
 atteridgeville,Atteridgeville,Tshwane District,Gauteng,-25.777900000000002,28.028138419117646
 augrabies,Augrabies,ZF Mgcawu District,Northern Cape,-28.599449999999997,20.05038956071076
 avondale,Avondale,Alfred Nzo District,Eastern Cape,-30.30705,28.427091220735786
 babanango,Babanango,Zululand District,KwaZulu-Natal,-28.375988983333333,31.082770316666664
-badplaas,Badplaas,Gert Sibande District,Mpumalanga,-25.9669,30.600330600468837
+badplaas,Badplaas,Gert Sibande District,Mpumalanga,-25.9583333,30.568481
 bainsvlei,Bainsvlei,Mangaung District,Free State,-29.065699045454547,26.128348963636366
 balfour,Balfour,Amathole District,Eastern Cape,-32.5899,26.595997826086958
 balfour-tvl,Balfour TVL,Gert Sibande District,Mpumalanga,-26.63725,28.60790657370517
 bandelierkop,Bandelierkop,Vhembe District,Limpopo,-23.28005,29.763594594594593
-barberton,Barberton,Ehlanzeni District,Mpumalanga,-25.74445,30.955320335820897
+barberton,Barberton,Ehlanzeni District,Mpumalanga,-25.790717790000002,31.05174139
 barkly-west,Barkly West,Frances Baard District,Northern Cape,-28.54535,24.468840994962214
 barrydale,Barrydale,Overberg District,Western Cape,-33.9026913,20.7211388
 batho,Batho,Mangaung District,Free State,-29.1347399,26.2252403
@@ -54,13 +54,13 @@ bedford,Bedford,Amathole District,Eastern Cape,-32.6835488,26.0825978
 bedfordview,Bedfordview,Ekurhuleni District,Gauteng,-26.179700463636365,28.13702150909091
 bedwang,Bedwang,Bojanala District,North West,-25.11025,27.958917538265304
 bekkersdal,Bekkersdal,West Rand District,Gauteng,-26.319249999999997,27.74396590050378
-bela-bela,Bela-Bela,Waterberg District,Limpopo,-24.877299999999998,28.209548727422003
-belfast,Belfast,Nkangala District,Mpumalanga,-25.68055,29.995621814167976
+bela-bela,Bela-Bela,Waterberg District,Limpopo,-24.8778159125,28.2942967
+belfast,Belfast,Nkangala District,Mpumalanga,-25.70156088,30.04584282
 belhar,Belhar,City of Cape Town District,Western Cape,-33.9470006,18.6487443
 bell,Bell,Amathole District,Eastern Cape,-33.264300000000006,27.272432499999994
 bellair,Bellair,eThekwini District,KwaZulu-Natal,-29.89095,30.946544821428574
 bellville,Bellville,City of Cape Town District,Western Cape,-33.90210420909091,18.622111349999997
-bellville-south,Bellville South,City of Cape Town District,Western Cape,-33.92445,18.640905
+bellville-south,Bellville South,City of Cape Town District,Western Cape,-33.90210420909091,18.622111349999997
 belmont,Belmont,Pixley ka Seme District,Northern Cape,-29.416647357142857,24.366559942857144
 benoni,Benoni,Ekurhuleni District,Gauteng,-26.196372259999997,28.31404048
 berea,Berea,eThekwini District,KwaZulu-Natal,-29.8338,31.01076785714286
@@ -80,7 +80,7 @@ biesiesvlei,Biesiesvlei,Ngaka Modiri Molema District,North West,-26.3782838,25.9
 bishop-lavis,Bishop Lavis,City of Cape Town District,Western Cape,-33.96555,18.58181788793103
 bishopstowe,Bishopstowe,Umgungundlovu District,KwaZulu-Natal,-29.56805,30.488816861054765
 blinkpan,Blinkpan,Nkangala District,Mpumalanga,-26.05365,29.454014461883403
-bloemhof,Bloemhof,Dr Ruth Segomotsi Mompati District,North West,-27.53035,25.498766602715463
+bloemhof,Bloemhof,Dr Ruth Segomotsi Mompati District,North West,-27.6523523,25.6067476
 bloemspruit,Bloemspruit,Mangaung District,Free State,-29.1392486,26.2789712
 bluewater,Bluewater,Amathole District,Eastern Cape,-32.776250000000005,27.98170939784532
 boetsap,Boetsap,Frances Baard District,Northern Cape,-27.9658,24.335814297958066
@@ -94,7 +94,7 @@ bolobedu,Bolobedu,Mopani District,Limpopo,-23.6441551,30.222605
 bonnievale,Bonnievale,Cape Winelands District,Western Cape,-33.9728,20.148202530893272
 boons,Boons,Bojanala District,North West,-25.98755,27.272797236997633
 booysens,Booysens,Johannesburg District,Gauteng,-26.2335603,28.0217393
-boschkop,Boschkop,Tshwane District,Gauteng,-25.828699999999998,28.43647056451613
+boschkop,Boschkop,Tshwane District,Gauteng,-25.816478,28.4069293
 boshoek,Boshoek,Dr Ruth Segomotsi Mompati District,North West,-25.94765,24.16840926294821
 boshof,Boshof,Lejweleputswa District,Free State,-28.5403626,25.2396214
 boston,Boston,Umgungundlovu District,KwaZulu-Natal,-29.68255056,30.030649
@@ -105,7 +105,7 @@ botlokwa,Botlokwa,Capricorn District,Limpopo,-23.532899999999998,29.672911491779
 botshabelo,Botshabelo,Mangaung District,Free State,-29.236515122222222,26.716351411111113
 brackendowns,Brackendowns,Ekurhuleni District,Gauteng,-26.3201,28.099937078651685
 brackenfell,Brackenfell,City of Cape Town District,Western Cape,-33.8719476,18.6815735
-brakpan,Brakpan,Ekurhuleni District,Gauteng,-26.298650000000002,28.326197174741573
+brakpan,Brakpan,Ekurhuleni District,Gauteng,-26.23476992857143,28.36251752857143
 bramley,Bramley,Johannesburg District,Gauteng,-26.1210347,28.0841578
 brandfort,Brandfort,Lejweleputswa District,Free State,-28.7029062,26.4589923
 brandvlei,Brandvlei,Namakwa District,Northern Cape,-30.3021,20.30978098958333
@@ -128,24 +128,24 @@ bulwer,Bulwer,Harry Gwala District,KwaZulu-Natal,-29.85165,29.755883695652173
 burgersdorp,Burgersdorp,Joe Gqabi District,Eastern Cape,-30.8751,26.30984087973274
 burgersfort,Burgersfort,Sekhukhune District,Limpopo,-24.8488,30.25497537140204
 bushbuckridge,Bushbuckridge,Ehlanzeni District,Mpumalanga,-24.8459277,31.0609631
-butterworth,Butterworth,Amathole District,Eastern Cape,-32.36215,28.075391543141592
+butterworth,Butterworth,Amathole District,Eastern Cape,-32.32924188,28.1421241
 cacadu,Cacadu,Chris Hani District,Eastern Cape,-31.701537039999998,27.236096179999997
-cala,Cala,Chris Hani District,Eastern Cape,-31.58955,27.580647767857144
+cala,Cala,Chris Hani District,Eastern Cape,-31.5241122,27.6965224
 calcutta,Calcutta,Ehlanzeni District,Mpumalanga,-24.9238,31.324794797141056
 caledon,Caledon,Overberg District,Western Cape,-34.2332,19.41598023591719
 calitzdorp,Calitzdorp,Garden Route District,Western Cape,-33.556,21.76212737881508
 calvinia,Calvinia,Namakwa District,Northern Cape,-31.47331655555556,19.77338408888889
 cambridge,Cambridge,Buffalo City District,Eastern Cape,-32.979399566666665,27.897976558333337
-campbell,Campbell,Pixley ka Seme District,Northern Cape,-28.676499999999997,23.802496067880792
+campbell,Campbell,Pixley ka Seme District,Northern Cape,-28.80309828,23.716517539999998
 camperdown,Camperdown,Umgungundlovu District,KwaZulu-Natal,-29.740099999999998,30.51920855263158
 camps-bay,Camps Bay,City of Cape Town District,Western Cape,-33.9559052,18.37669304285714
 cape-town-central,Cape Town Central,City of Cape Town District,Western Cape,-33.94655,18.420816149068322
 carletonville,Carletonville,West Rand District,Gauteng,-26.29895,27.434391320685734
 carnarvon,Carnarvon,Pixley ka Seme District,Northern Cape,-30.8446,21.98946875
-carolina,Carolina,Gert Sibande District,Mpumalanga,-26.023249999999997,30.13219459572828
+carolina,Carolina,Gert Sibande District,Mpumalanga,-26.0715127,30.1201026
 cathcart,Cathcart,Amathole District,Eastern Cape,-32.3275,27.022346446700507
 cato-manor,Cato Manor,eThekwini District,KwaZulu-Natal,-29.859450000000002,30.955372697800755
-cedarville,Cedarville,Alfred Nzo District,Eastern Cape,-30.415799999999997,29.097559714760653
+cedarville,Cedarville,Alfred Nzo District,Eastern Cape,-30.389803,29.042749
 centane,Centane,Amathole District,Eastern Cape,-32.4846,28.393298214285714
 ceres,Ceres,Cape Winelands District,Western Cape,-32.8425,19.985333238636365
 ceza,Ceza,Zululand District,KwaZulu-Natal,-27.9952423,31.378174691304345
@@ -156,7 +156,7 @@ chatsworth,Chatsworth,eThekwini District,KwaZulu-Natal,-29.912494,30.8851076
 chatty,Chatty,Nelson Mandela District,Eastern Cape,-33.858000000000004,25.446247286821706
 chrissiesmeer,Chrissiesmeer,Gert Sibande District,Mpumalanga,-26.2807753,30.2135396
 christiana,Christiana,Dr Ruth Segomotsi Mompati District,North West,-27.9089518,25.1675112
-chungwa,Chungwa,Amathole District,Eastern Cape,-32.945350000000005,27.035642142857157
+chungwa,Chungwa,Amathole District,Eastern Cape,-32.83898121666667,27.156000783333337
 citrusdal,Citrusdal,West Coast District,Western Cape,-32.6589,19.068493846629565
 clanwilliam,Clanwilliam,West Coast District,Western Cape,-32.1762251,18.8924906
 claremont,Claremont,City of Cape Town District,Western Cape,-33.9842829,18.47284844
@@ -164,7 +164,7 @@ clarens,Clarens,Thabo Mofutsanyana District,Free State,-28.515263788888888,28.41
 cleveland,Cleveland,Johannesburg District,Gauteng,-26.203839,28.115227450000003
 clocolan,Clocolan,Thabo Mofutsanyana District,Free State,-28.89185,27.485843038958343
 cloetesville,Cloetesville,Cape Winelands District,Western Cape,-33.92250281538462,18.855413923076924
-coffee-bay,Coffee Bay,OR Tambo District,Eastern Cape,-31.957250000000002,29.102814166666665
+coffee-bay,Coffee Bay,OR Tambo District,Eastern Cape,-31.9504454,29.1301846
 cofimvaba,Cofimvaba,Chris Hani District,Eastern Cape,-31.9452,27.540710775862067
 colenso,Colenso,Uthukela District,KwaZulu-Natal,-28.7350645,29.8219961
 colesberg,Colesberg,Pixley ka Seme District,Northern Cape,-30.719605400000003,25.09456061111111
@@ -178,7 +178,7 @@ cramond,Cramond,Umgungundlovu District,KwaZulu-Natal,-29.42575,30.39192540029208
 creighton,Creighton,Harry Gwala District,KwaZulu-Natal,-30.04375,29.818940592783505
 crystalpark,Crystalpark,Ekurhuleni District,Gauteng,-26.1066,28.35253432835821
 cullinan,Cullinan,Tshwane District,Gauteng,-25.4535,28.530681804733725
-cumberland,Cumberland,Waterberg District,Limpopo,-24.11805,27.02502726686127
+cumberland,Cumberland,Waterberg District,Limpopo,-23.9756097,26.9196092
 cyferskuil,Cyferskuil,Bojanala District,North West,-25.035600000000002,28.143294181034484
 da-gamaskop,Da Gamaskop,Garden Route District,Western Cape,-34.0287,22.018240512820512
 daggakraal,Daggakraal,Gert Sibande District,Mpumalanga,-27.0469,30.024091180555555
@@ -196,9 +196,9 @@ de-doorns,De Doorns,Cape Winelands District,Western Cape,-33.4709,19.60556808510
 de-rust,De Rust,Garden Route District,Western Cape,-33.499,22.604285836070233
 dealesville,Dealesville,Lejweleputswa District,Free State,-28.63025,25.7353536908078
 deben,Deben,John Taolo Gaetsewe District,Northern Cape,-27.5272,22.82190890868597
-delareyville,Delareyville,Ngaka Modiri Molema District,North West,-26.6919,25.411032640332643
+delareyville,Delareyville,Ngaka Modiri Molema District,North West,-26.6908592,25.4567941
 delft,Delft,City of Cape Town District,Western Cape,-33.974734940000005,18.64207355
-delmas,Delmas,Nkangala District,Mpumalanga,-26.16665,28.767640675090142
+delmas,Delmas,Nkangala District,Mpumalanga,-26.1449677,28.6872539
 delportshoop,Delportshoop,Frances Baard District,Northern Cape,-28.416503,24.3098902
 deneysville,Deneysville,Fezile Dabi District,Free State,-26.8870801,28.095236
 dennilton,Dennilton,Sekhukhune District,Limpopo,-25.258710814285713,29.147346199999998
@@ -207,15 +207,15 @@ devon,Devon,Ekurhuleni District,Gauteng,-26.414450000000002,28.73408679938663
 dewetsdorp,Dewetsdorp,Mangaung District,Free State,-29.602899999999998,26.635695031055903
 dientjie,Dientjie,Ehlanzeni District,Mpumalanga,-24.63735,30.796347826086958
 diepkloof,Diepkloof,Johannesburg District,Gauteng,-26.23881005,27.9418570125
-dieprivier,Dieprivier,City of Cape Town District,Western Cape,-34.03185,18.46778340798805
+dieprivier,Dieprivier,City of Cape Town District,Western Cape,-34.03150410909091,18.464789054545456
 diepsloot,Diepsloot,Johannesburg District,Gauteng,-25.9223044,28.0220673
 dimbaza,Dimbaza,Buffalo City District,Eastern Cape,-32.8325739,27.2061758
 dirkiesdorp,Dirkiesdorp,Gert Sibande District,Mpumalanga,-27.040399999999998,30.441591659967845
 dobsonville,Dobsonville,Johannesburg District,Gauteng,-26.215669866666666,27.87042506666667
 donnybrook,Donnybrook,Harry Gwala District,KwaZulu-Natal,-29.930209864705883,29.87959563235294
 doornkop,Doornkop,Johannesburg District,Gauteng,-26.219683041666666,27.832458258333332
-dordrecht,Dordrecht,Chris Hani District,Eastern Cape,-31.35125,27.00751002818778
-doring-bay,Doring Bay,West Coast District,Western Cape,-31.81595,18.313165190582964
+dordrecht,Dordrecht,Chris Hani District,Eastern Cape,-31.3794937,27.047058
+doring-bay,Doring Bay,West Coast District,Western Cape,-31.814211417647055,18.237167576470586
 doringkloof,Doringkloof,Amathole District,Eastern Cape,-32.50295,26.44156123065764
 dorset,Dorset,Waterberg District,Limpopo,-23.9954,28.1827453250863
 douglas,Douglas,Pixley ka Seme District,Northern Cape,-29.1682,23.87944537480064
@@ -246,8 +246,8 @@ ekhephini,Ekhephini,Joe Gqabi District,Eastern Cape,-30.96908414,27.5975202
 ekombe,Ekombe,King Cetshwayo District,KwaZulu-Natal,-28.644591153846154,30.897545676923077
 ekulindeni,Ekulindeni,Gert Sibande District,Mpumalanga,-26.0509,30.993696875678566
 ekuvukeni,Ekuvukeni,Uthukela District,KwaZulu-Natal,-28.5064,30.159789685732928
-elands-bay,Elands Bay,West Coast District,Western Cape,-32.40285,18.40623502132196
-elands-height,Elands Height,Joe Gqabi District,Eastern Cape,-30.819000000000003,28.193263009032812
+elands-bay,Elands Bay,West Coast District,Western Cape,-32.3134618,18.3404957
+elands-height,Elands Height,Joe Gqabi District,Eastern Cape,-30.80368582,28.22654852
 elandskraal,Elandskraal,Sekhukhune District,Limpopo,-24.669649999999997,29.357599999999998
 elandslaagte,Elandslaagte,Uthukela District,KwaZulu-Natal,-28.4008589,29.958783088888886
 eldorado-park,Eldorado Park,Johannesburg District,Gauteng,-26.29149,27.90067
@@ -265,12 +265,12 @@ ennerdale,Ennerdale,Johannesburg District,Gauteng,-26.403917011111112,27.8320287
 erasmia,Erasmia,Tshwane District,Gauteng,-25.81318346666667,28.089058075
 ermelo,Ermelo,Gert Sibande District,Mpumalanga,-26.5929,30.031041878172587
 eshowe,Eshowe,King Cetshwayo District,KwaZulu-Natal,-28.902299340000003,31.45691994
-esikhaleni,Esikhaleni,King Cetshwayo District,KwaZulu-Natal,-28.879150000000003,31.942227673741158
+esikhaleni,Esikhaleni,King Cetshwayo District,KwaZulu-Natal,-28.87476295,31.9049193625
 estcourt,Estcourt,Uthukela District,KwaZulu-Natal,-29.0066,29.925693078550403
 etwatwa,Etwatwa,Ekurhuleni District,Gauteng,-26.099800000000002,28.48890291153415
 evander,Evander,Gert Sibande District,Mpumalanga,-26.48675,29.06544044278028
 evaton,Evaton,Sedibeng District,Gauteng,-26.51785,27.843260427135675
-evatt,Evatt,Harry Gwala District,KwaZulu-Natal,-30.02175,29.350363166666668
+evatt,Evatt,Harry Gwala District,KwaZulu-Natal,-30.036657114285713,29.3505451
 excelsior,Excelsior,Thabo Mofutsanyana District,Free State,-28.938241415789477,27.060954242105264
 ezakheni,Ezakheni,Uthukela District,KwaZulu-Natal,-28.59185,30.01678136946387
 ezibayeni,Ezibayeni,Umkhanyakude District,KwaZulu-Natal,-27.99485,32.03284736842105
@@ -281,7 +281,7 @@ fauresmith,Fauresmith,Xhariep District,Free State,-29.746564522222222,25.3110019
 fernie,Fernie,Gert Sibande District,Mpumalanga,-26.412100000000002,30.799162077922077
 ficksburg,Ficksburg,Thabo Mofutsanyana District,Free State,-28.791,27.890310423524248
 fish-hoek,Fish Hoek,City of Cape Town District,Western Cape,-34.13289918181818,18.434879772727275
-flagstaff,Flagstaff,OR Tambo District,Eastern Cape,-31.021900000000002,29.509609565217396
+flagstaff,Flagstaff,OR Tambo District,Eastern Cape,-31.0815445,29.494485
 florida,Florida,Johannesburg District,Gauteng,-26.169245640000003,27.905208879999996
 floukraal,Floukraal,Joe Gqabi District,Eastern Cape,-31.0072,27.054977331073445
 fochville,Fochville,West Rand District,Gauteng,-26.51915,27.397515792838874
@@ -289,19 +289,19 @@ folweni,Folweni,eThekwini District,KwaZulu-Natal,-29.9916,30.8378825
 fort-brown,Fort Brown,Sarah Baartman District,Eastern Cape,-33.1297283,26.6173939
 fouriesburg,Fouriesburg,Thabo Mofutsanyana District,Free State,-28.57675,28.191015657894738
 franklin,Franklin,Harry Gwala District,KwaZulu-Natal,-30.31751854193548,29.45105341935484
-franschhoek,Franschhoek,Cape Winelands District,Western Cape,-33.88835,19.11652287735849
+franschhoek,Franschhoek,Cape Winelands District,Western Cape,-33.91239535909091,19.121496754545454
 fraserburg,Fraserburg,Namakwa District,Northern Cape,-31.7872,21.33574246041104
 ga-rankuwa,Ga-Rankuwa,Tshwane District,Gauteng,-25.5994328,27.9988778
 galeshewe,Galeshewe,Frances Baard District,Northern Cape,-28.70625,24.726173979591838
-gamalakhe,Gamalakhe,Ugu District,KwaZulu-Natal,-30.80035,30.34197292105263
-gans-bay,Gans Bay,Overberg District,Western Cape,-34.616600000000005,19.535047387547447
+gamalakhe,Gamalakhe,Ugu District,KwaZulu-Natal,-30.79987127368421,30.341817015789474
+gans-bay,Gans Bay,Overberg District,Western Cape,-34.57820802857143,19.351353342857145
 ganyesa,Ganyesa,Dr Ruth Segomotsi Mompati District,North West,-26.65045,24.159986741434135
 gariepdam,Gariepdam,Xhariep District,Free State,-30.497500000000002,25.502056272727273
 garies,Garies,Namakwa District,Northern Cape,-30.565182271428572,17.990032385714283
 garsfontein,Garsfontein,Tshwane District,Gauteng,-25.79525,28.30680290431267
 gelvandale,Gelvandale,Nelson Mandela District,Eastern Cape,-33.910663638095244,25.550057442857142
 genadendal,Genadendal,Overberg District,Western Cape,-34.0450526,19.5631262
-george,George,Garden Route District,Western Cape,-33.84625,22.497892414197956
+george,George,Garden Route District,Western Cape,-33.95930368,22.4582018
 germiston,Germiston,Ekurhuleni District,Gauteng,-26.23485,28.15927287276741
 gilead,Gilead,Waterberg District,Limpopo,-23.541800000000002,28.738286137147913
 gingindlovu,Gingindlovu,King Cetshwayo District,KwaZulu-Natal,-29.0037,31.5557625
@@ -314,25 +314,25 @@ gluckstadt,Gluckstadt,Zululand District,KwaZulu-Natal,-28.023249999999997,31.052
 goedemoed,Goedemoed,Xhariep District,Free State,-30.5580754,26.40383128
 gonubie,Gonubie,Buffalo City District,Eastern Cape,-32.93697876153846,28.000901169230772
 goodwood,Goodwood,City of Cape Town District,Western Cape,-33.908856042857145,18.561859171428573
-gordons-bay,Gordons Bay,City of Cape Town District,Western Cape,-34.211600000000004,18.845429761904764
+gordons-bay,Gordons Bay,City of Cape Town District,Western Cape,-34.15910962727273,18.869439345454545
 gowan-lea,Gowan Lea,Harry Gwala District,KwaZulu-Natal,-30.347396645454545,29.70285898181818
 graafwater,Graafwater,West Coast District,Western Cape,-32.1397,18.61052036474164
-grabouw,Grabouw,Overberg District,Western Cape,-34.1881,19.026269545454547
+grabouw,Grabouw,Overberg District,Western Cape,-34.1532875,19.0188463
 graskop,Graskop,Ehlanzeni District,Mpumalanga,-24.9348933,30.8394281
 grassy-park,Grassy Park,City of Cape Town District,Western Cape,-34.055350000000004,18.50890756784969
 gravelotte,Gravelotte,Mopani District,Limpopo,-24.00235,30.66227496505877
 greenwood-park,Greenwood Park,eThekwini District,KwaZulu-Natal,-29.7762,31.016489253731343
-greylingstad,Greylingstad,Gert Sibande District,Mpumalanga,-26.7772,28.728542029634994
+greylingstad,Greylingstad,Gert Sibande District,Mpumalanga,-26.7419546,28.7656613
 greytown,Greytown,Umzinyathi District,KwaZulu-Natal,-29.04645,30.589375
 griekwastad,Griekwastad,Pixley ka Seme District,Northern Cape,-28.83595,22.982414244186046
 groblersdal,Groblersdal,Sekhukhune District,Limpopo,-25.2057,29.458875474683545
-groblershoop,Groblershoop,ZF Mgcawu District,Northern Cape,-28.73845,22.049720378484224
+groblershoop,Groblershoop,ZF Mgcawu District,Northern Cape,-28.892807168181818,21.982193759090908
 groenvlei,Groenvlei,Amajuba District,KwaZulu-Natal,-27.408299999999997,30.317517555555554
-groot-brakrivier,Groot Brakrivier,Garden Route District,Western Cape,-33.96939999999999,22.1775240112994
-groot-drakenstein,Groot-Drakenstein,Cape Winelands District,Western Cape,-33.88015,18.968399062499998
-groot-marico,Groot Marico,Ngaka Modiri Molema District,North West,-25.466099999999997,26.353504305912594
+groot-brakrivier,Groot Brakrivier,Garden Route District,Western Cape,-34.0544075,22.2191873
+groot-drakenstein,Groot-Drakenstein,Cape Winelands District,Western Cape,-33.86608248,18.97769556
+groot-marico,Groot Marico,Ngaka Modiri Molema District,North West,-25.5994424,26.4187805
 grootvlei,Grootvlei,Gert Sibande District,Mpumalanga,-26.87675,28.46672307237765
-gugulethu,Gugulethu,City of Cape Town District,Western Cape,-33.983149999999995,18.57378966480447
+gugulethu,Gugulethu,City of Cape Town District,Western Cape,-33.9751645,18.5632852
 haenertsburg,Haenertsburg,Mopani District,Limpopo,-23.9408056,29.9403285
 hamburg,Hamburg,Amathole District,Eastern Cape,-33.2887188,27.4673401
 hammanskraal,Hammanskraal,Tshwane District,Gauteng,-25.404619529411764,28.275275829411765
@@ -352,24 +352,24 @@ hazyview,Hazyview,Ehlanzeni District,Mpumalanga,-25.0813,31.0881561827957
 healdtown,Healdtown,Amathole District,Eastern Cape,-32.74812776,26.649842319999998
 hebron,Hebron,Bojanala District,North West,-25.549401507142857,28.01715612142857
 heidedal,Heidedal,Mangaung District,Free State,-29.1422996,26.2504572
-heidelberg-c,Heidelberg(C),Garden Route District,Western Cape,-34.159549999999996,20.877164933628315
+heidelberg-c,Heidelberg(C),Garden Route District,Western Cape,-34.0887595,20.955589
 heidelberg-gp,Heidelberg (Gp),Sedibeng District,Gauteng,-26.5152,28.369226962881942
 heilbron,Heilbron,Fezile Dabi District,Free State,-27.3218,27.994014039218058
 hekpoort,Hekpoort,West Rand District,Gauteng,-25.896009966666668,27.61803437777778
 helpmekaar,Helpmekaar,Umzinyathi District,KwaZulu-Natal,-28.446654980952378,30.419227642857145
 henderson,Henderson,Chris Hani District,Eastern Cape,-32.2899,27.376894312315635
-hendrina,Hendrina,Nkangala District,Mpumalanga,-26.047,29.72094773489933
+hendrina,Hendrina,Nkangala District,Mpumalanga,-26.1604895,29.7143221
 hennenman,Hennenman,Lejweleputswa District,Free State,-27.9790238,27.0275461
 hercules,Hercules,Tshwane District,Gauteng,-25.719137625000002,28.148906720000003
-hermanus,Hermanus,Overberg District,Western Cape,-34.3621,19.193137585750886
+hermanus,Hermanus,Overberg District,Western Cape,-34.418712219999996,19.23632714
 hertzogville,Hertzogville,Lejweleputswa District,Free State,-28.064799999999998,25.4347320415879
 heuningspruit,Heuningspruit,Fezile Dabi District,Free State,-27.43455,27.42366959838307
 heuningvlei,Heuningvlei,John Taolo Gaetsewe District,Northern Cape,-26.35785,23.066792871303125
 hibberdene,Hibberdene,Ugu District,KwaZulu-Natal,-30.493049999999997,30.581952083333334
 highflats,Highflats,Harry Gwala District,KwaZulu-Natal,-30.24555,30.256838513513514
-hillbrow,Hillbrow,Johannesburg District,Gauteng,-26.1809,28.046115519230767
+hillbrow,Hillbrow,Johannesburg District,Gauteng,-26.1920352,28.0364903
 hillcrest,Hillcrest,eThekwini District,KwaZulu-Natal,-29.7635,30.795424315068495
-hilton-kzn,Hilton-Kzn,Umgungundlovu District,KwaZulu-Natal,-29.534,30.311332673267326
+hilton-kzn,Hilton-Kzn,Umgungundlovu District,KwaZulu-Natal,-29.5652054125,30.2959797625
 himeville,Himeville,Harry Gwala District,KwaZulu-Natal,-29.752300199999997,29.511494433333336
 hlababomvu,Hlababomvu,OR Tambo District,Eastern Cape,-31.31225,29.298164323607427
 hlabisa,Hlabisa,Umkhanyakude District,KwaZulu-Natal,-28.140603081818185,31.85725470909091
@@ -381,28 +381,28 @@ hobhouse,Hobhouse,Thabo Mofutsanyana District,Free State,-29.5284407,27.1427107
 hoedspruit,Hoedspruit,Mopani District,Limpopo,-24.309800000000003,30.849157991389617
 hofmeyr,Hofmeyr,Chris Hani District,Eastern Cape,-31.6192,25.79324710164184
 hogsback,Hogsback,Amathole District,Eastern Cape,-32.501900000000006,27.00097370506237
-hondeklip-bay,Hondeklip Bay,Namakwa District,Northern Cape,-30.3061,17.41574820217096
+hondeklip-bay,Hondeklip Bay,Namakwa District,Northern Cape,-30.3226254,17.2744947
 honeydew,Honeydew,Johannesburg District,Gauteng,-26.0729081,27.9201994
 hoopdal,Hoopdal,Waterberg District,Limpopo,-24.2794303,27.4923188
-hoopstad,Hoopstad,Lejweleputswa District,Free State,-27.834049999999998,25.82368046743313
+hoopstad,Hoopstad,Lejweleputswa District,Free State,-27.836655,25.9056242
 hopefield,Hopefield,West Coast District,Western Cape,-33.0633,18.358664124544
 hopetown,Hopetown,Pixley ka Seme District,Northern Cape,-29.52045,23.665911620781202
 hout-bay,Hout Bay,City of Cape Town District,Western Cape,-34.03054249411765,18.356780323529414
-howick,Howick,Umgungundlovu District,KwaZulu-Natal,-29.420949999999998,30.207150393194166
+howick,Howick,Umgungundlovu District,KwaZulu-Natal,-29.4881494,30.2296318
 huhudi,Huhudi,Dr Ruth Segomotsi Mompati District,North West,-26.966952233333334,24.74039495
 humansdorp,Humansdorp,Sarah Baartman District,Eastern Cape,-34.028007560000006,24.77285006
 humewood,Humewood,Nelson Mandela District,Eastern Cape,-33.9739570090909,25.626024536363637
 ibisi,Ibisi,Harry Gwala District,KwaZulu-Natal,-30.4431,29.8830776119403
 ida,Ida,Chris Hani District,Eastern Cape,-31.34135,27.542505824607332
 ikageng,Ikageng,Dr Kenneth Kaunda District,North West,-26.72028798181818,27.062387054545454
-ikamvelihle,Ikamvelihle,Nelson Mandela District,Eastern Cape,-33.8014,25.607255823293173
+ikamvelihle,Ikamvelihle,Nelson Mandela District,Eastern Cape,-33.79724806153846,25.608472976923075
 ilinge,Ilinge,Chris Hani District,Eastern Cape,-31.921799999999998,27.04572972421803
 impendle,Impendle,Umgungundlovu District,KwaZulu-Natal,-29.5218,29.64220325312061
 inanda,Inanda,eThekwini District,KwaZulu-Natal,-29.656950000000002,30.867579222011386
 inchanga,Inchanga,eThekwini District,KwaZulu-Natal,-29.742312079999998,30.67842726
 indwe,Indwe,Chris Hani District,Eastern Cape,-31.3906,27.302943543046357
 ingogo,Ingogo,Amajuba District,KwaZulu-Natal,-27.6381,29.780571187584343
-ingwavuma,Ingwavuma,Umkhanyakude District,KwaZulu-Natal,-27.2006,32.1006147144368
+ingwavuma,Ingwavuma,Umkhanyakude District,KwaZulu-Natal,-27.13366875,31.9975479625
 int-airp-king-shaka,Int Airp King Shaka,Kwazulu-Natal: ports of entry: Air,KwaZulu-Natal,-29.61055,31.112217053779553
 intsikeni,Intsikeni,Harry Gwala District,KwaZulu-Natal,-30.154,29.557025
 inyibiba,Inyibiba,Buffalo City District,Eastern Cape,-32.955969599999996,27.6944726
@@ -410,15 +410,15 @@ ipelegeng,Ipelegeng,Dr Ruth Segomotsi Mompati District,North West,-27.2177,25.24
 isipingo,Isipingo,eThekwini District,KwaZulu-Natal,-29.984099999999998,30.938767000000002
 itsoseng,Itsoseng,Ngaka Modiri Molema District,North West,-26.087236085714284,25.88056517142857
 ivory-park,Ivory Park,Ekurhuleni District,Gauteng,-25.989993877777778,28.202014144444444
-ixopo,Ixopo,Harry Gwala District,KwaZulu-Natal,-30.15795,30.045085416666666
+ixopo,Ixopo,Harry Gwala District,KwaZulu-Natal,-30.1543555,30.0602571
 jabulani,Jabulani,Johannesburg District,Gauteng,-26.2481818,27.858599
 jacobsdal,Jacobsdal,Xhariep District,Free State,-29.11165,24.908791748370163
-jagersfontein,Jagersfontein,Xhariep District,Free State,-29.7979,25.480409782608696
+jagersfontein,Jagersfontein,Xhariep District,Free State,-29.7607047,25.423101
 james-calata,James Calata,Joe Gqabi District,Eastern Cape,-31.12042956,26.810233959999998
 jan-kempdorp,Jan Kempdorp,Frances Baard District,Northern Cape,-27.9467,24.791417952883045
 jane-furse,Jane Furse,Sekhukhune District,Limpopo,-24.74895,29.849535606060606
-jansenville,Jansenville,Sarah Baartman District,Eastern Cape,-32.9952,24.779015884602906
-jeffreys-bay,Jeffreys Bay,Sarah Baartman District,Eastern Cape,-34.01065,24.876786795252222
+jansenville,Jansenville,Sarah Baartman District,Eastern Cape,-32.94228072222222,24.66874211111111
+jeffreys-bay,Jeffreys Bay,Sarah Baartman District,Eastern Cape,-34.05612238,24.92225268
 jeppe,Jeppe,Johannesburg District,Gauteng,-26.202063616,28.06060848
 jericho,Jericho,Bojanala District,North West,-25.25075,27.76958071965833
 jhb-central,JHB Central,Johannesburg District,Gauteng,-26.209899999999998,28.032767895167893
@@ -432,8 +432,8 @@ kabokweni,Kabokweni,Ehlanzeni District,Mpumalanga,-25.320149999999998,31.1795087
 kagisanong,Kagisanong,Mangaung District,Free State,-29.286,26.249340256008345
 kagisho,Kagisho,Frances Baard District,Northern Cape,-28.72365,24.706385871996687
 kagiso,Kagiso,West Rand District,Gauteng,-26.16435835952381,27.781563304761903
-kakamas,Kakamas,ZF Mgcawu District,Northern Cape,-28.8842,20.37057044775333
-kameeldrift,Kameeldrift,Tshwane District,Gauteng,-25.6039,28.36004605728844
+kakamas,Kakamas,ZF Mgcawu District,Northern Cape,-28.7709184,20.6183157
+kameeldrift,Kameeldrift,Tshwane District,Gauteng,-25.6503855,28.3079377
 kamesh,Kamesh,Nelson Mandela District,Eastern Cape,-33.739,25.374133175355446
 kamhlushwa,Kamhlushwa,Ehlanzeni District,Mpumalanga,-25.61,31.672463194444447
 kamieskroon,Kamieskroon,Namakwa District,Northern Cape,-30.212901,17.931444860000003
@@ -441,14 +441,14 @@ kanana,Kanana,Dr Kenneth Kaunda District,North West,-26.951971042857142,26.62994
 kanoneiland,Kanoneiland,ZF Mgcawu District,Northern Cape,-28.686,21.153259283236995
 kanyamazane,Kanyamazane,Ehlanzeni District,Mpumalanga,-25.464599999999997,31.143175
 kareedouw,Kareedouw,Sarah Baartman District,Eastern Cape,-33.9249,24.255235589941975
-kariega,Kariega,Nelson Mandela District,Eastern Cape,-33.67100000000001,25.218661723163844
-kathu,Kathu,John Taolo Gaetsewe District,Northern Cape,-27.87655,23.118238892806772
+kariega,Kariega,Nelson Mandela District,Eastern Cape,-33.76553005714286,25.40099384285714
+kathu,Kathu,John Taolo Gaetsewe District,Northern Cape,-27.7148512,23.0659003
 katlehong,Katlehong,Ekurhuleni District,Gauteng,-26.3150784,28.1570917
-katlehong-north,Katlehong North,Ekurhuleni District,Gauteng,-26.32065,28.15703352838225
-kei-bridge,Kei Bridge,Amathole District,Eastern Cape,-32.48485,28.051232401656314
+katlehong-north,Katlehong North,Ekurhuleni District,Gauteng,-26.3150784,28.1570917
+kei-bridge,Kei Bridge,Amathole District,Eastern Cape,-32.50556084,27.9794046
 kei-mouth,Kei Mouth,Amathole District,Eastern Cape,-32.67885378,28.374791679999998
 kei-road,Kei Road,Amathole District,Eastern Cape,-32.722300000000004,27.65279529106415
-keimoes,Keimoes,ZF Mgcawu District,Northern Cape,-28.6291,20.852184339773903
+keimoes,Keimoes,ZF Mgcawu District,Northern Cape,-28.7081211,20.9705181
 keiskammahoek,Keiskammahoek,Amathole District,Eastern Cape,-32.692,27.151332734822784
 kempton-park,Kempton Park,Ekurhuleni District,Gauteng,-26.0915,28.26853272171254
 kenhardt,Kenhardt,ZF Mgcawu District,Northern Cape,-29.346611244444446,21.15200091111111
@@ -458,22 +458,22 @@ kestell,Kestell,Thabo Mofutsanyana District,Free State,-28.3144711,28.7051213
 kgomotso,Kgomotso,Dr Ruth Segomotsi Mompati District,North West,-27.8779,24.51766978707783
 khayelitsha,Khayelitsha,City of Cape Town District,Western Cape,-34.0244019375,18.6657849375
 khowa,Khowa,Chris Hani District,Eastern Cape,-31.2964,27.843998879928314
-khubusidrift,Khubusidrift,Amathole District,Eastern Cape,-32.536699999999996,27.612917543859655
+khubusidrift,Khubusidrift,Amathole District,Eastern Cape,-32.567879,27.6243753
 khuma,Khuma,Dr Kenneth Kaunda District,North West,-26.85005,26.849122916666666
 khutsong,Khutsong,West Rand District,Gauteng,-26.3208,27.308951785714285
 khwenxurha,Khwenxurha,Amathole District,Eastern Cape,-32.7327,28.097185965811963
 kidds-beach,Kidds Beach,Buffalo City District,Eastern Cape,-33.12695,27.625038035714287
 kimberley,Kimberley,Frances Baard District,Northern Cape,-28.6714,24.816906558733574
 kingsley,Kingsley,Amajuba District,KwaZulu-Natal,-28.01865,30.471531679600886
-kinkelbos,Kinkelbos,Sarah Baartman District,Eastern Cape,-33.643950000000004,25.957477373654235
+kinkelbos,Kinkelbos,Sarah Baartman District,Eastern Cape,-33.6466012,25.8782242
 kinross,Kinross,Gert Sibande District,Mpumalanga,-26.40345,29.096653853383458
 kirstenhof,Kirstenhof,City of Cape Town District,Western Cape,-34.07222055555556,18.455180022222223
-klapmuts,Klapmuts,Cape Winelands District,Western Cape,-33.7711,18.848468087557606
-klawer,Klawer,West Coast District,Western Cape,-31.8475,18.562101711026617
+klapmuts,Klapmuts,Cape Winelands District,Western Cape,-33.8064356,18.8635018
+klawer,Klawer,West Coast District,Western Cape,-31.7724678,18.6249247
 kleinbulhoek,Kleinbulhoek,Chris Hani District,Eastern Cape,-32.1431,26.607518296294295
 kleinmond,Kleinmond,Overberg District,Western Cape,-34.33865,19.009001914893616
-kleinsee,Kleinsee,Namakwa District,Northern Cape,-29.8062,17.23042607055961
-kleinvlei,Kleinvlei,City of Cape Town District,Western Cape,-34.00155,18.71906505974112
+kleinsee,Kleinsee,Namakwa District,Northern Cape,-29.6797807,17.0706379
+kleinvlei,Kleinvlei,City of Cape Town District,Western Cape,-33.98823171111111,18.71880827777778
 klerksdorp,Klerksdorp,Dr Kenneth Kaunda District,North West,-26.8640843,26.6632928
 klerkskraal,Klerkskraal,Dr Kenneth Kaunda District,North West,-26.251653883333333,27.163501983333333
 klipgat,Klipgat,Bojanala District,North West,-25.4729207,27.98429294
@@ -482,7 +482,7 @@ kliprivier,Kliprivier,Sedibeng District,Gauteng,-26.42015434,28.0845306
 kliptown,Kliptown,Johannesburg District,Gauteng,-26.282133500000004,27.888277499999997
 knysna,Knysna,Garden Route District,Western Cape,-34.0359759,23.0515831
 koffiefontein,Koffiefontein,Xhariep District,Free State,-29.4095311,25.0034297
-kokstad,Kokstad,Harry Gwala District,KwaZulu-Natal,-30.511249999999997,29.39387919191919
+kokstad,Kokstad,Harry Gwala District,KwaZulu-Natal,-30.57502636,29.44355516
 kolomane,Kolomane,Amathole District,Eastern Cape,-32.4126,26.77322430875576
 komaggas,Komaggas,Namakwa District,Northern Cape,-29.74945,17.532970543009235
 komani,Komani,Chris Hani District,Eastern Cape,-31.951349999999998,26.80524078125
@@ -491,17 +491,17 @@ kommissiepoort,Kommissiepoort,Thabo Mofutsanyana District,Free State,-29.32425,2
 koopmansfontein,Koopmansfontein,Frances Baard District,Northern Cape,,
 kopanong,Kopanong,Mangaung District,Free State,-29.191,26.259339393939392
 koppies,Koppies,Fezile Dabi District,Free State,-27.2447938,27.5756156
-koster,Koster,Bojanala District,North West,-25.862450000000003,26.863614037433152
+koster,Koster,Bojanala District,North West,-25.865081614285714,26.897578600000003
 kraaifontein,Kraaifontein,City of Cape Town District,Western Cape,-33.8569556,18.7270979
 kranskop,Kranskop,Umzinyathi District,KwaZulu-Natal,-28.9566,30.87792996075546
 kriel,Kriel,Nkangala District,Mpumalanga,-26.2388,29.190186742424242
 kroonstad,Kroonstad,Fezile Dabi District,Free State,-27.668765590909093,27.2346454
 krugersdorp,Krugersdorp,West Rand District,Gauteng,-26.09953187894737,27.766345447368423
 kugompo,Kugompo,Buffalo City District,Eastern Cape,-33.044650000000004,27.793403333333323
-kuilsrivier,Kuilsrivier,City of Cape Town District,Western Cape,-33.94725,18.6986843330329
+kuilsrivier,Kuilsrivier,City of Cape Town District,Western Cape,-33.9322744,18.6827791
 kuruman,Kuruman,John Taolo Gaetsewe District,Northern Cape,-27.4589214,23.4328097
 kuyasa,Kuyasa,Pixley ka Seme District,Northern Cape,-30.72475,25.11298794924338
-kwa-thema,Kwa Thema,Ekurhuleni District,Gauteng,-26.2964,28.398274074074074
+kwa-thema,Kwa Thema,Ekurhuleni District,Gauteng,-26.2789437,28.3942815
 kwaaiman,Kwaaiman,OR Tambo District,Eastern Cape,-31.98995,28.972036131072144
 kwabhaca,KwaBhaca,Alfred Nzo District,Eastern Cape,-30.838700000000003,28.89680701219512
 kwadabeka,Kwadabeka,eThekwini District,KwaZulu-Natal,-29.78155,30.908457236842104
@@ -511,45 +511,45 @@ kwaggafontein,Kwaggafontein,Nkangala District,Mpumalanga,-25.3363,28.94381282883
 kwamakhutha,Kwamakhutha,eThekwini District,KwaZulu-Natal,-30.0375,30.842371678321676
 kwamaqoma,KwaMaqoma,Amathole District,Eastern Cape,-32.776978480000004,26.6354677
 kwamashu-e,Kwamashu E,eThekwini District,KwaZulu-Natal,-29.74455,30.98546942640693
-kwambonambi,Kwambonambi,King Cetshwayo District,KwaZulu-Natal,-28.54135,32.14505170940171
+kwambonambi,Kwambonambi,King Cetshwayo District,KwaZulu-Natal,-28.52004295,32.1359730375
 kwamhlanga,Kwamhlanga,Nkangala District,Mpumalanga,-25.4337291,28.7156995
 kwamsane,Kwamsane,Umkhanyakude District,KwaZulu-Natal,-28.2877,32.13183408018868
 kwandengane,Kwandengane,Alfred Nzo District,Eastern Cape,-31.0152,29.803430490523972
 kwandengezi,Kwandengezi,eThekwini District,KwaZulu-Natal,-29.875799999999998,30.74237145669291
-kwanobuhle,Kwanobuhle,Nelson Mandela District,Eastern Cape,-33.81635,25.380260324675326
+kwanobuhle,Kwanobuhle,Nelson Mandela District,Eastern Cape,-33.81418594,25.397752779999998
 kwanojoli,Kwanojoli,Sarah Baartman District,Eastern Cape,-32.815799999999996,25.51867348993288
 kwanokuthula,Kwanokuthula,Garden Route District,Western Cape,-34.0708,23.2769368852459
-kwanonqaba,Kwanonqaba,Garden Route District,Western Cape,-34.0989,21.831977408906884
-kwazakele,Kwazakele,Nelson Mandela District,Eastern Cape,-33.866699999999994,25.57139248704663
-laaiplek,Laaiplek,West Coast District,Western Cape,-32.75545,18.3360626529052
+kwanonqaba,Kwanonqaba,Garden Route District,Western Cape,-34.0185727,21.7602451
+kwazakele,Kwazakele,Nelson Mandela District,Eastern Cape,-33.8763732,25.583008311764704
+laaiplek,Laaiplek,West Coast District,Western Cape,-32.7710056,18.1563923
 ladismith,Ladismith,Garden Route District,Western Cape,-33.67645,21.193949877712285
 lady-grey,Lady Grey,Joe Gqabi District,Eastern Cape,-30.7118367,27.2093651
-ladybrand,Ladybrand,Thabo Mofutsanyana District,Free State,-29.189349999999997,27.4342442513369
-ladysmith,Ladysmith,Uthukela District,KwaZulu-Natal,-28.5653,29.736373392795752
+ladybrand,Ladybrand,Thabo Mofutsanyana District,Free State,-29.1958457,27.4568215
+ladysmith,Ladysmith,Uthukela District,KwaZulu-Natal,-28.5612741625,29.7786646375
 laersdrift,Laersdrift,Nkangala District,Mpumalanga,-25.4244,29.821117068273093
-laingsburg,Laingsburg,Central Karoo District,Western Cape,-33.09495,20.922000248086434
+laingsburg,Laingsburg,Central Karoo District,Western Cape,-33.19731808888889,20.859485244444443
 lambertsbaai,Lambertsbaai,West Coast District,Western Cape,-32.0997,18.401998126614988
 lamontville,Lamontville,eThekwini District,KwaZulu-Natal,-29.94255,30.939101785714286
 langa,Langa,City of Cape Town District,Western Cape,-33.943650000000005,18.52915019927536
-langebaan,Langebaan,West Coast District,Western Cape,-33.1489,18.15536176470588
+langebaan,Langebaan,West Coast District,Western Cape,-33.09293676666667,18.033548833333334
 langlaagte,Langlaagte,Johannesburg District,Gauteng,-26.2079532,27.98449065
 lansdowne,Lansdowne,City of Cape Town District,Western Cape,-33.990378125,18.505091758333332
 laudium,Laudium,Tshwane District,Gauteng,-25.785553614285714,28.097950314285715
 leboeng,Leboeng,Sekhukhune District,Limpopo,-24.543,30.535573727422005
 lebowakgomo,Lebowakgomo,Capricorn District,Limpopo,-24.3336,29.56871586021505
-leeu-gamka,Leeu Gamka,Central Karoo District,Western Cape,-32.6162,21.600828045262595
+leeu-gamka,Leeu Gamka,Central Karoo District,Western Cape,-32.66240815384616,21.519310307692308
 leeudoringstad,Leeudoringstad,Dr Kenneth Kaunda District,North West,-27.24845,26.321364726027397
 lehurutshe,Lehurutshe,Ngaka Modiri Molema District,North West,-25.42125,25.835269517579285
 lenasia,Lenasia,Johannesburg District,Gauteng,-26.32208917894737,27.82473205789474
 lenasia-south,Lenasia South,Johannesburg District,Gauteng,-26.394368236363633,27.85899990909091
 lentegeur,Lentegeur,City of Cape Town District,Western Cape,-34.02155,18.611572899159665
-lephalale,Lephalale,Waterberg District,Limpopo,-23.5868,27.534952030162415
+lephalale,Lephalale,Waterberg District,Limpopo,-23.6784871,27.7347913
 leslie,Leslie,Gert Sibande District,Mpumalanga,-26.4253,28.912828019456683
-lethabong,Lethabong,Bojanala District,North West,-25.41185,27.47281502873563
+lethabong,Lethabong,Bojanala District,North West,-25.436132500000003,27.508957585714285
 letlhabile,Letlhabile,Bojanala District,North West,-25.433799999999998,27.86311633089133
 letsitele,Letsitele,Mopani District,Limpopo,-23.893873,30.3922725
 levubu,Levubu,Vhembe District,Limpopo,-23.0785,30.25258957746479
-libode,Libode,OR Tambo District,Eastern Cape,-31.43175,29.062724775763357
+libode,Libode,OR Tambo District,Eastern Cape,-31.5396133,29.0155419
 lichtenburg,Lichtenburg,Ngaka Modiri Molema District,North West,-26.1509841,26.1589059
 lime-acres,Lime Acres,ZF Mgcawu District,Northern Cape,-28.4026,23.550397908293753
 linden,Linden,Johannesburg District,Gauteng,-26.119311077777777,27.993655611111112
@@ -559,20 +559,20 @@ loate,Loate,Tshwane District,Gauteng,-25.495033136363634,28.073755545454546
 loeriesfontein,Loeriesfontein,Namakwa District,Northern Cape,-30.5124,19.434057333524684
 lomanyaneng,Lomanyaneng,Ngaka Modiri Molema District,North West,-25.894981039999998,25.65944818
 lothair,Lothair,Gert Sibande District,Mpumalanga,-26.39067080909091,30.44036451818182
-louwsburg,Louwsburg,Zululand District,KwaZulu-Natal,-27.584049999999998,31.313824174495718
+louwsburg,Louwsburg,Zululand District,KwaZulu-Natal,-27.5806515,31.2814972
 low-s-creek,Low's Creek,Ehlanzeni District,Mpumalanga,-25.684800000000003,31.285625000000003
-loxton,Loxton,Pixley ka Seme District,Northern Cape,-31.47375,22.286284177639054
+loxton,Loxton,Pixley ka Seme District,Northern Cape,-31.477130266666666,22.350080000000002
 luckhoff,Luckhoff,Xhariep District,Free State,-29.7972,24.744169201296785
 lukholweni,Lukholweni,Alfred Nzo District,Eastern Cape,-30.59635,28.869271078431375
-lulekani,Lulekani,Mopani District,Limpopo,-23.67495,31.056095029809185
+lulekani,Lulekani,Mopani District,Limpopo,-23.8664969,31.0808558
 lusikisiki,Lusikisiki,OR Tambo District,Eastern Cape,-31.3765,29.6466
 lutzville,Lutzville,West Coast District,Western Cape,-31.4183,18.185310575427682
 lwandle,Lwandle,City of Cape Town District,Western Cape,-34.11559334,18.86734612
 lydenburg,Lydenburg,Ehlanzeni District,Mpumalanga,-25.09642198,30.452832360000002
-lyttelton,Lyttelton,Tshwane District,Gauteng,-25.865650000000002,28.24776700680272
+lyttelton,Lyttelton,Tshwane District,Gauteng,-25.83879,28.19875
 maake,Maake,Mopani District,Limpopo,-24.149549999999998,30.30383806189142
 maartenshoop,Maartenshoop,Ehlanzeni District,Mpumalanga,-25.1156,30.20581962616823
-mabeskraal,Mabeskraal,Bojanala District,North West,-25.16095,26.78735032867753
+mabeskraal,Mabeskraal,Bojanala District,North West,-25.16960292,26.75397888
 mabopane,Mabopane,Tshwane District,Gauteng,-25.51115206,28.056939840000002
 macassar,Macassar,City of Cape Town District,Western Cape,-34.0612975,18.7625956
 machadodorp,Machadodorp,Nkangala District,Mpumalanga,-25.587600000000002,30.20231550016799
@@ -581,14 +581,14 @@ madadeni,Madadeni,Amajuba District,KwaZulu-Natal,-27.759549999999997,30.07096852
 madeira,Madeira,OR Tambo District,Eastern Cape,-31.5688,28.802725214676034
 madibogo,Madibogo,Ngaka Modiri Molema District,North West,-26.422046239999997,25.15066302
 madikwe,Madikwe,Bojanala District,North West,-25.35160074285714,26.524552699999997
-mafube,Mafube,Fezile Dabi District,Free State,-27.2771,28.488619021739133
+mafube,Mafube,Fezile Dabi District,Free State,-27.2683016875,28.5032040875
 magaliesburg,Magaliesburg,West Rand District,Gauteng,-26.017850000000003,27.52922632141469
 magatle,Magatle,Capricorn District,Limpopo,-24.511200000000002,29.388004061988028
 magudu,Magudu,Zululand District,KwaZulu-Natal,-27.545800011111112,31.648512977777777
 mahamba,Mahamba,Gert Sibande District,Mpumalanga,-27.21685,31.111825367647057
 mahikeng,Mahikeng,Ngaka Modiri Molema District,North West,-25.750300000000003,25.645330484214483
 mahlabathini,Mahlabathini,Zululand District,KwaZulu-Natal,-28.2339342,31.468933540000002
-mahwelereng,Mahwelereng,Waterberg District,Limpopo,-23.993000000000002,28.895410775862068
+mahwelereng,Mahwelereng,Waterberg District,Limpopo,-24.1553287,28.9832095
 maitland,Maitland,City of Cape Town District,Western Cape,-33.923705677777775,18.483219177777777
 majola,Majola,OR Tambo District,Eastern Cape,,
 makapanstad,Makapanstad,Bojanala District,North West,-25.228,28.143994863940463
@@ -601,7 +601,7 @@ makwane,Makwane,Thabo Mofutsanyana District,Free State,-28.488799999999998,28.91
 makwassie,Makwassie,Dr Kenneth Kaunda District,North West,-27.4755,25.9660362020202
 malamulele,Malamulele,Vhembe District,Limpopo,-23.02825,30.7479838671875
 maleboho,Maleboho,Capricorn District,Limpopo,-22.95635,28.939268749999997
-malelane,Malelane,Ehlanzeni District,Mpumalanga,-25.54405,31.540530142857143
+malelane,Malelane,Ehlanzeni District,Mpumalanga,-25.4952578,31.510696
 maletswai,Maletswai,Joe Gqabi District,Eastern Cape,-30.69419466,26.6918268
 malipsdrift,Malipsdrift,Capricorn District,Limpopo,-24.21065,29.864126447740112
 malmesbury,Malmesbury,West Coast District,Western Cape,-33.45341591052632,18.729774384210526
@@ -618,7 +618,7 @@ maphumulo,Maphumulo,Ilembe District,KwaZulu-Natal,-29.15715,31.14134921875
 mara,Mara,Vhembe District,Limpopo,-22.9421,29.328667330034424
 marble-hall,Marble Hall,Sekhukhune District,Limpopo,-24.96245,29.290234210526314
 mareetsane,Mareetsane,Ngaka Modiri Molema District,North West,-26.1747,25.343020029589166
-margate,Margate,Ugu District,KwaZulu-Natal,-30.89,30.27680424430642
+margate,Margate,Ugu District,KwaZulu-Natal,-30.8634873,30.364053
 mariannhill,Mariannhill,eThekwini District,KwaZulu-Natal,-29.85855,30.809560937500002
 marikana,Marikana,Bojanala District,North West,-25.7050041,27.4863218
 marquard,Marquard,Thabo Mofutsanyana District,Free State,-28.6654174,27.4259962
@@ -631,8 +631,8 @@ matatiele,Matatiele,Alfred Nzo District,Eastern Cape,-30.3545,28.878474502234866
 matlala,Matlala,Capricorn District,Limpopo,-23.564549999999997,29.066254061045097
 matlelerekeng,Matlelerekeng,Sekhukhune District,Limpopo,-24.96835,28.988318361453203
 matsulu,Matsulu,Ehlanzeni District,Mpumalanga,-25.51245,31.321782652916077
-maxesibeni,MaXesibeni,Alfred Nzo District,Eastern Cape,-30.750549999999997,29.362786287845548
-maydon-wharf,Maydon Wharf,Kwazulu-Natal: ports of entry: Sea,KwaZulu-Natal,-29.8819,31.02345102040816
+maxesibeni,MaXesibeni,Alfred Nzo District,Eastern Cape,-30.8107914,29.3693006
+maydon-wharf,Maydon Wharf,Kwazulu-Natal: ports of entry: Sea,KwaZulu-Natal,-29.8624247,31.0217071
 mayflower,Mayflower,Gert Sibande District,Mpumalanga,-26.2622,30.820004827586207
 mayville-kzn,Mayville-Kzn,eThekwini District,KwaZulu-Natal,-29.83765,30.9947652963882
 mbazwana,Mbazwana,Umkhanyakude District,KwaZulu-Natal,-27.54985,32.54324048387097
@@ -651,18 +651,18 @@ melmoth,Melmoth,King Cetshwayo District,KwaZulu-Natal,-28.556800000000003,31.432
 meloding,Meloding,Lejweleputswa District,Free State,-28.1393,26.896610000000003
 memel,Memel,Thabo Mofutsanyana District,Free State,-27.66205,29.509547610294117
 meyerton,Meyerton,Sedibeng District,Gauteng,-26.588099999999997,28.068881435643565
-mfuleni,Mfuleni,City of Cape Town District,Western Cape,-33.99065,18.66707210297877
+mfuleni,Mfuleni,City of Cape Town District,Western Cape,-33.98107468888889,18.687032022222223
 mhala,Mhala,Ehlanzeni District,Mpumalanga,-24.440350000000002,31.30471986119941
 mhluzi,Mhluzi,Nkangala District,Mpumalanga,-25.74255,29.37658077651515
 mid-illovo,Mid Illovo,Umgungundlovu District,KwaZulu-Natal,-29.96590306785714,30.515084210714285
 middelburg-ec,Middelburg(EC),Chris Hani District,Eastern Cape,-31.60785,25.025921080727546
-middelburg-mpumalang,Middelburg Mpumalang,Nkangala District,Mpumalanga,-25.6521,29.529918434343436
-middelpos,Middelpos,Namakwa District,Northern Cape,-31.99135,20.025943009118542
-middledrift,Middledrift,Amathole District,Eastern Cape,-32.762100000000004,26.98680476190476
+middelburg-mpumalang,Middelburg Mpumalang,Nkangala District,Mpumalanga,-25.4308237,29.413417
+middelpos,Middelpos,Namakwa District,Northern Cape,-31.90626835714286,20.23189101428571
+middledrift,Middledrift,Amathole District,Eastern Cape,-32.81957904,26.9902236
 midrand,Midrand,Johannesburg District,Gauteng,-25.993282485714285,28.120088742857142
 milnerton,Milnerton,City of Cape Town District,Western Cape,-33.87595777142857,18.50154654285714
 mitchells-plain,Mitchells Plain,City of Cape Town District,Western Cape,-34.055899999999994,18.617363821839078
-mkhuze,Mkhuze,Umkhanyakude District,KwaZulu-Natal,-27.63725,32.14034147418479
+mkhuze,Mkhuze,Umkhanyakude District,KwaZulu-Natal,-27.624117,32.0287623
 mlungisi,Mlungisi,Chris Hani District,Eastern Cape,-31.91095414,26.86517978
 mmabatho,Mmabatho,Ngaka Modiri Molema District,North West,-25.85905,25.495742261904763
 mmakau,Mmakau,Bojanala District,North West,-25.64265,27.9206721911856
@@ -695,7 +695,7 @@ morokweng,Morokweng,Dr Ruth Segomotsi Mompati District,North West,-26.2085,23.52
 mossel-bay,Mossel Bay,Garden Route District,Western Cape,-34.181188,22.1406853
 motetema,Motetema,Sekhukhune District,Limpopo,-25.01045,29.510007943006563
 motherwell,Motherwell,Nelson Mandela District,Eastern Cape,-33.7965845,25.584199919999996
-mothibistad,Mothibistad,John Taolo Gaetsewe District,Northern Cape,-27.3442,23.674503546099288
+mothibistad,Mothibistad,John Taolo Gaetsewe District,Northern Cape,-27.3973951,23.4907236
 mothotlung,Mothotlung,Bojanala District,North West,-25.5762,27.909170094393595
 motswedi,Motswedi,Ngaka Modiri Molema District,North West,-25.052950000000003,25.90964266088214
 mount-road,Mount Road,Nelson Mandela District,Eastern Cape,-33.95528553076923,25.594683053846154
@@ -713,22 +713,22 @@ msinsini,Msinsini,Ugu District,KwaZulu-Natal,-30.458,30.387073684210527
 msobomvu,Msobomvu,Amathole District,Eastern Cape,-32.28295,28.189073922413797
 mthatha,Mthatha,OR Tambo District,Eastern Cape,-31.58190394444445,28.772096677777782
 mtontsasa,Mtontsasa,OR Tambo District,Eastern Cape,-31.2145,29.80368863636364
-mtubatuba,Mtubatuba,Umkhanyakude District,KwaZulu-Natal,-28.189799999999998,32.432645588235296
+mtubatuba,Mtubatuba,Umkhanyakude District,KwaZulu-Natal,-28.4193815,32.1846019
 mtunzini,Mtunzini,King Cetshwayo District,KwaZulu-Natal,-28.88975,31.738097628458497
 muden,Muden,Umzinyathi District,KwaZulu-Natal,-28.974890099999996,30.367666900000003
 muizenberg,Muizenberg,City of Cape Town District,Western Cape,-34.10876978,18.466606140000003
 muldersdrift,Muldersdrift,West Rand District,Gauteng,-26.0381312,27.8508261
-murraysburg,Murraysburg,Central Karoo District,Western Cape,-32.0175,23.617637334393216
+murraysburg,Murraysburg,Central Karoo District,Western Cape,-31.9646476,23.7614046
 musina,Musina,Vhembe District,Limpopo,-22.45065,29.994967087774192
 muswodi,Muswodi,Vhembe District,Limpopo,-22.55535,30.480800000000002
-mutale,Mutale,Vhembe District,Limpopo,-22.698349999999998,30.465664781491004
+mutale,Mutale,Vhembe District,Limpopo,-22.734575508333332,30.52309325
 muyexe,Muyexe,Mopani District,Limpopo,-23.317149999999998,30.92994094213227
 mzamba,Mzamba,Alfred Nzo District,Eastern Cape,-31.0748981875,30.18439044375
 nababeep,Nababeep,Namakwa District,Northern Cape,-29.587652383333335,17.786078866666667
 naboomspruit,Naboomspruit,Waterberg District,Limpopo,-24.405949999999997,28.665868645251393
 naledi,Naledi,Johannesburg District,Gauteng,-26.254291339999998,27.831896159999996
 namahadi,Namahadi,Thabo Mofutsanyana District,Free State,-28.61395,28.925190124293785
-namakgale,Namakgale,Mopani District,Limpopo,-23.979100000000003,30.965553830439227
+namakgale,Namakgale,Mopani District,Limpopo,-23.9328698,31.0280779
 napier,Napier,Overberg District,Western Cape,-34.42305,19.879433417273358
 navalsig,Navalsig,Mangaung District,Free State,-29.07325,26.31022596393035
 ndevana,Ndevana,Buffalo City District,Eastern Cape,-32.91951459,27.49030989
@@ -737,31 +737,31 @@ ndwedwe,Ndwedwe,Ilembe District,KwaZulu-Natal,-29.5103,30.8881
 nebo,Nebo,Sekhukhune District,Limpopo,-24.79685,29.705387596213054
 nelspruit,Nelspruit,Ehlanzeni District,Mpumalanga,-25.43975,30.897967155598536
 nemato,Nemato,Sarah Baartman District,Eastern Cape,-33.5433,26.864104642857143
-new-brighton,New Brighton,Nelson Mandela District,Eastern Cape,-33.89205,25.59414409090909
+new-brighton,New Brighton,Nelson Mandela District,Eastern Cape,-33.90761247142857,25.584400614285716
 new-hanover,New Hanover,Umgungundlovu District,KwaZulu-Natal,-29.333,30.500893085106384
 newark,Newark,Ilembe District,KwaZulu-Natal,-29.20695,31.367328161764704
 newcastle,Newcastle,Amajuba District,KwaZulu-Natal,-27.7606523,29.9382555
 newlands-east,Newlands East,eThekwini District,KwaZulu-Natal,-29.7850901,30.9748368
-ngangelizwe,Ngangelizwe,OR Tambo District,Eastern Cape,-31.655250000000002,28.803532954545453
+ngangelizwe,Ngangelizwe,OR Tambo District,Eastern Cape,-31.6051979,28.7957184
 ngcobo,Ngcobo,Chris Hani District,Eastern Cape,-31.73435,28.0995439516129
 ngodwana,Ngodwana,Ehlanzeni District,Mpumalanga,-25.57054992857143,30.67423438571429
 ngome,Ngome,Zululand District,KwaZulu-Natal,-27.832923585714287,31.389335871428575
 ngqamakhwe,Ngqamakhwe,Amathole District,Eastern Cape,-32.222899999999996,27.97918198924731
 ngqayi,Ngqayi,Joe Gqabi District,Eastern Cape,-30.91395,28.502688796248044
-ngqeleni,Ngqeleni,OR Tambo District,Eastern Cape,-31.7313,29.071568421052632
+ngqeleni,Ngqeleni,OR Tambo District,Eastern Cape,-31.6718848,29.0324075
 nhlanhleni,Nhlanhleni,Umzinyathi District,KwaZulu-Natal,-28.58845,30.392939816433568
 niekerkshoop,Niekerkshoop,Pixley ka Seme District,Northern Cape,-29.23875,22.81154001934236
 nietverdiend,Nietverdiend,Ngaka Modiri Molema District,North West,-24.96105,26.213534753363227
 nieuwoudtville,Nieuwoudtville,Namakwa District,Northern Cape,-31.511200000000002,19.216745694196362
 nigel,Nigel,Ekurhuleni District,Gauteng,-26.43555,28.532144972666927
 nkandla,Nkandla,King Cetshwayo District,KwaZulu-Natal,-28.64565,31.126941176470588
-noenieput,Noenieput,ZF Mgcawu District,Northern Cape,-27.5334,20.496019860238253
+noenieput,Noenieput,ZF Mgcawu District,Northern Cape,-27.51308512,20.142688220000004
 nondweni,Nondweni,Umzinyathi District,KwaZulu-Natal,-28.174799999999998,30.80890147058824
 nongoma,Nongoma,Zululand District,KwaZulu-Natal,-27.89856231,31.64683321
 norkempark,Norkempark,Ekurhuleni District,Gauteng,-26.06125,28.211925903614457
 normandien,Normandien,Amajuba District,KwaZulu-Natal,-27.98704179090909,29.780397590909093
 northam,Northam,Waterberg District,Limpopo,-24.9601007,27.264003
-norvalspont,Norvalspont,Pixley ka Seme District,Northern Cape,-30.644849999999998,25.387161893258742
+norvalspont,Norvalspont,Pixley ka Seme District,Northern Cape,-30.632225299999998,25.450838859999998
 norwood,Norwood,Johannesburg District,Gauteng,-26.161293829411765,28.077994229411765
 nottingham-road,Nottingham Road,Umgungundlovu District,KwaZulu-Natal,-29.3515397,29.9909591
 noupoort,Noupoort,Pixley ka Seme District,Northern Cape,-31.203249999999997,24.958728688524594
@@ -770,46 +770,46 @@ nquthu,Nquthu,Umzinyathi District,KwaZulu-Natal,-28.369149999999998,30.696193409
 nqweba,Nqweba,Sarah Baartman District,Eastern Cape,-33.3989055,25.444066040000003
 nsuze,Nsuze,Ilembe District,KwaZulu-Natal,-29.3409,30.975064082969432
 ntabamhlophe,Ntabamhlophe,Uthukela District,KwaZulu-Natal,-29.1668,29.514376136363637
-ntabankulu,Ntabankulu,Alfred Nzo District,Eastern Cape,-31.0671,29.209586993927125
+ntabankulu,Ntabankulu,Alfred Nzo District,Eastern Cape,-30.95853,29.3027131
 ntabethemba,Ntabethemba,Chris Hani District,Eastern Cape,-32.06625,26.458131521739134
 ntabozuko,Ntabozuko,Buffalo City District,Eastern Cape,-32.8786497,27.573009539999997
 ntambanana,Ntambanana,King Cetshwayo District,KwaZulu-Natal,-28.5575,31.800515571473063
 ntuzuma,Ntuzuma,eThekwini District,KwaZulu-Natal,-29.734561055555552,30.950946294444446
 nuwerus,Nuwerus,West Coast District,Western Cape,-30.9638,18.41756213870807
 nxuba,Nxuba,Chris Hani District,Eastern Cape,-32.1750694875,25.62574275
-nyanga,Nyanga,City of Cape Town District,Western Cape,-33.997600000000006,18.59185660919539
-nyoni,Nyoni,Ilembe District,KwaZulu-Natal,-29.08365,31.49713234234234
+nyanga,Nyanga,City of Cape Town District,Western Cape,-33.9897126,18.5916536
+nyoni,Nyoni,Ilembe District,KwaZulu-Natal,-29.079683423529413,31.463215082352946
 ocean-view,Ocean View,City of Cape Town District,Western Cape,-34.14418786153846,18.346445069230768
-odendaalsrus,Odendaalsrus,Lejweleputswa District,Free State,-27.7763,26.817689562944217
-ogies,Ogies,Nkangala District,Mpumalanga,-26.175800000000002,29.000553216374268
+odendaalsrus,Odendaalsrus,Lejweleputswa District,Free State,-27.8743942,26.6857231
+ogies,Ogies,Nkangala District,Mpumalanga,-26.0510101,29.0528929
 ohrigstad,Ohrigstad,Sekhukhune District,Limpopo,-24.738950000000003,30.52869560684161
 olievenhoutbosch,Olievenhoutbosch,Tshwane District,Gauteng,-25.8955,28.074489130434785
-olifantsfontein,Olifantsfontein,Ekurhuleni District,Gauteng,-25.98155,28.3130544527897
+olifantsfontein,Olifantsfontein,Ekurhuleni District,Gauteng,-25.95149,28.23218
 olifantshoek,Olifantshoek,John Taolo Gaetsewe District,Northern Cape,-27.9472276,22.7385562
 onseepkans,Onseepkans,Namakwa District,Northern Cape,-28.79995,19.54357231254147
 or-tambo-intern-airp,OR Tambo Intern Airp,Gauteng: ports of entry: Air,Gauteng,-26.13595,28.242231571146245
-orange-farms,Orange Farms,Sedibeng District,Gauteng,-26.5076,27.74685762664165
+orange-farms,Orange Farms,Sedibeng District,Gauteng,-26.478250120000002,27.867125320000003
 oranjeville,Oranjeville,Fezile Dabi District,Free State,-26.9890537,28.2042703
 orkney,Orkney,Dr Kenneth Kaunda District,North West,-27.03255,26.498950059665873
 orlando,Orlando,Johannesburg District,Gauteng,-26.2389632875,27.9189957
 osizweni,Osizweni,Amajuba District,KwaZulu-Natal,-27.7902778,30.1290075
 ottosdal,Ottosdal,Ngaka Modiri Molema District,North West,-26.7592,25.906041791044778
-ottoshoop,Ottoshoop,Ngaka Modiri Molema District,North West,-25.722,25.88607379064235
+ottoshoop,Ottoshoop,Ngaka Modiri Molema District,North West,-25.7512559,25.9623724
 oudtshoorn,Oudtshoorn,Garden Route District,Western Cape,-33.6114,22.152164376423766
-paarl,Paarl,Cape Winelands District,Western Cape,-33.70905,19.0861705399061
+paarl,Paarl,Cape Winelands District,Western Cape,-33.7113298375,18.9939589875
 paarl-east,Paarl East,Cape Winelands District,Western Cape,-33.7113298375,18.9939589875
 pabalello,Pabalello,ZF Mgcawu District,Northern Cape,-28.434849999999997,21.20620427139037
 pacaltsdorp,Pacaltsdorp,Garden Route District,Western Cape,-34.02245,22.458765281593408
 paddock,Paddock,Ugu District,KwaZulu-Natal,-30.75852069,30.25008211
 palmietfontein,Palmietfontein,Joe Gqabi District,Eastern Cape,-30.4361,27.466791190476187
-pampierstat,Pampierstat,Frances Baard District,Northern Cape,-27.768900000000002,24.692153639558235
-park-road,Park Road,Mangaung District,Free State,-29.200400000000002,26.095419166666666
+pampierstat,Pampierstat,Frances Baard District,Northern Cape,-27.7709658,24.6901738
+park-road,Park Road,Mangaung District,Free State,-29.1200249,26.211441166666663
 parkview,Parkview,Johannesburg District,Gauteng,-26.159467139999997,28.02650102
 parow,Parow,City of Cape Town District,Western Cape,-33.90480383529412,18.595591311764707
 parys,Parys,Fezile Dabi District,Free State,-26.8982181,27.4563381
 patensie,Patensie,Sarah Baartman District,Eastern Cape,-33.6935,24.673173464606815
-paterson,Paterson,Sarah Baartman District,Eastern Cape,-33.4303,25.899767100935996
-paul-roux,Paul Roux,Thabo Mofutsanyana District,Free State,-28.2915,27.93895207692308
+paterson,Paterson,Sarah Baartman District,Eastern Cape,-33.4397667,25.9698996
+paul-roux,Paul Roux,Thabo Mofutsanyana District,Free State,-28.2961228,27.9544139
 paulpietersburg,Paulpietersburg,Zululand District,KwaZulu-Natal,-27.4230037,30.8172546
 pearston,Pearston,Sarah Baartman District,Eastern Cape,-32.61794999999999,25.06832868228319
 peddie,Peddie,Amathole District,Eastern Cape,-33.2025,27.15223379917184
@@ -830,48 +830,48 @@ phokeng,Phokeng,Bojanala District,North West,-25.573169038461536,27.162675538461
 phola,Phola,Nkangala District,Mpumalanga,-25.96105,28.98821843300603
 pholile,Pholile,Alfred Nzo District,Eastern Cape,-30.40665,28.631201419805937
 phumalanga,Phumalanga,Joe Gqabi District,Eastern Cape,-30.60145,27.60855296296296
-phuthaditjhaba,Phuthaditjhaba,Thabo Mofutsanyana District,Free State,-28.40455,28.72433837326389
+phuthaditjhaba,Phuthaditjhaba,Thabo Mofutsanyana District,Free State,-28.5131575,28.8263177
 pienaar,Pienaar,Ehlanzeni District,Mpumalanga,-25.45045,31.258186428485615
 pienaarsrivier,Pienaarsrivier,Waterberg District,Limpopo,-25.202515883333334,28.29646861666667
 piet-plessis,Piet Plessis,Dr Ruth Segomotsi Mompati District,North West,-26.2517,24.35450039029357
 piet-retief,Piet Retief,Gert Sibande District,Mpumalanga,-27.0063098,30.8050795
 pietermaritzburg,Pietermaritzburg,Umgungundlovu District,KwaZulu-Natal,-29.6046812,30.3801052
-piketberg,Piketberg,West Coast District,Western Cape,-32.83995,18.7101350296094
+piketberg,Piketberg,West Coast District,Western Cape,-32.9061067,18.7547198
 pilgrim-s-rest,Pilgrim's Rest,Ehlanzeni District,Mpumalanga,-24.92225,30.728502056962025
 pinelands,Pinelands,City of Cape Town District,Western Cape,-33.92668262894737,18.50037970263158
 pinetown,Pinetown,eThekwini District,KwaZulu-Natal,-29.8185171,30.8723547
 plessislaer,Plessislaer,Umgungundlovu District,KwaZulu-Natal,-29.65495,30.29771125
-plettenberg-bay,Plettenberg Bay,Garden Route District,Western Cape,-33.947100000000006,23.455488002873558
+plettenberg-bay,Plettenberg Bay,Garden Route District,Western Cape,-34.0545748,23.3670262
 plooysburg,Plooysburg,Pixley ka Seme District,Northern Cape,-28.881500000000003,24.264121488764047
 pofadder,Pofadder,Namakwa District,Northern Cape,-29.3492,19.622371490741852
-point,Point,eThekwini District,KwaZulu-Natal,-29.864,31.04180946305157
+point,Point,eThekwini District,KwaZulu-Natal,-29.861863,31.0398673
 polokwane,Polokwane,Capricorn District,Limpopo,-23.98055,29.545564765060146
 pongola,Pongola,Zululand District,KwaZulu-Natal,-27.3562,31.44595410958904
 port-alfred,Port Alfred,Sarah Baartman District,Eastern Cape,-33.59032573076923,26.889414376923074
 port-edward,Port Edward,Ugu District,KwaZulu-Natal,-31.05205312857143,30.217298542857144
 port-nolloth,Port Nolloth,Namakwa District,Northern Cape,-29.129849999999998,17.155380233494363
 port-shepstone,Port Shepstone,Ugu District,KwaZulu-Natal,-30.7341165,30.4489104
-port-st-johns,Port St Johns,OR Tambo District,Eastern Cape,-31.6169,29.42019007601351
+port-st-johns,Port St Johns,OR Tambo District,Eastern Cape,-31.6302018,29.544079
 porterville,Porterville,West Coast District,Western Cape,-33.0116305,18.9929764
 postmasburg,Postmasburg,ZF Mgcawu District,Northern Cape,-28.3261,22.962618268597765
 potchefstroom,Potchefstroom,Dr Kenneth Kaunda District,North West,-26.71483122142857,27.094958585714288
-prestbury,Prestbury,Umgungundlovu District,KwaZulu-Natal,-29.61215,30.33003804563492
+prestbury,Prestbury,Umgungundlovu District,KwaZulu-Natal,-29.6068143,30.3382056
 pretoria-central,Pretoria Central,Tshwane District,Gauteng,-25.7483249,28.1855151
-pretoria-moot,Pretoria Moot,Tshwane District,Gauteng,-25.71725,28.214922710659224
+pretoria-moot,Pretoria Moot,Tshwane District,Gauteng,-25.712906,28.2160874
 pretoria-north,Pretoria North,Tshwane District,Gauteng,-25.6711225,28.1736743
 pretoria-west,Pretoria West,Tshwane District,Gauteng,-25.748135372727276,28.15825140909091
-prieska,Prieska,Pixley ka Seme District,Northern Cape,-29.7741,22.896293862589026
+prieska,Prieska,Pixley ka Seme District,Northern Cape,-29.67222334,22.74085416
 primrose,Primrose,Ekurhuleni District,Gauteng,-26.18795,28.171643624513038
 prince-albert,Prince Albert,Central Karoo District,Western Cape,-33.2193279,22.0284106
 prince-alfred-hamlet,Prince Alfred Hamlet,Cape Winelands District,Western Cape,-32.9407,19.409013501291987
-protea,Protea,Johannesburg District,Gauteng,-26.2679,27.793525930232555
+protea,Protea,Johannesburg District,Gauteng,-26.276516258333334,27.838598458333333
 pudimoe,Pudimoe,Dr Ruth Segomotsi Mompati District,North West,-27.3672,24.706708252427184
 punzana,Punzana,Buffalo City District,Eastern Cape,-33.045,27.477808955223882
 putfontein,Putfontein,Ekurhuleni District,Gauteng,-26.086199999999998,28.436922478991598
 qhasa,Qhasa,Alfred Nzo District,Eastern Cape,-30.97255,29.6371684981685
 qonce,Qonce,Buffalo City District,Eastern Cape,-32.871113199999996,27.39140811111111
 qumbu,Qumbu,OR Tambo District,Eastern Cape,-31.14,28.80976084417751
-qumrha,Qumrha,Amathole District,Eastern Cape,-32.6351,27.899734985468697
+qumrha,Qumrha,Amathole District,Eastern Cape,-32.57519115714286,27.89217272857143
 rabie-ridge,Rabie Ridge,Ekurhuleni District,Gauteng,-26.020625313888885,28.1712007
 rakgoadi,Rakgoadi,Sekhukhune District,Limpopo,-24.851599999999998,29.513233794295594
 randburg,Randburg,Johannesburg District,Gauteng,-26.076691161538463,27.99679619230769
@@ -880,7 +880,7 @@ rankin-s-pass,Rankin's Pass,Waterberg District,Limpopo,-24.5290244,27.9142014
 ratanda,Ratanda,Sedibeng District,Gauteng,-26.5536457,28.3278596
 ravensmead,Ravensmead,City of Cape Town District,Western Cape,-33.92227771176471,18.59732014117647
 rawsonville,Rawsonville,Cape Winelands District,Western Cape,-33.712999999999994,19.295483333333323
-reddersburg,Reddersburg,Xhariep District,Free State,-29.674599999999998,26.223208308157098
+reddersburg,Reddersburg,Xhariep District,Free State,-29.6529407,26.1671071
 redelinghuys,Redelinghuys,West Coast District,Western Cape,-32.5278,18.579630828220857
 reigerpark,Reigerpark,Ekurhuleni District,Gauteng,-26.222050000000003,28.21889838709678
 reitz,Reitz,Thabo Mofutsanyana District,Free State,-27.8178,28.490963157894736
@@ -889,7 +889,7 @@ rhodes,Rhodes,Joe Gqabi District,Eastern Cape,-30.853949999999998,27.96373105470
 richards-bay,Richards Bay,King Cetshwayo District,KwaZulu-Natal,-28.7485259,32.0558157
 richmond-c,Richmond(C),Pixley ka Seme District,Northern Cape,-31.3205,23.878641389158968
 richmond-kzn,Richmond-Kzn,Umgungundlovu District,KwaZulu-Natal,-29.916249999999998,30.260193965517246
-riebeeck-east,Riebeeck East,Sarah Baartman District,Eastern Cape,-33.124399999999994,26.11944408636977
+riebeeck-east,Riebeeck East,Sarah Baartman District,Eastern Cape,-33.203003,26.1530349
 riebeek-west,Riebeek West,West Coast District,Western Cape,-33.346000000000004,18.887718595041328
 riemvasmaak,Riemvasmaak,ZF Mgcawu District,Northern Cape,-28.4544813625,20.318604275
 rietbron,Rietbron,Sarah Baartman District,Eastern Cape,-32.90120585454545,23.152239509090908
@@ -916,14 +916,14 @@ rouxville,Rouxville,Xhariep District,Free State,-30.37445,26.800580357142856
 rust-de-winter,Rust De Winter,Waterberg District,Limpopo,-25.19705,28.576743305429176
 rustenburg,Rustenburg,Bojanala District,North West,-25.668320599999998,27.24827898
 saamboubrug,Saamboubrug,Capricorn District,Limpopo,-22.561993724999997,28.584702458333336
-sabie,Sabie,Ehlanzeni District,Mpumalanga,-25.1811,30.76559588302512
+sabie,Sabie,Ehlanzeni District,Mpumalanga,-25.0953174,30.7823758
 sakhile,Sakhile,Gert Sibande District,Mpumalanga,-26.972900000000003,29.212957657657658
 saldanha,Saldanha,West Coast District,Western Cape,-33.00949095,17.939453808333333
 samora-machel,Samora Machel,City of Cape Town District,Western Cape,-34.01747638888889,18.572711244444445
 sandringham,Sandringham,Johannesburg District,Gauteng,-26.136563,28.118223714285712
 sandton,Sandton,Johannesburg District,Gauteng,-26.079801969767445,28.061635709302326
-sannieshof,Sannieshof,Ngaka Modiri Molema District,North West,-26.5153,25.760831006240252
-saron,Saron,Cape Winelands District,Western Cape,-33.19085,19.020016753926704
+sannieshof,Sannieshof,Ngaka Modiri Molema District,North West,-26.529079,25.806452
+saron,Saron,Cape Winelands District,Western Cape,-33.18406555333333,18.99950822
 saselamani,Saselamani,Vhembe District,Limpopo,-22.83015,30.880413781079447
 sasolburg,Sasolburg,Fezile Dabi District,Free State,-26.8135696,27.8287849
 sawoti,Sawoti,Ugu District,KwaZulu-Natal,-30.27281894,30.490881159999997
@@ -932,9 +932,9 @@ schoemansdal,Schoemansdal,Ehlanzeni District,Mpumalanga,-25.73405,31.52910534348
 schweizer-reneke,Schweizer-Reneke,Dr Ruth Segomotsi Mompati District,North West,-27.133499999999998,25.38966613925667
 scottburgh,Scottburgh,Ugu District,KwaZulu-Natal,-30.336100000000002,30.71423940677966
 sea-point,Sea Point,City of Cape Town District,Western Cape,-33.90557531538462,18.399524453846155
-seafield,Seafield,Sarah Baartman District,Eastern Cape,-33.40635,26.952158750000002
+seafield,Seafield,Sarah Baartman District,Eastern Cape,-33.5306825,27.0472671
 sebayeng,Sebayeng,Capricorn District,Limpopo,-23.762749999999997,29.737995865479085
-sebenza,Sebenza,Ekurhuleni District,Gauteng,-26.0914,28.164924999999997
+sebenza,Sebenza,Ekurhuleni District,Gauteng,-26.1324114,28.1821608
 sebokeng,Sebokeng,Sedibeng District,Gauteng,-26.609179091666665,27.847965916666666
 secunda,Secunda,Gert Sibande District,Mpumalanga,-26.5435,29.167224160143512
 sekgosese,Sekgosese,Mopani District,Limpopo,-23.38925,30.149110319148935
@@ -952,7 +952,7 @@ sheepmoor,Sheepmoor,Gert Sibande District,Mpumalanga,-26.6832,30.378286707346255
 siloam,Siloam,Vhembe District,Limpopo,-22.874049999999997,30.20360084566596
 silverton,Silverton,Tshwane District,Gauteng,-25.73323,28.29628
 simon-s-town,Simon's Town,City of Cape Town District,Western Cape,-34.193330714285715,18.436487228571426
-sinoville,Sinoville,Tshwane District,Gauteng,-25.63765,28.23759465755166
+sinoville,Sinoville,Tshwane District,Gauteng,-25.6761094,28.2259256
 siyabuswa,Siyabuswa,Nkangala District,Mpumalanga,-25.151249999999997,28.997493851791532
 siyathemba,Siyathemba,John Taolo Gaetsewe District,Northern Cape,-27.89725,22.939882380094936
 skukuza,Skukuza,Ehlanzeni District,Mpumalanga,-24.75405,31.66866515258892
@@ -961,7 +961,7 @@ somerset-west,Somerset West,City of Cape Town District,Western Cape,-34.07675120
 sonskyn,Sonskyn,Mangaung District,Free State,,
 sophia-town,Sophia Town,Johannesburg District,Gauteng,-26.17305,27.977741666666667
 soshanguve,Soshanguve,Tshwane District,Gauteng,-25.53915,28.095787912689996
-southport,Southport,Ugu District,KwaZulu-Natal,-30.6396,30.469934551886794
+southport,Southport,Ugu District,KwaZulu-Natal,-30.6643602,30.509689
 soutpan,Soutpan,Mangaung District,Free State,-28.7214134,26.06069743333333
 springbok,Springbok,Namakwa District,Northern Cape,-29.6657940375,17.885220750000002
 springfontein,Springfontein,Xhariep District,Free State,-30.266260628571427,25.704833228571427
@@ -970,12 +970,12 @@ st-faiths,St Faiths,Ugu District,KwaZulu-Natal,-30.518500000000003,30.1617855212
 st-francis-bay,St Francis Bay,Sarah Baartman District,Eastern Cape,-34.1601,24.744146875
 st-helena-bay,St Helena Bay,West Coast District,Western Cape,-32.772,18.006819406291534
 standerton,Standerton,Gert Sibande District,Mpumalanga,-26.960250000000002,29.3621530707196
-stanford,Stanford,Overberg District,Western Cape,-34.468050000000005,19.50204125206441
+stanford,Stanford,Overberg District,Western Cape,-34.4388474,19.4577534
 steenberg,Steenberg,City of Cape Town District,Western Cape,-34.06529048421053,18.47630910526316
-steinkopf,Steinkopf,Namakwa District,Northern Cape,-29.213050000000003,17.769400225442833
-stella,Stella,Dr Ruth Segomotsi Mompati District,North West,-26.54235,24.875538652733553
+steinkopf,Steinkopf,Namakwa District,Northern Cape,-29.2665059,17.735574
+stella,Stella,Dr Ruth Segomotsi Mompati District,North West,-26.5494855,24.8622552
 stellenbosch,Stellenbosch,Cape Winelands District,Western Cape,-33.935582796153845,18.855917123076924
-sterkspruit,Sterkspruit,Joe Gqabi District,Eastern Cape,-30.59235,27.25889098128191
+sterkspruit,Sterkspruit,Joe Gqabi District,Eastern Cape,-30.5288884,27.3722688
 sterkstroom,Sterkstroom,Chris Hani District,Eastern Cape,-31.636200000000002,26.541843373493975
 steunmekaar,Steunmekaar,Xhariep District,Free State,-29.4544,25.577080573951434
 steve-vukile-tshwete,Steve Vukile Tshwete,Amathole District,Eastern Cape,-32.7216,27.486622401433696
@@ -983,8 +983,8 @@ steynsburg,Steynsburg,Joe Gqabi District,Eastern Cape,-31.21535,25.7577674982872
 steynsrus,Steynsrus,Fezile Dabi District,Free State,-27.936700000000002,27.548044579288025
 steytlerville,Steytlerville,Sarah Baartman District,Eastern Cape,-33.32748814,24.3418994
 stilfontein,Stilfontein,Dr Kenneth Kaunda District,North West,-26.8443234,26.7777335
-still-bay,Still Bay,Garden Route District,Western Cape,-34.32185,21.314234713755432
-storms-river,Storms River,Sarah Baartman District,Eastern Cape,-33.96215,23.90598257422402
+still-bay,Still Bay,Garden Route District,Western Cape,-34.37760944736842,21.41168327894737
+storms-river,Storms River,Sarah Baartman District,Eastern Cape,-33.9742676,23.8893994
 strand,Strand,City of Cape Town District,Western Cape,-34.115959786666664,18.832676293333336
 strandfontein,Strandfontein,City of Cape Town District,Western Cape,-34.071915,18.5767992
 struisbaai,Struisbaai,Overberg District,Western Cape,-34.8007001,20.0509645
@@ -999,27 +999,27 @@ sunrise,Sunrise,Pixley ka Seme District,Northern Cape,-30.6500184,24.0203841
 sunrise-view,Sunrise View,Lejweleputswa District,Free State,,
 sutherland,Sutherland,Namakwa District,Northern Cape,-32.36595,20.66043104719764
 suurbraak,Suurbraak,Overberg District,Western Cape,-34.0289,20.641963495992457
-swartberg,Swartberg,Harry Gwala District,KwaZulu-Natal,-30.17905,29.264463765822782
-swartkops,Swartkops,Nelson Mandela District,Eastern Cape,-33.7465,25.6659885701677
+swartberg,Swartberg,Harry Gwala District,KwaZulu-Natal,-30.2415325,29.3387157
+swartkops,Swartkops,Nelson Mandela District,Eastern Cape,-33.85149725,25.6043992375
 swartruggens,Swartruggens,Bojanala District,North West,-25.598950000000002,26.70754805223881
-swellendam,Swellendam,Overberg District,Western Cape,-34.21155,20.406592197802198
-sydenham,Sydenham,eThekwini District,KwaZulu-Natal,-29.8137,30.9767425
+swellendam,Swellendam,Overberg District,Western Cape,-34.02066141,20.44479032
+sydenham,Sydenham,eThekwini District,KwaZulu-Natal,-29.7977495,30.9355249
 tabase,Tabase,Joe Gqabi District,Eastern Cape,-30.50675,28.287058231707316
 table-bay-harbour,Table Bay Harbour,City of Cape Town District,Western Cape,-33.90999557777778,18.42458862222222
 table-view,Table View,City of Cape Town District,Western Cape,-33.82651058571429,18.489043057142858
 tafalehashe,Tafalehashe,City of Cape Town District,Western Cape,,
 tamara,Tamara,Buffalo City District,Eastern Cape,-33.0002,27.258690536585366
-tarkastad,Tarkastad,Chris Hani District,Eastern Cape,-31.978050000000003,26.181431076542225
+tarkastad,Tarkastad,Chris Hani District,Eastern Cape,-32.0070302,26.2573322
 tarlton,Tarlton,West Rand District,Gauteng,-26.05205,27.660152284946236
 taung,Taung,Dr Ruth Segomotsi Mompati District,North West,-27.56425,24.755172277568413
 taylors-halt,Taylors Halt,Umgungundlovu District,KwaZulu-Natal,-29.67615,30.15624008838384
 temba,Temba,Tshwane District,Gauteng,-25.388747883333334,28.26037596666667
-tembisa,Tembisa,Ekurhuleni District,Gauteng,-26.0002,28.227089189189186
+tembisa,Tembisa,Ekurhuleni District,Gauteng,-26.0258178,28.2086892375
 tembisa-south,Tembisa South,Ekurhuleni District,Gauteng,-26.0258178,28.2086892375
 thaba-nchu,Thaba-Nchu,Mangaung District,Free State,-29.371,26.864715806242366
 thabazimbi,Thabazimbi,Waterberg District,Limpopo,-24.679949999999998,27.32218458767874
 thabong,Thabong,Lejweleputswa District,Free State,-27.9738749,26.7805138
-the-barrage,The Barrage,Sedibeng District,Gauteng,-26.68705,27.668384888059702
+the-barrage,The Barrage,Sedibeng District,Gauteng,-26.7644451,27.6795764
 thembalethu,Thembalethu,Garden Route District,Western Cape,-34.00351654166666,22.485339204166667
 theunissen,Theunissen,Lejweleputswa District,Free State,-28.330399999999997,26.61265698566978
 thina-falls,Thina Falls,OR Tambo District,Eastern Cape,-31.209699999999998,29.006981919642858
@@ -1037,7 +1037,7 @@ tolwe,Tolwe,Capricorn District,Limpopo,-22.98603180909091,28.57513410909091
 tom-burke,Tom Burke,Waterberg District,Limpopo,-22.9637,28.113451576576576
 tonga,Tonga,Ehlanzeni District,Mpumalanga,-25.6884368,31.785389
 tongaat,Tongaat,eThekwini District,KwaZulu-Natal,-29.5789,31.125843888888888
-touws-river,Touws River,Cape Winelands District,Western Cape,-33.36835,20.050506533795783
+touws-river,Touws River,Cape Winelands District,Western Cape,-33.33907188181818,20.031921927272727
 town-hill,Town Hill,Umgungundlovu District,KwaZulu-Natal,-29.5738,30.351999999999997
 trichardt,Trichardt,Gert Sibande District,Mpumalanga,-26.47455,29.266228302099798
 trompsburg,Trompsburg,Xhariep District,Free State,-30.0201,25.90479905747319
@@ -1047,10 +1047,10 @@ tseseng,Tseseng,Thabo Mofutsanyana District,Free State,-28.686500000000002,28.83
 tshamutumbu,Tshamutumbu,Vhembe District,Limpopo,-22.38474969,30.54610171
 tshaulu,Tshaulu,Vhembe District,Limpopo,-22.78695,30.749701201923074
 tshidilamolomo,Tshidilamolomo,Ngaka Modiri Molema District,North West,-25.902749999999997,24.738191245315086
-tshilwavhusiku,Tshilwavhusiku,Vhembe District,Limpopo,-23.10285,29.7212143486609
+tshilwavhusiku,Tshilwavhusiku,Vhembe District,Limpopo,-23.0961852,29.74205152
 tshitale,Tshitale,Vhembe District,Limpopo,-23.327550000000002,30.055999961320268
 tsineng,Tsineng,John Taolo Gaetsewe District,Northern Cape,-26.9333,23.27971193245382
-tsolo,Tsolo,OR Tambo District,Eastern Cape,-31.3035,28.67174732700136
+tsolo,Tsolo,OR Tambo District,Eastern Cape,-31.31129112222222,28.758974166666665
 tsomo,Tsomo,Chris Hani District,Eastern Cape,-32.088049999999996,27.703346052631577
 tubatse,Tubatse,Sekhukhune District,Limpopo,-24.4591,30.3616543852459
 tuinplaas,Tuinplaas,Waterberg District,Limpopo,-24.8577,28.778331916857653
@@ -1062,7 +1062,7 @@ tweespruit,Tweespruit,Thabo Mofutsanyana District,Free State,-29.1864818,27.0299
 tyefu,Tyefu,Amathole District,Eastern Cape,-33.109700000000004,26.953980479452056
 tylden,Tylden,Chris Hani District,Eastern Cape,-32.12655,27.030939794880787
 tzaneen,Tzaneen,Mopani District,Limpopo,-23.8281467,30.1619281
-ugie,Ugie,Joe Gqabi District,Eastern Cape,-31.18445,28.176843279569894
+ugie,Ugie,Joe Gqabi District,Eastern Cape,-31.199521255555553,28.23489648888889
 ulundi,Ulundi,Zululand District,KwaZulu-Natal,-28.32235,31.43809453125
 umbilo,Umbilo,eThekwini District,KwaZulu-Natal,-29.87735,30.981175
 umbumbulu,Umbumbulu,eThekwini District,KwaZulu-Natal,-30.02315,30.724041264591442
@@ -1079,15 +1079,15 @@ utrecht,Utrecht,Amajuba District,KwaZulu-Natal,-27.6564798,30.3194402
 vaal-marina,Vaal Marina,Sedibeng District,Gauteng,-26.7686,28.266418303571434
 vaalbank,Vaalbank,Nkangala District,Mpumalanga,-25.1641,28.85855883233533
 vaalwater,Vaalwater,Waterberg District,Limpopo,-24.34175,28.113380035992563
-val,Val,Gert Sibande District,Mpumalanga,-26.813049999999997,28.978649511718764
+val,Val,Gert Sibande District,Mpumalanga,-26.7983034,28.9397603
 van-reenen,Van Reenen,Uthukela District,KwaZulu-Natal,-28.378521319999997,29.38537604
 van-stadensrus,Van Stadensrus,Mangaung District,Free State,-29.98875,27.03817930463576
-van-zylsrus,Van Zylsrus,John Taolo Gaetsewe District,Northern Cape,-27.052500000000002,21.912913675262875
+van-zylsrus,Van Zylsrus,John Taolo Gaetsewe District,Northern Cape,-26.8769271,22.0503457
 vanderbijlpark,Vanderbijlpark,Sedibeng District,Gauteng,-26.698961553846154,27.832938869230766
 vanderkloof,Vanderkloof,Pixley ka Seme District,Northern Cape,-29.95125,24.599794350829455
 vanrhynsdorp,Vanrhynsdorp,West Coast District,Western Cape,-31.5854,18.822974366786582
 vanwyksvlei,Vanwyksvlei,Pixley ka Seme District,Northern Cape,-30.35063924,21.82456296
-ventersburg,Ventersburg,Lejweleputswa District,Free State,-28.10105,27.23657149179756
+ventersburg,Ventersburg,Lejweleputswa District,Free State,-28.085710271428574,27.136037357142857
 ventersdorp,Ventersdorp,Dr Kenneth Kaunda District,North West,-26.3202,26.79057827510917
 venterstad,Venterstad,Joe Gqabi District,Eastern Cape,-30.7738004,25.801177
 vereeniging,Vereeniging,Sedibeng District,Gauteng,-26.6791918,27.9302404
@@ -1096,33 +1096,33 @@ verkeerdevlei,Verkeerdevlei,Lejweleputswa District,Free State,-28.81425,26.76729
 verkykerskop,Verkykerskop,Thabo Mofutsanyana District,Free State,-28.00025,29.356559548795822
 verulam,Verulam,eThekwini District,KwaZulu-Natal,-29.635550000000002,31.009310937500004
 vhulaudzi,Vhulaudzi,Vhembe District,Limpopo,-22.96195,30.1941303125
-victoria-west,Victoria West,Pixley ka Seme District,Northern Cape,-31.43345,23.142028100956793
+victoria-west,Victoria West,Pixley ka Seme District,Northern Cape,-31.40412377142857,23.113815671428572
 vierfontein,Vierfontein,Fezile Dabi District,Free State,-27.10065,26.757155892448512
 viljoensdrif,Viljoensdrif,Fezile Dabi District,Free State,-26.7569,27.945440312500004
 viljoenskroon,Viljoenskroon,Fezile Dabi District,Free State,-27.16645,26.976707413249212
 villa-nora,Villa Nora,Waterberg District,Limpopo,-23.5824,28.26807580344409
-villieria,Villieria,Tshwane District,Gauteng,-25.71215,28.261194590643274
-villiers,Villiers,Fezile Dabi District,Free State,-27.07555,28.590506785714286
+villieria,Villieria,Tshwane District,Gauteng,-25.7182212,28.24548
+villiers,Villiers,Fezile Dabi District,Free State,-27.0260732,28.5995114
 villiersdorp,Villiersdorp,Overberg District,Western Cape,-33.9968,19.228776784114665
-vioolsdrif,Vioolsdrif,Namakwa District,Northern Cape,-28.8581,17.747553232359877
+vioolsdrif,Vioolsdrif,Namakwa District,Northern Cape,-28.7700192,17.6254289
 virginia,Virginia,Lejweleputswa District,Free State,-28.1047408,26.8731593
 volksrust,Volksrust,Gert Sibande District,Mpumalanga,-27.3735862,29.8868618
 vorstershoop,Vorstershoop,Dr Ruth Segomotsi Mompati District,North West,-25.9463,23.073203033586132
-vosburg,Vosburg,Pixley ka Seme District,Northern Cape,-30.625149999999998,22.8635420160061
+vosburg,Vosburg,Pixley ka Seme District,Northern Cape,-30.5737156,22.8814648
 vosloorus,Vosloorus,Ekurhuleni District,Gauteng,-26.3425619,28.2113231
 vosman,Vosman,Nkangala District,Mpumalanga,-25.86720722,29.12732221
 vrede,Vrede,Thabo Mofutsanyana District,Free State,-27.4233862,29.16864
-vredefort,Vredefort,Fezile Dabi District,Free State,-27.0871,27.296773067866454
+vredefort,Vredefort,Fezile Dabi District,Free State,-27.006341980000002,27.36753766
 vredenburg,Vredenburg,West Coast District,Western Cape,-32.8648,18.0265841563786
 vredendal,Vredendal,West Coast District,Western Cape,-31.6612447,18.510346
 vryburg,Vryburg,Dr Ruth Segomotsi Mompati District,North West,-27.073050000000002,24.544665119134972
 vryheid,Vryheid,Zululand District,KwaZulu-Natal,-27.7672526,30.7955049
 vulindlela,Vulindlela,Buffalo City District,Eastern Cape,-32.92196953333334,27.7122436
 vuwani,Vuwani,Vhembe District,Limpopo,-23.1239,30.421288151137198
-wakkerstroom,Wakkerstroom,Gert Sibande District,Mpumalanga,-27.19425,30.165137929006967
+wakkerstroom,Wakkerstroom,Gert Sibande District,Mpumalanga,-27.3573904,30.1482974
 walmer,Walmer,Nelson Mandela District,Eastern Cape,-33.97889478571429,25.584743923809523
 wanda,Wanda,Xhariep District,Free State,-29.5998466,24.4325374
-warden,Warden,Thabo Mofutsanyana District,Free State,-27.893250000000002,28.935443532110092
+warden,Warden,Thabo Mofutsanyana District,Free State,-27.8538953,28.9640789
 warrenton,Warrenton,Frances Baard District,Northern Cape,-28.1158593,24.8474795
 wartburg,Wartburg,Umgungundlovu District,KwaZulu-Natal,-29.483,30.61367113402062
 wasbank,Wasbank,Umzinyathi District,KwaZulu-Natal,-28.31915,30.153057305347815
@@ -1131,8 +1131,8 @@ waterval,Waterval,Vhembe District,Limpopo,-23.19715,30.13339130886076
 waterval-boven,Waterval Boven,Nkangala District,Mpumalanga,-25.6445496,30.3253086
 wedela,Wedela,West Rand District,Gauteng,-26.4532,27.39124330357143
 weenen,Weenen,Uthukela District,KwaZulu-Natal,-28.853122239999998,30.0846345
-welbekend,Welbekend,Tshwane District,Gauteng,-25.9652,28.49335286885246
-welkom,Welkom,Lejweleputswa District,Free State,-28.0149,26.65715087519026
+welbekend,Welbekend,Tshwane District,Gauteng,-25.96481,28.46915
+welkom,Welkom,Lejweleputswa District,Free State,-27.973065,26.7366991
 wellington,Wellington,Cape Winelands District,Western Cape,-33.5955,19.01420787909475
 wembezi,Wembezi,Uthukela District,KwaZulu-Natal,-29.104149999999997,29.78679715909091
 wentworth,Wentworth,eThekwini District,KwaZulu-Natal,-29.951,30.974001063829785
@@ -1143,9 +1143,9 @@ westonaria,Westonaria,West Rand District,Gauteng,-26.4304,27.64204227761486
 westville,Westville,eThekwini District,KwaZulu-Natal,-29.83495,30.931476
 weza,Weza,Ugu District,KwaZulu-Natal,,
 whittlesea,Whittlesea,Chris Hani District,Eastern Cape,-32.27655,26.731933857624128
-wierdabrug,Wierdabrug,Tshwane District,Gauteng,-25.850050000000003,28.143438636363634
+wierdabrug,Wierdabrug,Tshwane District,Gauteng,-25.82375978,28.155132459999997
 williston,Williston,Namakwa District,Northern Cape,-30.976399999999998,21.03141255937137
-willowmore,Willowmore,Sarah Baartman District,Eastern Cape,-33.2104,23.364058301158302
+willowmore,Willowmore,Sarah Baartman District,Eastern Cape,-33.29506602,23.487193819999998
 willowvale,Willowvale,Amathole District,Eastern Cape,-32.2468,28.588717408906888
 winburg,Winburg,Lejweleputswa District,Free State,-28.5215496,27.0095906
 windsorton,Windsorton,Frances Baard District,Northern Cape,-28.3267449,24.7108352
@@ -1159,17 +1159,17 @@ wolseley,Wolseley,Cape Winelands District,Western Cape,-33.42585,19.178493913857
 wolwefontein,Wolwefontein,Sarah Baartman District,Eastern Cape,-33.42615,24.949812047212184
 wonderboompoort,Wonderboompoort,Tshwane District,Gauteng,-25.7042242,28.1858173
 woodstock,Woodstock,City of Cape Town District,Western Cape,-33.928996399999996,18.448165216666666
-worcester,Worcester,Cape Winelands District,Western Cape,-33.73285,19.55380693779904
-wrenchville,Wrenchville,John Taolo Gaetsewe District,Northern Cape,-27.4349,23.4733012345679
+worcester,Worcester,Cape Winelands District,Western Cape,-33.64553604,19.44355444
+wrenchville,Wrenchville,John Taolo Gaetsewe District,Northern Cape,-27.4528402,23.4643143
 wynberg,Wynberg,City of Cape Town District,Western Cape,-34.0041396047619,18.46461885238095
-xamdeboo,Xamdeboo,Sarah Baartman District,Eastern Cape,-32.62695,23.87843869457768
+xamdeboo,Xamdeboo,Sarah Baartman District,Eastern Cape,-32.47687137727273,24.06030629772727
 yeoville,Yeoville,Johannesburg District,Gauteng,-26.18312862,28.062190140000002
 zaaiplaas,Zaaiplaas,Sekhukhune District,Limpopo,-25.1425,29.726223992785798
 zamdela,Zamdela,Fezile Dabi District,Free State,-26.84423407142857,27.85666384285714
 zamuxolo,Zamuxolo,Joe Gqabi District,Eastern Cape,-30.60685,28.250384476190476
 zastron,Zastron,Xhariep District,Free State,-30.271349999999998,27.158894616788324
 zebediela,Zebediela,Capricorn District,Limpopo,-24.34245,29.157235872410652
-zeerust,Zeerust,Ngaka Modiri Molema District,North West,-25.4572,26.142558903199472
+zeerust,Zeerust,Ngaka Modiri Molema District,North West,-25.5394699,26.079314399999998
 zele,Zele,Buffalo City District,Eastern Cape,-32.77065414444444,27.375854822222223
 zonkizizwe,Zonkizizwe,Ekurhuleni District,Gauteng,-26.406599999999997,28.21707453416149
 zwelitsha,Zwelitsha,Buffalo City District,Eastern Cape,-32.91435884,27.42106716

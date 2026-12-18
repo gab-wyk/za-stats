@@ -33,13 +33,14 @@ def test_norm_drops_police_words():
 def test_station_points(tmp_path):
     pytest.importorskip("shapely")
     sq = {"type": "Polygon", "coordinates": [[[28, -26], [28.1, -26], [28.1, -25.9], [28, -25.9], [28, -26]]]}
+    sq2 = {"type": "Polygon", "coordinates": [[[29, -26], [29.1, -26], [29.1, -25.9], [29, -25.9], [29, -26]]]}
     (tmp_path / "areas.geojson").write_text(
         json.dumps(
             {
                 "type": "FeatureCollection",
                 "features": [
                     {"type": "Feature", "properties": {"id": "alpha"}, "geometry": sq},
-                    {"type": "Feature", "properties": {"id": "beta"}, "geometry": sq},
+                    {"type": "Feature", "properties": {"id": "beta"}, "geometry": sq2},
                 ],
             }
         )
@@ -56,6 +57,7 @@ def test_station_points(tmp_path):
             {"name": "Alpha SAPS", "lon": 28.05, "lat": -25.95},
             {"name": "Beta", "lon": 30, "lat": -30},
             {"name": "Gamma Police Station", "lon": 31, "lat": -29},
+            {"name": "", "lon": 28.06, "lat": -25.96},
         ]
     ).to_csv(tmp_path / "osm_police.csv", index=False)
     got = osm_places.station_points(tmp_path)

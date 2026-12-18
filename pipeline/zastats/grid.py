@@ -109,19 +109,11 @@ def _window(ds: Any, west: float, south: float, east: float, north: float) -> An
     return Window(round(w.col_off), round(w.row_off), round(w.width), round(w.height))
 
 
-def worldpop_files(listing: str, year: int) -> dict[str, list[str]]:
-    """File names per people band, from a WorldPop folder listing (pop grid + age/sex grids)."""
-    import re
-
-    pop = re.findall(rf"zaf_pop_{year}_CN_100m_R2025A_v1\.tif", listing)
-    ages: dict[int, list[str]] = {}
-    for name, age in re.findall(rf"(zaf_[fm]_(\d{{1,2}})_{year}_CN_100m_R2025A_v1\.tif)", listing):
-        ages.setdefault(int(age), [])
-        if name not in ages[int(age)]:
-            ages[int(age)].append(name)
-    out = {"people": sorted(set(pop))[:1]}
+def worldpop_names(year: int) -> dict[str, list[str]]:
+    """File names per people band in WorldPop's R2025A scheme (total grid + female/male age grids)."""
+    out = {"people": [f"zaf_pop_{year}_CN_100m_R2025A_v1.tif"]}
     for band, groups in AGE_GROUPS.items():
-        out[band] = [f for g in groups for f in sorted(ages.get(g, []))]
+        out[band] = [f"zaf_{sex}_{g}_{year}_CN_100m_R2025A_v1.tif" for g in groups for sex in ("f", "m")]
     return out
 
 
@@ -243,11 +235,13 @@ def worldpop_sources(raw_dir: Path = Path("/tmp/raw/worldpop")) -> tuple[int, di
     retry = Retry(total=6, backoff_factor=5, status_forcelist=(429, 500, 502, 503, 504), allowed_methods=("GET",))
     http.mount("https://", HTTPAdapter(max_retries=retry))
 
-    def fetch(url: str) -> str:
+    def fetch(url: str) -> str | None:
         dest = raw_dir / url.rsplit("/", 1)[1]
         if not dest.exists():
             part = dest.with_name(dest.name + ".part")
             with http.get(url, stream=True, timeout=600) as r:
+                if r.status_code == 404 and "_pop_" not in url:
+                    return None  # an age group this release does not publish
                 r.raise_for_status()
                 with part.open("wb") as fh:
                     for chunk in r.iter_content(1 << 20):
@@ -255,20 +249,25 @@ def worldpop_sources(raw_dir: Path = Path("/tmp/raw/worldpop")) -> tuple[int, di
             part.rename(dest)
         return str(dest)
 
+    def exists(url: str) -> bool:
+        try:
+            with http.get(url, stream=True, timeout=120) as r:
+                return r.ok
+        except requests.RequestException:
+            return False
+
+    # The server resets requests for its folder listings, so the file names are built from
+    # WorldPop's naming scheme and the newest year is the first whose files answer.
     for year in range(datetime.now(UTC).year, 2019, -1):
-        pop = http.get(POP_BASE.format(year=year), timeout=120)
-        age = http.get(AGESEX_BASE.format(year=year), timeout=120)
-        if not (pop.ok and age.ok):
-            continue
-        files = worldpop_files(pop.text + age.text, year)
-        if not all(files.values()):
-            continue
+        files = worldpop_names(year)
         urls = {"people": [POP_BASE.format(year=year) + files["people"][0]]}
         for band in AGE_GROUPS:
             urls[band] = [AGESEX_BASE.format(year=year) + f for f in files[band]]
+        if not (exists(urls["people"][0]) and exists(urls["under_5"][0])):
+            continue
         raw_dir.mkdir(parents=True, exist_ok=True)
         with ThreadPoolExecutor(max_workers=3) as pool:
-            local = {b: list(pool.map(fetch, us)) for b, us in urls.items()}
+            local = {b: [f for f in pool.map(fetch, us) if f] for b, us in urls.items()}
         print(f"WorldPop {year}: {sum(len(v) for v in local.values())} files", flush=True)
         return year, local
     raise RuntimeError("no WorldPop year with a population grid and age grids")

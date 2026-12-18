@@ -201,20 +201,29 @@ def station_points(canonical_dir: Path, raw_dir: Path | None = None) -> dict[str
     police = police.assign(key=police["name"].fillna("").map(norm))
     geo = json.loads((canonical_dir / "areas.geojson").read_text(encoding="utf-8"))
     polys = {f["properties"]["id"]: shape(f["geometry"]) for f in geo["features"]}
+    pts = [Point(x, y) for x, y in zip(police["lon"], police["lat"], strict=True)]
+    keys = police["key"].tolist()
     rows = []
     for st in stations.itertuples(index=False):
         poly = polys.get(st.id)
         key = norm(st.name)
-        cands = police[(police["key"] == key) & (police["key"] != "")]
         best = None
-        if poly is not None and len(cands):
-            dist = [poly.distance(Point(x, y)) * 111.32 for x, y in zip(cands["lon"], cands["lat"], strict=True)]
-            i = min(range(len(dist)), key=dist.__getitem__)
-            if dist[i] <= NEAR_KM:
-                best = (float(cands["lat"].iloc[i]), float(cands["lon"].iloc[i]), "openstreetmap")
-        if best is None and poly is None and len(cands) == 1:
-            # no official outline (a new precinct): only an unambiguous name match
-            best = (float(cands["lat"].iloc[0]), float(cands["lon"].iloc[0]), "openstreetmap")
+        if poly is not None:
+            near = [i for i, p in enumerate(pts) if poly.distance(p) * 111.32 <= NEAR_KM]
+            by_dist = sorted(near, key=lambda i: poly.distance(pts[i]))
+            exact = [i for i in by_dist if key and keys[i] == key]
+            # "Sea Point" and "Sea Point SAPS Station" or "Cape Town Central" and "Central"
+            loose = [i for i in by_dist if key and keys[i] and (key in keys[i] or keys[i] in key)]
+            inside = [i for i in near if poly.contains(pts[i])]
+            pick = (exact or loose or (inside if len(inside) == 1 else []) or [None])[0]
+            if pick is not None:
+                best = (float(police["lat"].iloc[pick]), float(police["lon"].iloc[pick]), "openstreetmap")
+        else:
+            cands = [i for i, k in enumerate(keys) if key and k == key]
+            if len(cands) == 1:
+                # no official outline (a new precinct): only an unambiguous name match
+                i = cands[0]
+                best = (float(police["lat"].iloc[i]), float(police["lon"].iloc[i]), "openstreetmap")
         if best is None and poly is not None:
             p = poly.point_on_surface()
             best = (p.y, p.x, "inside official precinct")
