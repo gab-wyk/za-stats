@@ -7,6 +7,9 @@
  * Usage: <LiveNearby lat={-33.9175} lon={18.387} />. Fires a "zastats:nearby" event on the
  * section with the places found ({ detail: NearbyResult }), so a host map can draw them.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 interface Props {
   lat: number;
   lon: number;
@@ -18,6 +21,11 @@ interface Props {
   fromQuery?: boolean;
 }
 const { lat, lon, radius = 500, level = 2, fromQuery = false } = Astro.props;
+// Name the source the people grid was actually built from (public/grid/meta.json), not a hard-coded one.
+const gridMeta = JSON.parse(readFileSync(join(process.cwd(), "public", "grid", "meta.json"), "utf-8"));
+const peopleSource: string = gridMeta?.people?.source ?? "a population grid";
+const peopleLicence: string = gridMeta?.people?.licence ?? "";
+const sameAsMap = peopleSource.startsWith("WorldPop");
 const H = level === 2 ? "h2" : "h3";
 const Sub = level === 2 ? "h3" : "h4";
 ---
@@ -72,8 +80,9 @@ const Sub = level === 2 ? "h3" : "h4";
       <Sub class="ln-sub">Age groups</Sub>
       <ul class="ln-bars" data-ln="p-ages"></ul>
       <p class="small muted ln-note">
-        Estimate from WorldPop's newest constrained population and age grids (100 m, CC BY 4.0), the same
-        source as the population map. Rounded; treat as a guide, not a count.
+        Estimate from {peopleSource}
+        {peopleLicence ? ` (${peopleLicence})` : ""}
+        {sameAsMap ? ", the same source as the population map" : ""}. Rounded; treat as a guide, not a count.
       </p>
     </section>
 

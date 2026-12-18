@@ -128,12 +128,12 @@ REGISTRY: tuple[Source, ...] = (
         step="grid",
         workflow="grid.yml",
         refresh="when ESA releases a new year",
-        outputs=(),  # written with the people grid into site/public/grid/
+        outputs=(P + "grid/land.tif",),  # written with the people grid
     ),
     Source(
         key="worldpop",
         topic="Where people live",
-        what="People and age groups near a spot, and the population density map",
+        what="The population density map (people near a spot move here once WorldPop's server answers again)",
         publisher="WorldPop (R2025A constrained estimates, 100 m)",
         url="https://www.worldpop.org",
         licence="CC BY 4.0",
@@ -141,8 +141,21 @@ REGISTRY: tuple[Source, ...] = (
         step="grid",
         workflow="grid.yml",
         refresh="yearly",
-        outputs=(P + "grid/", P + "tiles/pop/"),
+        outputs=(P + "tiles/pop/",),
         extra={"steps": "grid, population-tiles"},
+    ),
+    Source(
+        key="hrsl",
+        topic="People near a spot",
+        what="People and age groups within 500 m of a spot (temporary: WorldPop replaces it at the next grid run)",
+        publisher="Meta High Resolution Settlement Layer (Data for Good, 30 m)",
+        url="https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps",
+        licence="CC BY 4.0",
+        vintage=Vintage(P + "grid/meta.json", "built"),
+        step="grid",
+        workflow="grid.yml",
+        refresh="replaced by WorldPop at the next grid run",
+        outputs=(P + "grid/people.tif", P + "grid/meta.json"),
     ),
     Source(
         key="supr-ntl",
@@ -470,10 +483,15 @@ def problems(root: Path = config.REPO_ROOT) -> list[dict[str, str]]:
         base = root / P / folder
         if not base.exists():
             continue
-        subs = [base] if folder != "tiles" else sorted(d for d in base.iterdir() if d.is_dir())
+        if folder == "grid":  # one file per source (people, land)
+            subs = sorted(f for f in base.iterdir() if f.is_file())
+        elif folder == "tiles":
+            subs = sorted(d for d in base.iterdir() if d.is_dir())
+        else:
+            subs = [base]
         for d in subs:
-            rel = str(d.relative_to(root)) + "/"
-            if rel not in claimed:
+            rel = str(d.relative_to(root)) + ("/" if d.is_dir() else "")
+            if rel not in claimed and str(d.parent.relative_to(root)) + "/" not in claimed:
                 error(f"{rel} belongs to no source in zastats/sources.py")
     return found
 

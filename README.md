@@ -120,6 +120,7 @@ The site's licences page and About page are built from the same registry.
 | Precinct boundaries and residents | [Statistics South Africa, cleaned by afrith/crime-stats](https://github.com/afrith/crime-stats) | 2022 | Stats SA public data; cleaning PDDL (public domain) | `areas` | `area-data.yml` | yearly |
 | Land cover | [ESA WorldCover v200 (10 m)](https://esa-worldcover.org/en/data-access) | 2021 | CC BY 4.0 | `grid` | `grid.yml` | when ESA releases a new year |
 | Where people live | [WorldPop (R2025A constrained estimates, 100 m)](https://www.worldpop.org) | 2025 | CC BY 4.0 | `grid` | `grid.yml` | yearly |
+| People near a spot | [Meta High Resolution Settlement Layer (Data for Good, 30 m)](https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps) | 2026-12-17 | CC BY 4.0 | `grid` | `grid.yml` | replaced by WorldPop at the next grid run |
 | Night-time activity | [MindEarth SUPR-NTL](https://mindearth.ch) | 2025 | CC BY 4.0 | `nightlights` | `nightlights.yml` | yearly |
 | Amenities and services nearby | [© OpenStreetMap contributors (extract by Geofabrik)](https://www.openstreetmap.org/copyright) | 2026-12-18 | ODbL 1.0 | `amenities` | `area-data.yml` | yearly |
 | Place names | [© OpenStreetMap contributors and GeoNames](https://www.geonames.org) | 2026-12-18 | OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0 | `places` | `area-data.yml` | yearly |
