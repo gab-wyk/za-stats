@@ -251,7 +251,7 @@ REGISTRY: tuple[Source, ...] = (
         publisher="National Department of Health",
         url="https://www.health.gov.za",
         licence="Government public data",
-        vintage=Vintage(fixed="2024"),
+        vintage=Vintage(fixed="2026"),
         step="clinics",
         workflow="area-data.yml",
         refresh="yearly",

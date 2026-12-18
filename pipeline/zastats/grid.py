@@ -233,14 +233,21 @@ def worldpop_sources(raw_dir: Path = Path("/tmp/raw/worldpop")) -> tuple[int, di
     from concurrent.futures import ThreadPoolExecutor
 
     import requests
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
 
     from .population_tiles import AGESEX_BASE, POP_BASE
+
+    # WorldPop's server drops connections under load: retry with back-off, and fetch few at a time.
+    http = requests.Session()
+    retry = Retry(total=6, backoff_factor=5, status_forcelist=(429, 500, 502, 503, 504), allowed_methods=("GET",))
+    http.mount("https://", HTTPAdapter(max_retries=retry))
 
     def fetch(url: str) -> str:
         dest = raw_dir / url.rsplit("/", 1)[1]
         if not dest.exists():
             part = dest.with_name(dest.name + ".part")
-            with requests.get(url, stream=True, timeout=600) as r:
+            with http.get(url, stream=True, timeout=600) as r:
                 r.raise_for_status()
                 with part.open("wb") as fh:
                     for chunk in r.iter_content(1 << 20):
@@ -249,8 +256,8 @@ def worldpop_sources(raw_dir: Path = Path("/tmp/raw/worldpop")) -> tuple[int, di
         return str(dest)
 
     for year in range(datetime.now(UTC).year, 2019, -1):
-        pop = requests.get(POP_BASE.format(year=year), timeout=60)
-        age = requests.get(AGESEX_BASE.format(year=year), timeout=60)
+        pop = http.get(POP_BASE.format(year=year), timeout=120)
+        age = http.get(AGESEX_BASE.format(year=year), timeout=120)
         if not (pop.ok and age.ok):
             continue
         files = worldpop_files(pop.text + age.text, year)
@@ -260,7 +267,7 @@ def worldpop_sources(raw_dir: Path = Path("/tmp/raw/worldpop")) -> tuple[int, di
         for band in AGE_GROUPS:
             urls[band] = [AGESEX_BASE.format(year=year) + f for f in files[band]]
         raw_dir.mkdir(parents=True, exist_ok=True)
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=3) as pool:
             local = {b: list(pool.map(fetch, us)) for b, us in urls.items()}
         print(f"WorldPop {year}: {sum(len(v) for v in local.values())} files", flush=True)
         return year, local
