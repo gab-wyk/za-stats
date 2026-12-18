@@ -29,11 +29,9 @@ MASTERLIST_URL = (
     "https://www.education.gov.za/LinkClick.aspx?fileticket=cF64WfdfGD0%3d&tabid=466&portalid=0&mid=14616"
     "&forcedownload=true"
 )
-NSC_URL = (
-    "https://www.education.gov.za/LinkClick.aspx?fileticket=oToCgPoIako%3d&tabid=92&portalid=0&mid=4359"
-    "&forcedownload=true"
-)
-NSC_YEAR = 2024
+# The newest National Senior Certificate school performance report (published each January).
+NSC_URL = "https://www.education.gov.za/Portals/0/Documents/Reports/2025%20SCHOOL%20PERFORMANCE%20REPORT.pdf"
+NSC_YEAR = 2025
 
 COLUMNS = [
     "emis",
