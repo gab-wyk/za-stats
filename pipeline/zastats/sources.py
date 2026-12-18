@@ -172,8 +172,8 @@ REGISTRY: tuple[Source, ...] = (
     # ---------------------------------------------------------------- places
     Source(
         key="osm",
-        topic="Places and amenities",
-        what="Amenities, suburb names, distances to services and drive times",
+        topic="Amenities and services nearby",
+        what="Shops, clinics, transport and parks, distances to services and drive times",
         publisher="© OpenStreetMap contributors (extract by Geofabrik)",
         url="https://www.openstreetmap.org/copyright",
         licence="ODbL 1.0",
@@ -184,24 +184,27 @@ REGISTRY: tuple[Source, ...] = (
         outputs=(
             C + "amenities.csv",
             C + "amenity_points.parquet",
-            C + "places.csv",
             C + "access.csv",
             C + "clinics.csv",
             C + "commute.csv",
         ),
-        extra={"steps": "amenities, places, access, clinics, commute"},
+        extra={"steps": "amenities, access, clinics, commute"},
     ),
     Source(
-        key="geonames",
-        topic="Place names (GeoNames)",
-        what="Town and suburb names with populations",
-        publisher="GeoNames",
+        key="place-names",
+        topic="Place names",
+        what=(
+            "Town, suburb and village names in each area: OpenStreetMap first, GeoNames for the villages "
+            "OpenStreetMap lacks (the one topic with two sources, by Gabriel's choice on 2026-12-18)"
+        ),
+        publisher="© OpenStreetMap contributors and GeoNames",
         url="https://www.geonames.org",
-        licence="CC BY 4.0",
+        licence="OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0",
         vintage=Vintage(C + "places.csv", "fetched"),
         step="places",
         workflow="area-data.yml",
         refresh="yearly",
+        outputs=(C + "places.csv",),
     ),
     Source(
         key="overture",

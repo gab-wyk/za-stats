@@ -117,8 +117,8 @@ The site's licences page and About page are built from the same registry.
 | Land cover | [ESA WorldCover v200 (10 m)](https://esa-worldcover.org/en/data-access) | 2021 | CC BY 4.0 | `grid` | `grid.yml` | when ESA releases a new year |
 | Population density map | [WorldPop](https://www.worldpop.org) | 2025 | CC BY 4.0 | `population-tiles` | `population-tiles.yml` | yearly |
 | Night-time activity | [MindEarth SUPR-NTL](https://mindearth.ch) | 2025 | CC BY 4.0 | `nightlights` | `nightlights.yml` | yearly |
-| Places and amenities | [© OpenStreetMap contributors (extract by Geofabrik)](https://www.openstreetmap.org/copyright) | 2026-12-06 | ODbL 1.0 | `amenities` | `area-data.yml` | yearly |
-| Place names (GeoNames) | [GeoNames](https://www.geonames.org) | 2026-12-06 | CC BY 4.0 | `places` | `area-data.yml` | yearly |
+| Amenities and services nearby | [© OpenStreetMap contributors (extract by Geofabrik)](https://www.openstreetmap.org/copyright) | 2026-12-06 | ODbL 1.0 | `amenities` | `area-data.yml` | yearly |
+| Place names | [© OpenStreetMap contributors and GeoNames](https://www.geonames.org) | 2026-12-06 | OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0 | `places` | `area-data.yml` | yearly |
 | Buildings and streets | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) | newest monthly release | Places: CDLA Permissive 2.0. Buildings and streets: ODbL 1.0 | live in the browser |  | monthly, picked up live |
 | Address search | [OpenStreetMap Nominatim](https://nominatim.org) | live | ODbL 1.0; usage policy of nominatim.openstreetmap.org | live in the browser |  | live |
 | Base map | [OpenFreeMap / OpenMapTiles on OpenStreetMap; terrain tiles on AWS Open Data](https://openfreemap.org) | live | ODbL 1.0 (data); OpenMapTiles and terrain tiles under their own open terms | live in the browser |  | live |
