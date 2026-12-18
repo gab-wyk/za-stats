@@ -113,7 +113,7 @@ def worldpop_names(year: int) -> dict[str, list[str]]:
     """File names per people band in WorldPop's R2025A scheme (total grid + female/male age grids)."""
     out = {"people": [f"zaf_pop_{year}_CN_100m_R2025A_v1.tif"]}
     for band, groups in AGE_GROUPS.items():
-        out[band] = [f"zaf_{sex}_{g}_{year}_CN_100m_R2025A_v1.tif" for g in groups for sex in ("f", "m")]
+        out[band] = [f"zaf_{sex}_{g:02d}_{year}_CN_100m_R2025A_v1.tif" for g in groups for sex in ("f", "m")]
     return out
 
 
