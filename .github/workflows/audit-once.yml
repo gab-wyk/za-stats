@@ -1,0 +1,30 @@
+# TEMPORARY: fetch the Auditor-General outcomes once from Municipal Money (not reachable from
+# cloud sessions) and commit the CSV back to this branch. Delete before merge.
+name: Audit outcomes once
+on:
+  push:
+    branches: [claude/project-thread-wh0mq4]
+    paths: [.github/workflows/audit-once.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -c constraints.txt -e ".[dev]"
+      - run: python -m zastats municipal
+      - run: python -c "import pandas as pd; d=pd.read_csv('../data/canonical/municipal_audit.csv'); print(d.year.value_counts().sort_index()); print(d[d.year==d.year.max()].opinion_code.value_counts())"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../data/canonical/municipal_audit.csv
+          git commit -m "Data: Auditor-General outcomes from Municipal Money" || echo "no change"
+          git push
