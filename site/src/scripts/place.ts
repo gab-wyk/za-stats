@@ -225,5 +225,5 @@ function showCounts(r: NearbyResult, total: number) {
     if (n) n.textContent = String(counts.get(li.dataset["family"] ?? "") ?? 0);
   }
   if (sub)
-    sub.textContent = `${total.toLocaleString("en-ZA")} ${total === 1 ? "place" : "places"} listed within ${radius}, each shown on the map. Places mapped on OpenStreetMap.`;
+    sub.textContent = `${total.toLocaleString("en-ZA")} ${total === 1 ? "place" : "places"} listed within ${radius}, each shown on the map. Places mapped on OpenStreetMap; schools from the Department of Basic Education.`;
 }

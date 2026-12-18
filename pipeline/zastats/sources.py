@@ -253,7 +253,7 @@ REGISTRY: tuple[Source, ...] = (
         step="schools",
         workflow="area-data.yml",
         refresh="yearly, after matric results",
-        outputs=(C + "schools.csv",),
+        outputs=(C + "schools.csv", P + "places/schools.fgb"),
     ),
     Source(
         key="doh",

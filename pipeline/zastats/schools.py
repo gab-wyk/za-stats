@@ -242,6 +242,7 @@ def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:  # pragma: no cov
     out["nsc_year"] = NSC_YEAR
     out["fetched"] = datetime.now(UTC).date().isoformat()
     out.to_csv(canonical_dir / "schools.csv", index=False)
+    points(canonical_dir)
     return {
         "schools": len(out),
         "with_coords": int(out["lat"].notna().sum()),
@@ -250,3 +251,47 @@ def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:  # pragma: no cov
         "nsc_matched": int(out["nsc_wrote"].notna().sum()),
         "areas": int(out["station_id"].nunique()),
     }
+
+
+PLACES_DIR = Path(__file__).resolve().parents[2] / "site" / "public" / "places"
+
+
+def points(canonical_dir: Path, raw_dir: Path | None = None, out_dir: Path = PLACES_DIR) -> dict[str, Any]:
+    """Every school with a location, as a FlatGeobuf the spot map range-reads (places/schools.fgb).
+
+    The DBE list is the one source for schools: OpenStreetMap schools are left out of the places
+    file's counts in the browser, so the pins, the count and the matric results all agree.
+    """
+    import numpy as np
+    from pyogrio.raw import write
+    from shapely import points as make_points
+    from shapely import to_wkb
+
+    df = pd.read_csv(canonical_dir / "schools.csv").dropna(subset=["lat", "lon"])
+    kind = (
+        df["phase"]
+        .fillna("other")
+        .map({"primary": "Primary school", "secondary": "Secondary school", "combined": "Combined school"})
+        .fillna("School")
+    )
+    note = [
+        f"{p:.0f}% matric pass, {int(y)}" if pd.notna(p) and pd.notna(y) else ""
+        for p, y in zip(df["nsc_pct"], df["nsc_year"], strict=True)
+    ]
+    wkb = np.array(to_wkb(make_points(df["lon"].to_numpy(), df["lat"].to_numpy())), dtype=object)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / "schools.fgb"
+    if path.exists():
+        path.unlink()
+    cols = {"name": df["name"].astype(str), "group": ["learning"] * len(df), "kind": kind, "note": note}
+    write(
+        str(path),
+        geometry=wkb,
+        field_data=[np.asarray(list(v), dtype=object) for v in cols.values()],
+        fields=list(cols),
+        geometry_type="Point",
+        crs="EPSG:4326",
+        driver="FlatGeobuf",
+        layer_options={"SPATIAL_INDEX": "YES"},
+    )
+    return {"schools": len(df), "file": str(path.relative_to(out_dir.parents[2]))}

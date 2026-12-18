@@ -213,6 +213,7 @@ NEW_STEPS = {
     "satisfaction": ("satisfaction", "run"),
     "precinct-votes": ("precinct_votes", "run"),
     "osm-places": ("osm_places", "run"),
+    "school-points": ("schools", "points"),
     "station-points": ("osm_places", "station_points"),
 }
 

@@ -329,6 +329,15 @@ describe("OpenStreetMap places file", () => {
     expect(p?.group).toBe("groceries");
     expect(p?.label).toBe("Supermarket");
     expect(toPlace({ name: "x", group: "nonsense" }, [18.4, -33.9], 1)).toBeNull();
+    const s = toPlace(
+      { name: "Sea Point High", group: "learning", kind: "Secondary school", note: "98% matric pass, 2025" },
+      [18.38, -33.91],
+      2,
+    );
+    expect(s?.label).toBe("Secondary school, 98% matric pass, 2025");
+    const { isOsmSchool } = await import("../src/lib/live/osmplaces");
+    expect(isOsmSchool({ group: "learning", kind: "School" })).toBe(true);
+    expect(isOsmSchool({ group: "learning", kind: "University" })).toBe(false);
     const b = boxAround({ lat: -33.9, lon: 18.4 }, 500);
     expect(b.maxY - b.minY).toBeCloseTo((2 * 500) / 111_320, 6);
     expect(b.maxX - b.minX).toBeGreaterThan(b.maxY - b.minY);
