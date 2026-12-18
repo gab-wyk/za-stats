@@ -98,7 +98,7 @@ npm run build && npm run test:e2e # end-to-end + accessibility
 To add a SAPS release by hand, put the workbook in `data/raw/` and run `python -m zastats update`. To rebuild everything from scratch:
 
 ```bash
-python -m zastats bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.json
+python -m zastats bootstrap --raw ../data/raw && python -m zastats station-points
 ```
 
 ## Data sources

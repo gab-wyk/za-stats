@@ -47,8 +47,16 @@ jobs:
           python-version: "3.13"
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils
       - run: pip install -c constraints.txt -e ".[dev,areas,population]"
+      - name: OpenStreetMap places and police stations
+        id: osm_places
+        continue-on-error: true
+        run: python -m zastats osm-places
       - name: Precinct shapes
         run: python -m zastats areas
+      - name: Police station pins (OpenStreetMap, else inside the official precinct)
+        id: station_points
+        continue-on-error: true
+        run: python -m zastats station-points
       - name: Amenities
         id: amenities
         continue-on-error: true
@@ -132,6 +140,8 @@ jobs:
           echo
           echo "| Step | Outcome |"
           echo "| --- | --- |"
+          echo "| OpenStreetMap places and police stations | ${{ steps.osm_places.outcome }} |"
+          echo "| Police station pins | ${{ steps.station_points.outcome }} |"
           echo "| Amenities | ${{ steps.amenities.outcome }} |"
           echo "| Towns and suburbs | ${{ steps.places.outcome }} |"
           echo "| Municipal audit outcomes | ${{ steps.municipal.outcome }} |"
@@ -163,6 +173,10 @@ jobs:
           branch: data/area-profile
           delete-branch: true
           add-paths: |
+            site/public/places
+            data/canonical/osm_police.csv
+            data/canonical/station_points.csv
+            data/canonical/stations.csv
             data/canonical/areas.geojson
             data/canonical/areas.csv
             data/canonical/area_population.csv

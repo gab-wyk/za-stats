@@ -1,8 +1,8 @@
 ---
 /**
- * "Within 500 m of this spot": businesses, buildings and streets around one point, read live from
- * Overture Maps in the visitor's browser when the section scrolls into view. Nothing here is
- * pre-computed or stored by za-stats; see lib/live/overture.ts.
+ * "Within 500 m of this spot": businesses, buildings and streets around one point, read live in
+ * the visitor's browser when the section scrolls into view: places from our OpenStreetMap file
+ * (lib/live/osmplaces.ts), buildings and streets from Overture Maps (lib/live/overture.ts).
  *
  * Usage: <LiveNearby lat={-33.9175} lon={18.387} />. Fires a "zastats:nearby" event on the
  * section with the places found ({ detail: NearbyResult }), so a host map can draw them.
@@ -49,7 +49,7 @@ const Sub = level === 2 ? "h3" : "h4";
     live (weighted by population), for comparison only.
   </p>
   <p class="small muted" data-ln="status" aria-live="polite">
-    Read live from Overture Maps when you reach this section.
+    Read live by your browser when you reach this section.
   </p>
 
   <div class="ln-grid" data-ln="body" hidden>
@@ -98,10 +98,9 @@ const Sub = level === 2 ? "h3" : "h4";
       <Sub class="ln-sub">Nearest named places</Sub>
       <ol class="ln-near" data-ln="places-near"></ol>
       <p class="small muted ln-note">
-        Listings come mostly from Meta (business pages) and other providers. Informal traders, spaza shops and
-        home businesses are often missing, so counts in townships and rural areas run low. Listings where
-        Overture's confidence that the place still exists is below 0.5 are left out
-        <span data-ln="places-dropped"></span>.
+        Mapped by OpenStreetMap volunteers: named shops, services and amenities. Informal traders, spaza shops
+        and home businesses are often missing, so counts in townships and rural areas run low. A missing or
+        closed place can be fixed by anyone on openstreetmap.org.
       </p>
     </section>
 
@@ -183,10 +182,11 @@ const Sub = level === 2 ? "h3" : "h4";
     </section>
   </div>
   <p class="small muted" data-ln="credit" hidden>
-    Source: <a href="https://overturemaps.org/">Overture Maps Foundation</a>, <span data-ln="release"></span>{" "}
-    release, including data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{" "}
-    (ODbL), Meta, Microsoft and Google. Read live by your browser: <span data-ln="bytes"></span> of map tiles
-    for this lookup. za-stats stores none of it.
+    Places: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).
+    Buildings and streets: <a href="https://overturemaps.org/">Overture Maps Foundation</a>,
+    <span data-ln="release"></span> release, including data © OpenStreetMap contributors, Microsoft and
+    Google. Read live by your browser: <span data-ln="bytes"></span> of map tiles for this lookup. za-stats
+    stores none of it.
   </p>
   <p data-ln="retry-wrap" hidden>
     <button type="button" class="btn" data-ln="retry">
@@ -203,7 +203,6 @@ const Sub = level === 2 ? "h3" : "h4";
     bytesLabel,
     distanceLabel,
     peopleLabel,
-    plural,
     radiusLabel,
     shareLabel,
     sourcesLabel,
@@ -326,8 +325,6 @@ const Sub = level === 2 ? "h3" : "h4";
         li.textContent = "No named places listed this close.";
         near.append(li);
       }
-      q("places-dropped").textContent =
-        p && p.dropped ? ` (${plural(p.dropped, "listing", "listings")} here)` : "";
 
       const b = r.buildings;
       q("b-count").textContent = b ? num(b.count) : "–";
@@ -407,7 +404,7 @@ const Sub = level === 2 ? "h3" : "h4";
       controller = new AbortController();
       const mine = controller;
       root.setAttribute("aria-busy", "true");
-      q("status").textContent = `Reading what's within ${radiusLabel(radius)} from Overture Maps…`;
+      q("status").textContent = `Reading what's within ${radiusLabel(radius)}…`;
       q("retry-wrap").hidden = true;
       try {
         // Tests and the preview page can hand in a recorded lookup instead of reading S3.
@@ -429,7 +426,7 @@ const Sub = level === 2 ? "h3" : "h4";
       } catch (e) {
         if (mine.signal.aborted) return;
         console.warn("live nearby lookup failed", e);
-        q("status").textContent = "Couldn't reach Overture Maps just now.";
+        q("status").textContent = "Couldn't read the map data just now.";
         q("retry-wrap").hidden = false;
       } finally {
         if (controller === mine) root.removeAttribute("aria-busy");

@@ -97,7 +97,7 @@ export async function initSpots(): Promise<void> {
     }
   })();
 
-  // What is within 500 m of each, read live from Overture Maps.
+  // What is within 500 m of each: places from our OpenStreetMap file, read live.
   const nearby = Promise.all(
     spots.map(async ([key, , s], i) => {
       try {

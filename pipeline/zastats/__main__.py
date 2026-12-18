@@ -1,6 +1,6 @@
 """Command line entry point: ``python -m zastats <command>``.
 
-bootstrap  rebuild canonical tables from SAPS workbooks plus the v1 seed
+bootstrap  rebuild canonical tables from SAPS workbooks (then run station-points for the pins)
 update     ingest any new workbooks in a folder (skips ones already ingested)
 fetch      download the newest SAPS workbooks into data/raw
 build      write site/public/data from the canonical tables
@@ -13,6 +13,8 @@ amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses 
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
 wards      every ward's results and outline per election, as FlatGeobuf for the site (IEC)
+osm-places  every named shop, service and amenity in OpenStreetMap, as FlatGeobuf for the spot pages
+station-points  police station pins from OpenStreetMap, else inside the official precinct (needs osm-places)
 precinct-votes  each precinct's election figures, shared out from those ward files by area
 schools    schools per area and their matric results (Department of Basic Education; needs areas)
 access     distance to the nearest train station, hospital, mall, university, airport and beach (OSM)
@@ -37,7 +39,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, seed_v1, sources
+from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, sources
 
 
 def _workbooks(folder: Path) -> list[Path]:
@@ -60,10 +62,8 @@ def _ingest_folder(canon: ingest.Canonical, folder: Path) -> list[dict]:
 def cmd_bootstrap(args: argparse.Namespace) -> int:
     canon = ingest.Canonical.empty()
     reports = _ingest_folder(canon, args.raw)
-    seed_report = seed_v1.apply(canon, args.v1)
     canon.save(args.out)
-    seed_v1.electoral(args.v1, canon).to_csv(args.out / "electoral.csv", index=False)
-    print(json.dumps({"releases": reports, "v1": seed_report}, indent=2, default=str))
+    print(json.dumps({"releases": reports}, indent=2, default=str))
     return 0
 
 
@@ -204,6 +204,8 @@ NEW_STEPS = {
     "water-quality": ("water_quality", "run"),
     "satisfaction": ("satisfaction", "run"),
     "precinct-votes": ("precinct_votes", "run"),
+    "osm-places": ("osm_places", "run"),
+    "station-points": ("osm_places", "station_points"),
 }
 
 
@@ -233,7 +235,6 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("bootstrap")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
-    p.add_argument("--v1", type=Path, required=True, help="path to v1 data/stations.json")
     p.set_defaults(func=cmd_bootstrap)
 
     p = sub.add_parser("update")
