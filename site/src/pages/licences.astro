@@ -2,136 +2,13 @@
 import Base from "../layouts/Base.astro";
 import { url } from "../lib/paths";
 
+import { getSources } from "../lib/data";
 /**
- * Every dataset the site shows and the terms it is shown under. Keep in step with
- * pipeline sources; "nc" marks terms that forbid commercial use.
+ * Every dataset the site shows and the terms it is shown under, one source per topic.
+ * Generated from the pipeline's source registry (pipeline/zastats/sources.py, written to
+ * public/data/sources.json by `zastats build`): add or change a source there, never here.
  */
-const rows: { what: string; source: string; href: string; licence: string; nc?: boolean }[] = [
-  {
-    what: "Crime statistics",
-    source: "South African Police Service, quarterly and annual releases",
-    href: "https://www.saps.gov.za/services/crimestats.php",
-    licence: "Official public statistics; attribution to SAPS",
-  },
-  {
-    what: "Precinct boundaries, Census 2022 population",
-    source: "Statistics South Africa, cleaned by afrith/crime-stats",
-    href: "https://github.com/afrith/crime-stats",
-    licence: "Stats SA public data; cleaning PDDL (public domain)",
-  },
-  {
-    what: "Municipal services, housing and education",
-    source: "Statistics South Africa, Census 2022 municipal factsheets; General Household Survey",
-    href: "https://census.statssa.gov.za",
-    licence: "Stats SA public data; attribution to Stats SA",
-  },
-  {
-    what: "Schools and matric results",
-    source: "Department of Basic Education, EMIS masterlist and NSC school performance report",
-    href: "https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx",
-    licence: "Government public data; attribution to DBE",
-  },
-  {
-    what: "Council audits and finances",
-    source: "National Treasury, Municipal Money; Auditor-General",
-    href: "https://municipaldata.treasury.gov.za",
-    licence: "Government open data; attribution to National Treasury",
-  },
-  {
-    what: "Election results, per ward and per voting district",
-    source: "Electoral Commission of South Africa (IEC)",
-    href: "https://www.elections.org.za",
-    licence: "Public results; attribution to the IEC",
-  },
-  {
-    what: "Amenities, places, roads and the base map",
-    source: "© OpenStreetMap contributors (extract by Geofabrik); tiles by OpenFreeMap / OpenMapTiles",
-    href: "https://www.openstreetmap.org/copyright",
-    licence: "ODbL 1.0 (data); map style and tiles under their own open terms",
-  },
-  {
-    what: "Businesses, buildings and streets within 500 m or 1 km of a spot (read live in your browser)",
-    source:
-      "Overture Maps Foundation (places from Meta, Microsoft and others; building footprints from OpenStreetMap, Google Open Buildings and Microsoft)",
-    href: "https://docs.overturemaps.org/attribution/",
-    licence: "Places: CDLA Permissive 2.0. Buildings and streets: ODbL 1.0",
-  },
-  {
-    what: "People and age groups within 500 m or 1 km of a spot",
-    source:
-      "Meta Data for Good, High Resolution Settlement Layer (30 m), summed by za-stats onto a 0.0025-degree grid",
-    href: "https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "What covers the ground within 500 m or 1 km of a spot",
-    source:
-      "ESA WorldCover 2021 v200 (10 m), © ESA WorldCover project, summed by za-stats onto a 0.0025-degree grid",
-    href: "https://esa-worldcover.org/en/data-access",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "Populated places",
-    source: "GeoNames",
-    href: "https://www.geonames.org",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "Population density",
-    source: "WorldPop 2025",
-    href: "https://www.worldpop.org",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "Night-time light",
-    source: "MindEarth SUPR-NTL",
-    href: "https://mindearth.ch",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "Air pollution (PM2.5)",
-    source: "Washington University ACAG, SatPM2.5 V6.GL.03",
-    href: "https://www.satpm.org",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "Climate",
-    source: "CHELSA V2.1",
-    href: "https://chelsa-climate.org",
-    licence: "CC BY 4.0",
-  },
-  {
-    what: "River flood zones",
-    source: "JRC Global River Flood Hazard Maps v2.1, Copernicus Emergency Management Service",
-    href: "https://data.jrc.ec.europa.eu",
-    licence: "Copernicus / JRC open licence (attribution)",
-  },
-  {
-    what: "Tap water quality",
-    source: "Department of Water and Sanitation, 2023 Blue Drop report",
-    href: "https://ws.dws.gov.za",
-    licence: "Government public report; attribution to DWS",
-  },
-  {
-    what: "24-hour clinics",
-    source: "National Department of Health",
-    href: "https://www.health.gov.za",
-    licence: "Government public data",
-  },
-  {
-    what: "Terrain shading",
-    source: "Terrain tiles on AWS Open Data (Mapzen terrarium)",
-    href: "https://registry.opendata.aws/terrain-tiles/",
-    licence: "Open data with attribution",
-  },
-  {
-    what: "Internet speeds",
-    source: "Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps",
-    href: "https://github.com/teamookla/ookla-open-data",
-    licence: "CC BY-NC-SA 4.0: non-commercial use only",
-    nc: true,
-  },
-];
+const rows = getSources().filter((s) => s.key !== "goatcounter");
 ---
 
 <Base
@@ -149,19 +26,24 @@ const rows: { what: string; source: string; href: string; licence: string; nc?: 
         <caption class="visually-hidden">Datasets, publishers and licences</caption>
         <thead>
           <tr>
-            <th scope="col">Data</th>
+            <th scope="col">Topic</th>
             <th scope="col">Source</th>
+            <th scope="col">Data year</th>
             <th scope="col">Licence</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr>
-              <th scope="row">{r.what}</th>
+              <th scope="row">
+                {r.topic}
+                <span class="small muted" style="display:block;font-weight:400">{r.what}</span>
+              </th>
               <td>
-                <a href={r.href}>{r.source}</a>
+                <a href={r.url}>{r.publisher}</a>
               </td>
-              <td>{r.nc ? <strong>{r.licence}</strong> : r.licence}</td>
+              <td class="num">{r.live ? "Live" : (r.as_of ?? "")}</td>
+              <td>{r.noncommercial ? <strong>{r.licence}</strong> : r.licence}</td>
             </tr>
           ))}
         </tbody>

@@ -10,13 +10,10 @@ municipality code.
 Each polygon is matched to a station by name (checked against the station's
 location), or failing that by which polygon holds the station's coordinates.
 
-**Approximate** (``--approximate``, offline only): one cell per station
-containing every point closer to it than to any other station, clipped to
-South Africa's outline. Kept for testing and as a last resort.
-
 Writes ``data/canonical/areas.geojson`` (simplified polygons, property ``id``),
 ``data/canonical/areas.csv`` (station_id, method, code, muni_code, area_km2,
-neighbours) and, for official areas, ``data/canonical/area_population.csv``.
+neighbours) and ``data/canonical/area_population.csv``. There is no approximate
+fallback: an area without an official boundary has no boundary.
 
 Requires the optional dependencies: ``pip install -e ".[areas]"``.
 """
@@ -38,7 +35,6 @@ OFFICIAL_SOURCE = (
     "Stats SA police district boundaries (Census 2022), cleaned by Adrian Frith (github.com/afrith/crime-stats)"
 )
 POPULATION_SOURCE = "Census 2022 (Stats SA), counted by police district"
-APPROX_SOURCE = "Approximate: nearest-station areas (Voronoi) clipped to South Africa's outline"
 MAX_NAME_MATCH_KM = 5.0  # a name match must have the station inside, or this close to, the polygon
 SIMPLIFY_DEG = 0.0005  # about 50 m; keeps areas.geojson under 1 MB gzipped
 PRECISION = 4  # decimal places kept in coordinates (about 11 m)
@@ -174,29 +170,6 @@ def match(
     return out, report
 
 
-def approximate(stations: pd.DataFrame, outline_path: Path) -> dict[str, Any]:
-    """Voronoi cells around each station with coordinates, clipped to the country outline."""
-    from shapely import STRtree, voronoi_polygons
-    from shapely.geometry import MultiPoint, Point, shape
-    from shapely.ops import unary_union
-
-    pts = stations.dropna(subset=["lat", "lon"]).drop_duplicates(subset=["lat", "lon"])
-    outline = shape(json.loads(outline_path.read_text(encoding="utf-8"))["geometry"])
-    # The 1:110m outline is coarse: pad it so coastal stations stay inside their own cell.
-    land = unary_union(
-        [outline.buffer(0.08), *(Point(x, y).buffer(0.03) for x, y in zip(pts.lon, pts.lat, strict=True))]
-    )
-    cells = voronoi_polygons(MultiPoint(list(zip(pts.lon, pts.lat, strict=True))), extend_to=land.envelope)
-    points = [Point(x, y) for x, y in zip(pts.lon, pts.lat, strict=True)]
-    tree = STRtree(points)
-    ids = pts["id"].tolist()
-    out: dict[str, Any] = {}
-    for cell in cells.geoms:
-        for i in tree.query(cell, predicate="contains"):
-            out[ids[i]] = cell.intersection(land)
-    return out
-
-
 def area_km2(geom: Any) -> float:
     """Area on the ground, using an equal-area scale at the polygon's latitude."""
     lat = geom.centroid.y
@@ -243,32 +216,27 @@ def to_outputs(
                 "neighbours": "|".join(near.get(sid, [])),
             }
         )
-    source = OFFICIAL_SOURCE if method == "official" else APPROX_SOURCE
-    return {"type": "FeatureCollection", "method": method, "source": source, "features": feats}, pd.DataFrame(rows)
+    return {"type": "FeatureCollection", "method": method, "source": OFFICIAL_SOURCE, "features": feats}, pd.DataFrame(
+        rows
+    )
 
 
-def run(canonical_dir: Path, raw_dir: Path, offline: bool = False, gpkg: Path | None = None) -> dict[str, Any]:
+def run(canonical_dir: Path, raw_dir: Path, gpkg: Path | None = None) -> dict[str, Any]:
     stations = pd.read_csv(canonical_dir / "stations.csv")
     aliases = pd.read_csv(canonical_dir / "aliases.csv")
-    report: dict[str, Any] = {}
-    if offline and gpkg is None:
-        fc, table = to_outputs(approximate(stations, canonical_dir / "za_outline.geojson"), "approximate")
-        population = None
-    else:
-        path = gpkg or download_gpkg(raw_dir)  # pragma: no cover - network
-        matched, report = match(read_gpkg(path), stations, aliases)
-        geoms = {sid: g for sid, (_a, g) in matched.items()}
-        attrs = {sid: a for sid, (a, _g) in matched.items()}
-        fc, table = to_outputs(geoms, "official", attrs)
-        population = pd.DataFrame(
-            [
-                {"station_id": sid, "population": int(a["population"]), "year": 2022, "source": POPULATION_SOURCE}
-                for sid, a in sorted(attrs.items())
-                if a.get("population") is not None
-            ]
-        )
+    path = gpkg or download_gpkg(raw_dir)  # pragma: no cover - network
+    matched, report = match(read_gpkg(path), stations, aliases)
+    geoms = {sid: g for sid, (_a, g) in matched.items()}
+    attrs = {sid: a for sid, (a, _g) in matched.items()}
+    fc, table = to_outputs(geoms, "official", attrs)
+    population = pd.DataFrame(
+        [
+            {"station_id": sid, "population": int(a["population"]), "year": 2022, "source": POPULATION_SOURCE}
+            for sid, a in sorted(attrs.items())
+            if a.get("population") is not None
+        ]
+    )
     (canonical_dir / "areas.geojson").write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8")
     table.to_csv(canonical_dir / "areas.csv", index=False)
-    if population is not None:
-        population.to_csv(canonical_dir / "area_population.csv", index=False)
+    population.to_csv(canonical_dir / "area_population.csv", index=False)
     return {**report, "method": fc["method"], "areas": len(table)}

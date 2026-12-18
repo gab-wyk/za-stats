@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { displayName, named } from "./scale";
-import type { IndexRow, Meta, NationalAnalysis, Station } from "./types";
+import type { DataSource, IndexRow, Meta, NationalAnalysis, Station } from "./types";
 
 const DATA_DIR = join(process.cwd(), "public", "data");
 
@@ -20,6 +20,17 @@ export function getMeta(): Meta {
 
 export function getIndex(): IndexRow[] {
   return (index ??= read<IndexRow[]>("index.json").map((r) => ({ ...r, name: displayName(r.id, r.name) })));
+}
+
+let sources: DataSource[] | undefined;
+/** The pipeline's source registry (one source per topic), with each source's data year. */
+export function getSources(): DataSource[] {
+  return (sources ??= read<DataSource[]>("sources.json"));
+}
+
+/** One source by registry key, e.g. sourceYear("worldpop") for a map caption. */
+export function getSource(key: string): DataSource | undefined {
+  return getSources().find((s) => s.key === key);
 }
 
 let analysis: NationalAnalysis | undefined;

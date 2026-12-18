@@ -1,5 +1,3 @@
-import json
-
 import pandas as pd
 import pytest
 
@@ -69,20 +67,6 @@ def test_read_gpkg_round_trip(tmp_path):
     ((attrs, geom),) = areas.read_gpkg(path)
     assert attrs["name"] == "Alpha" and attrs["population"] == 1234
     assert geom.equals(poly)
-
-
-def test_approximate_gives_each_station_its_own_cell(tmp_path):
-    outline = tmp_path / "outline.geojson"
-    outline.write_text(json.dumps({"type": "Feature", "geometry": _square(27.5, -26.6, 28.6, -25.5)}))
-    geoms = areas.approximate(_stations(), outline)
-    assert set(geoms) == {"alpha", "kwa-beta", "gamma"}
-    for sid, g in geoms.items():
-        st = _stations().set_index("id").loc[sid]
-        assert g.contains(shapely.geometry.Point(st.lon, st.lat))
-    fc, table = areas.to_outputs(geoms, "approximate")
-    assert len(fc["features"]) == 3
-    assert "kwa-beta" in table.set_index("station_id").loc["alpha", "neighbours"].split("|")
-    assert (table["area_km2"] > 0).all()
 
 
 def test_amenity_categories_and_assignment():

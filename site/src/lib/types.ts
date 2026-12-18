@@ -161,9 +161,7 @@ export interface ResidentFigures {
 
 export interface WaterQualityMeta {
   blue_year: number | null;
-  green_year: number | null;
   median_blue: number | null;
-  median_green: number | null;
   source: string;
 }
 
@@ -173,9 +171,7 @@ export interface WaterQuality {
   blue: number | null;
   blue_2014: number | null;
   blue_risk: number | null;
-  green: number | null;
-  green_risk: number | null;
-  systems: { name: string; kind: "blue" | "green"; score: number | null; risk: number | null }[];
+  systems: { name: string; kind: "blue"; score: number | null; risk: number | null }[];
 }
 
 export interface SchoolRow {
@@ -561,4 +557,22 @@ export interface NationalAnalysis {
   mix_national: { key: string; share: number | null }[];
   findings: string[];
   names: Record<string, string>;
+}
+
+/** One entry of the pipeline's source registry (pipeline/zastats/sources.py -> public/data/sources.json). */
+export interface DataSource {
+  key: string;
+  topic: string;
+  what: string;
+  publisher: string;
+  url: string;
+  licence: string;
+  as_of: string | null;
+  step: string | null;
+  workflow: string | null;
+  refresh: string;
+  outputs: string[];
+  live: boolean;
+  noncommercial: boolean;
+  extra: Record<string, string>;
 }

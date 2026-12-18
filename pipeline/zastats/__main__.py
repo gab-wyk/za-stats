@@ -8,7 +8,6 @@ nightlights  summarise SUPR-NTL night-time light around each station
 nightlight-tiles  map tiles of SUPR-NTL light over South Africa
 population-tiles  map tiles of where people live (WorldPop 100 m)
 grid       people by age and land cover, as COGs the site range-reads (Meta HRSL, ESA WorldCover)
-grid-buildings  buildings per grid cell in 2016 and 2023 (Google Open Buildings Temporal)
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
@@ -27,7 +26,8 @@ commute    driving time to the nearest job centre (OSRM on OpenStreetMap; needs 
 clinics    mapped clinics per area (OpenStreetMap) and 24-hour clinics per municipality (Department of Health)
 water-quality  2023 Blue Drop scores per water authority (Department of Water and Sanitation)
 satisfaction   how residents rate services, per province and metro (Stats SA General Household Survey)
-check      run sanity checks on the canonical tables
+check      run sanity checks on the canonical tables and the source registry
+sources    print the source registry (one source per topic) as a Markdown table
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, seed_v1
+from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, seed_v1, sources
 
 
 def _workbooks(folder: Path) -> list[Path]:
@@ -87,6 +87,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 def cmd_build(args: argparse.Namespace) -> int:
     result = build.build(build.load_canonical(args.out))
     build.write(result, args.site)
+    (args.site / "sources.json").write_text(json.dumps(sources.export(), ensure_ascii=False), encoding="utf-8")
     m = result["meta"]
     print(f"Built {m['station_count']} stations; latest full year {m['latest_year']}; partial {m['partial']}")
     return 0
@@ -122,13 +123,6 @@ def cmd_grid(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_grid_buildings(args: argparse.Namespace) -> int:
-    from . import growth
-
-    print(json.dumps(growth.run(args.out, args.areas)))
-    return 0
-
-
 def cmd_wards(args: argparse.Namespace) -> int:
     from . import wards
 
@@ -139,7 +133,7 @@ def cmd_wards(args: argparse.Namespace) -> int:
 def cmd_areas(args: argparse.Namespace) -> int:
     from . import areas
 
-    print(json.dumps(areas.run(args.out, args.raw, offline=args.approximate, gpkg=args.gpkg), indent=2))
+    print(json.dumps(areas.run(args.out, args.raw, gpkg=args.gpkg), indent=2))
     return 0
 
 
@@ -222,9 +216,16 @@ NEW_STEPS = {
 
 def cmd_check(args: argparse.Namespace) -> int:
     problems = checks.run(ingest.Canonical.load(args.out), args.out)
+    if args.out.resolve() == config.CANONICAL_DIR.resolve():
+        problems += sources.problems()
     for p in problems:
         print(f"{p['level'].upper()}: {p['message']}")
     return 1 if any(p["level"] == "error" for p in problems) else 0
+
+
+def cmd_sources(args: argparse.Namespace) -> int:
+    print(sources.markdown())
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -266,18 +267,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
     p.set_defaults(func=cmd_grid)
 
-    p = sub.add_parser("grid-buildings")
-    p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "grid")
-    p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
-    p.set_defaults(func=cmd_grid_buildings)
-
     p = sub.add_parser("wards")
     p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "wards")
     p.add_argument("--only", nargs="*", help="election keys, e.g. 2024-national (default: all)")
     p.set_defaults(func=cmd_wards)
 
     p = sub.add_parser("areas")
-    p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")
     p.add_argument("--gpkg", type=Path, help="use this police_stations.gpkg instead of downloading it")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.set_defaults(func=cmd_areas)
@@ -313,6 +308,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("check")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("sources")
+    p.set_defaults(func=cmd_sources)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

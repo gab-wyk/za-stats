@@ -228,15 +228,11 @@ def water_lookup(
             "blue": _num(r.get("blue_2023")),
             "blue_2014": _num(r.get("blue_2014")),
             "blue_risk": None,
-            "green": None,
-            "green_risk": None,
             "systems": sorted(sys_by.get(str(r["code"]), []), key=lambda x: -(x["score"] or 0)),
         }
     meta = {
         "blue_year": _int(wq["year"].max()),
-        "green_year": None,
         "median_blue": _num(wq["blue_2023"].median()),
-        "median_green": None,
         "source": "Department of Water and Sanitation, 2023 Blue Drop report",
     }
     return out, meta

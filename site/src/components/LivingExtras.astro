@@ -74,12 +74,6 @@ const riskWord = (v: number | null) =>
             <dt>Middle authority</dt>
             <dd class="num">{pct(wqm?.median_blue)}</dd>
           </div>
-          {wq.green !== null && (
-            <div>
-              <dt>Green Drop (sewage){wqm?.green_year ? `, ${wqm.green_year}` : ""}</dt>
-              <dd class="num">{pct(wq.green)}</dd>
-            </div>
-          )}
         </dl>
         {wq.systems.length > 0 && (
           <details>
