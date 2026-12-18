@@ -1,4 +1,5 @@
 ---
+import { JS_FLAG, MENU } from "../lib/inlinescripts.mjs";
 import "../styles/global.css";
 import "../styles/product.css";
 import "../styles/sheet.css";
@@ -67,9 +68,7 @@ const isHome = current === url("");
 <html lang="en-ZA">
   <head>
     <meta charset="utf-8" />
-    <script is:inline>
-      document.documentElement.classList.add("js");
-    </script>
+    <script is:inline set:html={JS_FLAG} />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={metaDescription} />
@@ -154,25 +153,7 @@ const isHome = current === url("");
         </div>
       </header>
     )}
-    <script is:inline>
-      (() => {
-        const b = document.querySelector(".menu-btn");
-        const h = document.querySelector(".site-header");
-        if (!b || !h) return;
-        b.addEventListener("click", () => {
-          const open = b.getAttribute("aria-expanded") !== "true";
-          b.setAttribute("aria-expanded", String(open));
-          h.classList.toggle("menu-open", open);
-        });
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && h.classList.contains("menu-open")) {
-            h.classList.remove("menu-open");
-            b.setAttribute("aria-expanded", "false");
-            b.focus();
-          }
-        });
-      })();
-    </script>
+    <script is:inline set:html={MENU} />
     <main id="main">
       <slot />
     </main>
