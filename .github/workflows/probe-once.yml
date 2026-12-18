@@ -11,25 +11,16 @@ jobs:
     timeout-minutes: 40
     steps:
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils >/dev/null
-      - name: Find GD 2025 files in the web archive
-        run: |
-          for t in 1 2 3; do curl -s -m 120 "https://web.archive.org/cdx/search/cdx?url=ws.dws.gov.za/IRIS/releases/*&output=txt&collapse=urlkey&limit=500" -o cdx.txt && [ -s cdx.txt ] && break; sleep 20; done
-          wc -l cdx.txt; awk '{print $2, $3, $5, $7}' cdx.txt | grep -i -E "pdf|xls" | head -200
-          curl -s -m 120 "https://web.archive.org/cdx/search/cdx?url=ws.dws.gov.za/IRIS/latestresults.aspx&output=txt&limit=20" | tail -5
-      - name: Download GD25 PDFs from the archive and sample
+      - name: Try DWS and PMG directly
         run: |
           mkdir gd && cd gd
-          awk '{print $2, $3}' ../cdx.txt | grep -i "pdf" | grep -i -E "GD25|GD_2025|green|GD%20|GD_" > links.txt || true
-          cat links.txt
-          while read -r ts u; do
+          for u in "https://ws.dws.gov.za/IRIS/latestresults.aspx" "https://ws.dws.gov.za/IRIS/releases/2026GD_BD_ND%20overall%20findings%20sp7.pdf" "https://static.pmg.org.za/260609_GD_BD_ND_overall_findings_PC_9_June_26.pdf"; do
             f=$(basename "$u" | sed 's/%20/_/g')
-            code=$(curl -sL -m 600 -o "$f" -w '%{http_code}' "https://web.archive.org/web/${ts}id_/$u" || echo fail)
-            echo "$f -> $code $(stat -c %s "$f" 2>/dev/null) bytes, $(pdfinfo "$f" 2>/dev/null | grep Pages)"
-          done < links.txt
-          for f in *.pdf; do
-            echo "===== $f"; pdftotext -layout -f 1 -l 3 "$f" - 2>/dev/null | grep -v "^\s*$" | head -30
-            echo "--- score lines"; pdftotext -layout "$f" - 2>/dev/null | grep -n -i -E "Green Drop Score|GD Score|Water Services Authority|WSI:|WSA:" | head -30
+            curl -sSL -m 400 --retry 2 -A "Mozilla/5.0 (X11; Linux x86_64)" -o "$f" -w "%{http_code} %{size_download} $u\n" "$u" || echo "failed $u"
           done
-          f=$(ls -S *.pdf | head -1); echo "===== SAMPLE of $f"
-          n=$(pdfinfo "$f" | awk '/Pages/{print $2}'); m=$((n/2))
-          pdftotext -layout -f $m -l $((m+3)) "$f" - | grep -v "^\s*$" | head -200
+          ls -la
+          [ -s latestresults.aspx ] && grep -o -i 'href="[^"]*"' latestresults.aspx | grep -i -E "pdf|xls|release" | sort -u | head -100
+          for f in *.pdf; do
+            echo "===== $f $(pdfinfo "$f" 2>/dev/null | grep Pages)"
+            pdftotext -layout "$f" - 2>/dev/null | grep -n -i -E "Municipal Green Drop|GD score|Steve Tshwete|City of|Metro" | head -60
+          done
