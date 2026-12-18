@@ -1,0 +1,39 @@
+name: Probe Green Drop 2025 (temporary, removed before merge)
+
+on:
+  push:
+    branches: [claude/project-thread-o9gmgg]
+    paths: [.github/workflows/probe-once.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils
+      - name: Fetch Green Drop chapters
+        run: |
+          mkdir -p gd && cd gd
+          for p in GDEC GDFS GDGP GDKZN GDKN GDLP GDMP GDNC GDNW GDWC GDOverview GDReport; do
+            for base in "https://www.dws.gov.za/Documents/GD/" "https://web.archive.org/web/2026id_/https://www.dws.gov.za/Documents/GD/"; do
+              code=$(curl -sL -m 300 -o "$p.pdf" -w '%{http_code}' "$base$p.pdf" || echo fail)
+              size=$(stat -c %s "$p.pdf" 2>/dev/null || echo 0)
+              echo "$p via $base -> $code, $size bytes"
+              if [ "$code" = "200" ] && [ "$size" -gt 100000 ]; then break; fi
+              rm -f "$p.pdf"
+            done
+          done
+          ls -la
+      - name: Text sample
+        run: |
+          cd gd
+          for f in *.pdf; do
+            echo "===== $f pages: $(pdfinfo "$f" 2>/dev/null | grep Pages)"
+          done
+          f=$(ls GDNC.pdf 2>/dev/null || ls *.pdf | head -1)
+          pdftotext -layout -f 1 -l 12 "$f" - | head -400
+          echo "===== score lines"
+          pdftotext -layout "$f" - | grep -n -i -E "green drop score|GD score|risk rating|%.*%|Municipality|WSI|WSA" | head -150
