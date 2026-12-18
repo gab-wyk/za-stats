@@ -18,7 +18,9 @@ jobs:
       - name: Basemap (Planetiler, OpenMapTiles schema, the same as OpenFreeMap)
         run: |
           curl -sSfL -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
-          java -Xmx6g -jar planetiler.jar --download --area=south-africa --output=basemap.pmtiles --maxzoom=14 --nodemap-type=array --storage=mmap
+          curl -sSfL --retry 5 --retry-delay 10 -o sa.osm.pbf https://download.geofabrik.de/africa/south-africa-latest.osm.pbf
+          ls -la sa.osm.pbf
+          java -Xmx6g -jar planetiler.jar --download --osm-path=sa.osm.pbf --output=basemap.pmtiles --maxzoom=14 --nodemap-type=array --storage=mmap
           ls -la basemap.pmtiles
       - name: Fonts
         run: |
