@@ -10,23 +10,23 @@ mkdirSync(out, { recursive: true });
 
 const SHOTS = [
   // name, path, map selector, options
-  ["home-national", "", ".zmap-explore", { hover: [0.62, 0.42] }],
-  ["home-cape-town-density", "#by=density&area=sea-point", ".zmap-explore", {}],
-  ["home-johannesburg-crime", "#by=rate&area=hillbrow", ".zmap-explore", {}],
-  ["home-hotspots", "#by=cluster", ".zmap-explore", { hover: [0.7, 0.3] }],
+  ["home-national", "map/", ".zmap-explore", { hover: [0.62, 0.42] }],
+  ["home-cape-town-density", "map/#by=density&area=sea-point", ".zmap-explore", {}],
+  ["home-johannesburg-crime", "map/#by=rate&area=hillbrow", ".zmap-explore", {}],
+  ["home-hotspots", "map/#by=cluster", ".zmap-explore", { hover: [0.7, 0.3] }],
   ["area-sea-point", "area/sea-point/", ".zmap-profile", { hover: [0.75, 0.3] }],
   ["area-soweto-people", "area/moroka/", ".zmap-profile", { shade: "pop" }],
   ["area-rural-makhanda", "area/makhanda/", ".zmap-profile", {}],
-  ["home-national-dark", "", ".zmap-explore", { dark: true }],
+  ["home-national-dark", "map/", ".zmap-explore", { dark: true }],
   ["area-westville", "area/westville/", ".zmap-profile", {}],
   ["area-westville-zoomed", "area/westville/", ".zmap-profile", { zoomIn: 2 }],
   ["area-westville-zoomed-dark", "area/westville/", ".zmap-profile", { zoomIn: 2, dark: true }],
   ["area-westville-people", "area/westville/", ".zmap-profile", { shade: "pop" }],
   ["area-westville-street", "area/westville/", ".zmap-profile", { zoomIn: 3 }],
   ["area-sea-point-street", "area/sea-point/", ".zmap-profile", { zoomIn: 2 }],
-  ["home-lights", "#by=lights", ".zmap-explore", { hover: [0.62, 0.42] }],
-  ["home-lights-johannesburg", "#by=lights&area=hillbrow", ".zmap-explore", {}],
-  ["home-lights-cape-town", "#by=lights&area=sea-point", ".zmap-explore", {}],
+  ["home-lights", "map/#by=lights", ".zmap-explore", { hover: [0.62, 0.42] }],
+  ["home-lights-johannesburg", "map/#by=lights&area=hillbrow", ".zmap-explore", {}],
+  ["home-lights-cape-town", "map/#by=lights&area=sea-point", ".zmap-explore", {}],
   ["area-westville-lights", "area/westville/", ".zmap-profile", { shade: "ntl" }],
   ["area-sea-point-phone", "area/sea-point/", ".zmap-profile", { phone: true }],
 ];
@@ -47,6 +47,8 @@ for (const [name, path, sel, o] of SHOTS) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log(name, "error:", e.message));
   await page.goto(base + path);
+  // Since the answer-first redesign the area map sits in a folded row: open it first.
+  await page.evaluate(() => document.querySelectorAll("details#sec-map").forEach((d) => (d.open = true)));
   const map = page.locator(sel);
   await map.scrollIntoViewIfNeeded();
   await page.waitForSelector(`${sel} canvas.maplibregl-canvas`, { timeout: 30_000 });

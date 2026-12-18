@@ -265,15 +265,12 @@ test("area page answers the common questions and links to its report", async ({ 
   await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
 });
 
-test("the shortlist follows you from an area to the home page and compare", async ({ page }) => {
+test("the shortlist follows you from an area to compare", async ({ page }) => {
   await page.goto("./area/sandton/");
   const save = page.locator(".area-actions").getByRole("button", { name: "Save" });
   await save.click();
   await expect(save).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#shortlist-status")).toContainText(/Sandton/);
-  await page.goto("./");
-  await expect(page.getByRole("heading", { name: "Your shortlist" })).toBeVisible();
-  await expect(page.locator("#saved-list").getByRole("link", { name: /Sandton/ })).toBeVisible();
   await page.goto("./compare/");
   await expect(page).toHaveURL(/ids=sandton/);
 });
