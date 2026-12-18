@@ -1,7 +1,7 @@
 name: Data refresh once (temporary, removed before merge)
 
 # One-off run approved by Gabriel (2026-12-18): fetch the sources this cloud session cannot reach
-# and commit the results back to this branch. Deleted before the pull request merges.
+# and commit the results back to this branch. Deleted before the pull request merges. (run 2)
 on:
   push:
     branches: [claude/project-thread-o9gmgg]

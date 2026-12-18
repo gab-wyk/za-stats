@@ -214,7 +214,7 @@ def _one_block(
 
     west = WEST + bx * BLOCK_DEG
     north = NORTH - by * BLOCK_DEG
-    sources = [[rasterio.open(f"/vsicurl/{url}") for url in files[b]] for b in PEOPLE_BANDS]
+    sources = [[rasterio.open(path) for path in files[b]] for b in PEOPLE_BANDS]
     try:
         people = _people_block(sources, west, north)
     finally:
@@ -224,11 +224,29 @@ def _one_block(
     return bx, by, people, _land_block(west, north)
 
 
-def worldpop_sources() -> tuple[int, dict[str, list[str]]]:  # pragma: no cover - network
-    """The newest WorldPop year (not after this year) with a total grid and every age band."""
+def worldpop_sources(raw_dir: Path = Path("/tmp/raw/worldpop")) -> tuple[int, dict[str, list[str]]]:  # pragma: no cover
+    """The newest WorldPop year (not after this year) with a total grid and every age band.
+
+    WorldPop's GeoTIFFs are not cloud-optimised, so range reads would fetch most of each file many
+    times over: the files (about 1.5 GB for South Africa) are downloaded once and read locally.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
     import requests
 
     from .population_tiles import AGESEX_BASE, POP_BASE
+
+    def fetch(url: str) -> str:
+        dest = raw_dir / url.rsplit("/", 1)[1]
+        if not dest.exists():
+            part = dest.with_name(dest.name + ".part")
+            with requests.get(url, stream=True, timeout=600) as r:
+                r.raise_for_status()
+                with part.open("wb") as fh:
+                    for chunk in r.iter_content(1 << 20):
+                        fh.write(chunk)
+            part.rename(dest)
+        return str(dest)
 
     for year in range(datetime.now(UTC).year, 2019, -1):
         pop = requests.get(POP_BASE.format(year=year), timeout=60)
@@ -236,17 +254,21 @@ def worldpop_sources() -> tuple[int, dict[str, list[str]]]:  # pragma: no cover 
         if not (pop.ok and age.ok):
             continue
         files = worldpop_files(pop.text + age.text, year)
-        if all(files.values()):
-            urls = {"people": [POP_BASE.format(year=year) + files["people"][0]]}
-            for band in AGE_GROUPS:
-                urls[band] = [AGESEX_BASE.format(year=year) + f for f in files[band]]
-            return year, urls
+        if not all(files.values()):
+            continue
+        urls = {"people": [POP_BASE.format(year=year) + files["people"][0]]}
+        for band in AGE_GROUPS:
+            urls[band] = [AGESEX_BASE.format(year=year) + f for f in files[band]]
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            local = {b: list(pool.map(fetch, us)) for b, us in urls.items()}
+        print(f"WorldPop {year}: {sum(len(v) for v in local.values())} files", flush=True)
+        return year, local
     raise RuntimeError("no WorldPop year with a population grid and age grids")
 
 
 def run(out_dir: Path, areas_geojson: Path, workers: int = 6) -> dict:  # pragma: no cover - network
     from concurrent.futures import ThreadPoolExecutor, as_completed
-
 
     os.environ.update({k: v for k, v in GDAL_ENV.items() if k not in os.environ})
     out_dir.mkdir(parents=True, exist_ok=True)
