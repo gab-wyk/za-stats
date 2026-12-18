@@ -450,6 +450,9 @@ def problems(root: Path = config.REPO_ROOT) -> list[dict[str, str]]:
         if (root / legacy).exists():
             warn(f"{legacy} has no source of its own: {LEGACY[legacy]}")
 
+    if readme_stale(root):
+        warn("README data sources table is out of date: run `python -m zastats sources --readme`")
+
     claimed = set(owner) | set(LEGACY) | set(INTERNAL)
     canonical = root / "data" / "canonical"
     if canonical.exists():
@@ -478,6 +481,21 @@ def export(root: Path = config.REPO_ROOT) -> list[dict[str, Any]]:
         row["as_of"] = s.vintage.read(root)
         rows.append(row)
     return rows
+
+
+README_START, README_END = "<!-- sources:start -->", "<!-- sources:end -->"
+
+
+def readme_with_table(text: str, table: str) -> str:
+    a, b = text.index(README_START) + len(README_START), text.index(README_END)
+    return text[:a] + "\n" + table + "\n" + text[b:]
+
+
+def readme_stale(root: Path = config.REPO_ROOT) -> bool:
+    readme = root / "README.md"
+    if not readme.exists() or README_START not in (text := readme.read_text(encoding="utf-8")):
+        return False
+    return readme_with_table(text, markdown(root)) != text
 
 
 def markdown(root: Path = config.REPO_ROOT) -> str:

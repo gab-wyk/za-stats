@@ -223,7 +223,12 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_sources(args: argparse.Namespace) -> int:
-    print(sources.markdown())
+    table = sources.markdown()
+    if args.readme:
+        readme = config.REPO_ROOT / "README.md"
+        readme.write_text(sources.readme_with_table(readme.read_text(encoding="utf-8"), table), encoding="utf-8")
+    else:
+        print(table)
     return 0
 
 
@@ -309,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("sources")
+    p.add_argument("--readme", action="store_true", help="write the table into README.md")
     p.set_defaults(func=cmd_sources)
 
     args = parser.parse_args(argv)

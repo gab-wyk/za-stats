@@ -37,7 +37,9 @@ const rows = getSources().filter((s) => s.key !== "goatcounter");
             <tr>
               <th scope="row">
                 {r.topic}
-                <span class="small muted" style="display:block;font-weight:400">{r.what}</span>
+                <span class="small muted" style="display:block;font-weight:400">
+                  {r.what}
+                </span>
               </th>
               <td>
                 <a href={r.url}>{r.publisher}</a>
