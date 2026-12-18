@@ -1,5 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import { createHash } from "node:crypto";
+import { JS_FLAG, MENU } from "./src/lib/inlinescripts.mjs";
 
 // GitHub Pages serves this repository at https://<owner>.github.io/<repo>/.
 // Override with SITE_URL / BASE_PATH for a custom domain.
@@ -56,7 +58,14 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self' https: mailto:",
       ],
-      scriptDirective: { resources: ["'self'"] },
+      // Base.astro's own inline scripts are not bundled, so Astro does not hash them: hash them here.
+      scriptDirective: {
+        resources: ["'self'"],
+        hashes: [JS_FLAG, MENU].map(
+          (js) =>
+            /** @type {`sha256-${string}`} */ (`sha256-${createHash("sha256").update(js).digest("base64")}`),
+        ),
+      },
       // Components set colours in style attributes, so those stay allowed.
       styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: "attribute" }] },
     },

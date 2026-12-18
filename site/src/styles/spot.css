@@ -575,6 +575,19 @@ body.app-home {
     width: 36%;
   }
 }
+/* Narrow phones: one card per row, so each map is wide enough to read and names don't wrap. */
+@media (max-width: 35.99rem) {
+  .spots-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spots-map {
+    height: 13rem;
+  }
+  .spots-card-foot {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+}
 /* Phones: each row is its label, then A and B side by side. */
 @media (max-width: 49.99rem) {
   .spots-wrap {
