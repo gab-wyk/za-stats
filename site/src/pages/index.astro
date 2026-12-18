@@ -8,7 +8,7 @@
  */
 import Base from "../layouts/Base.astro";
 import Logo from "../components/Logo.astro";
-import { getMeta } from "../lib/data";
+import { getIndex, getMeta, getPilots, inlineJson } from "../lib/data";
 import { monthLabel, num } from "../lib/format";
 import { url } from "../lib/paths";
 import "../styles/mapapp.css";
@@ -23,6 +23,12 @@ const jsonLd = {
   description,
 };
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
+// The suburb pilot pages, for the search box (a few KB): "Bryanston" lands on its own page.
+const suburbPages = getPilots().map((p) => ({
+  slug: p.slug,
+  name: p.name,
+  precinct: getIndex().find((r) => r.id === p.station_id)?.name ?? p.station_id,
+}));
 // Example spots, each a real street or centre.
 const examples = [
   { name: "Sea Point", label: "Regent Road, Sea Point", lat: -33.9175, lon: 18.387 },
@@ -45,12 +51,13 @@ const exampleHref = (e: (typeof examples)[number]) =>
     ></div>
 
     <div class="mx-top" id="mx-top">
+      <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
       <form id="mx-search" role="search" autocomplete="off" class="mx-search">
         <a class="mx-brand" href={url("")} aria-label="za-stats, start again">
           <Logo />
         </a>
         <label for="mx-q" class="visually-hidden">
-          Search an address, suburb or town
+          Type a suburb, town or street address
         </label>
         <input
           id="mx-q"
@@ -83,7 +90,7 @@ const exampleHref = (e: (typeof examples)[number]) =>
           </svg>
         </button>
       </form>
-      <ul id="mx-results" class="mx-results" aria-label="Suggestions"></ul>
+      <ul id="mx-results" class="mx-results results" aria-label="Search results"></ul>
       <p id="mx-status" class="mx-status small" role="status" aria-live="polite"></p>
     </div>
 

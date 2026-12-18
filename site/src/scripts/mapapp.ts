@@ -26,9 +26,7 @@ import { lookupWards, partyLabel, type WardLookup } from "../lib/live/wards";
 import { addSvgImage, loadAreas, maplibre, palette } from "./areamap";
 import { buildStyle, FONT_BOLD } from "./mapstyle";
 import { circle, pinElement } from "./spotmap";
-import { geocode } from "./geocode";
-import { loadIndex } from "./stations";
-import { searchAreas } from "../lib/search";
+import { initSearch } from "./search";
 
 type ML = typeof import("maplibre-gl");
 
@@ -307,10 +305,6 @@ export async function initMapApp(): Promise<void> {
   const views = Object.fromEntries(
     [...root.querySelectorAll<HTMLElement>(".mx-view")].map((v) => [v.dataset["v"], v]),
   ) as Record<View, HTMLElement>;
-  const status = $("mx-status");
-  const say = (t: string) => {
-    if (status) status.textContent = t;
-  };
 
   /* ---- sheet: peek / half / full on phones; a side panel on wide screens ---- */
   const wide = window.matchMedia("(min-width: 48rem)");
@@ -1451,81 +1445,14 @@ export async function initMapApp(): Promise<void> {
     v.append(again);
   }
 
-  /* ---- search: suggestions from area, town and suburb names; addresses on Enter ---- */
-  const form = $<HTMLFormElement>("mx-search");
-  const input = $<HTMLInputElement>("mx-q");
-  const results = $<HTMLUListElement>("mx-results");
-  if (form && input && results) {
-    const clear = () => results.replaceChildren();
-    input.addEventListener("input", async () => {
-      const q = input.value.trim();
-      if (q.length < 2) return clear();
-      try {
-        const rows = await loadIndex();
-        if (input.value.trim() !== q) return;
-        const hits = searchAreas(rows, q, 5).filter((r) => r.lat !== null && r.lon !== null);
-        results.replaceChildren(
-          ...hits.map((r) => {
-            const li = el("li");
-            const b = el("button", "mx-result");
-            b.type = "button";
-            b.append(el("span", undefined, r.name), el("span", "small muted", `${r.province} · police area`));
-            b.addEventListener("click", () => {
-              clear();
-              input.value = r.name;
-              pick({ lat: r.lat!, lon: r.lon!, label: r.name });
-            });
-            li.append(b);
-            return li;
-          }),
-        );
-      } catch {
-        clear();
-      }
-    });
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const q = input.value.trim();
-      if (q.length < 2) return;
-      say("Looking up the address…");
-      try {
-        const hit = await geocode(q);
-        if (!hit) {
-          const first = results.querySelector<HTMLButtonElement>(".mx-result");
-          if (first) {
-            say("");
-            first.click();
-            return;
-          }
-          say(`Nothing found for "${q}". Try the street with its suburb or town.`);
-          return;
-        }
-        say("");
-        clear();
-        pick({ lat: hit.lat, lon: hit.lon, label: hit.label.split(",").slice(0, 2).join(",") });
-        input.blur();
-      } catch {
-        say("We couldn't look up that address right now.");
-      }
-    });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") clear();
-    });
-  }
-  $("mx-locate")?.addEventListener("click", () => {
-    if (!("geolocation" in navigator)) {
-      say("Your browser can't share its location.");
-      return;
-    }
-    say("Finding your location…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        say("");
-        pick({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: "Your location" });
-      },
-      () => say("Couldn't get your location."),
-      { timeout: 10_000, maximumAge: 300_000 },
-    );
+  /* ---- search: the site's search (area, town and suburb names, old names; addresses on Enter).
+     Names open their area or suburb page; an address or "my location" opens here, on the map. ---- */
+  initSearch({
+    ids: { form: "mx-search", input: "mx-q", list: "mx-results", status: "mx-status", locate: "mx-locate" },
+    onSpot: (p, label) => {
+      $<HTMLInputElement>("mx-q")?.blur();
+      pick({ lat: p.lat, lon: p.lon, label });
+    },
   });
   // Example spots on the start view open in place.
   root.querySelectorAll<HTMLAnchorElement>("a[data-spot]").forEach((a) =>

@@ -114,14 +114,30 @@ function suburbItem(p: SuburbPage): HTMLLIElement {
   return li;
 }
 
-export function initSearch(): void {
+/** Element ids, and where a picked spot goes (default: its place link, a new page load). */
+export interface SearchOptions {
+  ids?: { form: string; input: string; list: string; status: string; locate: string };
+  onSpot?: (p: { lat: number; lon: number }, label: string) => void;
+}
+
+export function initSearch(opts: SearchOptions = {}): void {
   const pages = suburbPages();
-  const form = document.getElementById("search-form") as HTMLFormElement | null;
-  const input = document.getElementById("q") as HTMLInputElement | null;
-  const list = document.getElementById("results") as HTMLUListElement | null;
-  const status = document.getElementById("status");
-  const locate = document.getElementById("locate") as HTMLButtonElement | null;
+  const ids = opts.ids ?? {
+    form: "search-form",
+    input: "q",
+    list: "results",
+    status: "status",
+    locate: "locate",
+  };
+  const form = document.getElementById(ids.form) as HTMLFormElement | null;
+  const input = document.getElementById(ids.input) as HTMLInputElement | null;
+  const list = document.getElementById(ids.list) as HTMLUListElement | null;
+  const status = document.getElementById(ids.status);
+  const locate = document.getElementById(ids.locate) as HTMLButtonElement | null;
   if (!form || !input || !list || !status) return;
+  const openSpot =
+    opts.onSpot ??
+    ((p: { lat: number; lon: number }, label: string) => window.location.assign(placeHref(p, label)));
 
   const say = (msg: string) => (status.textContent = msg);
   const show = (items: HTMLLIElement[]) => {
@@ -258,7 +274,9 @@ export function initSearch(): void {
         return;
       }
       // An address: the place page for that spot, with its police area's figures.
-      window.location.assign(placeHref(hit, hit.label.split(",").slice(0, 3).join(",")));
+      say("");
+      list.replaceChildren();
+      openSpot(hit, hit.label.split(",").slice(0, 3).join(","));
     } catch (err) {
       console.warn("Address lookup failed", err);
       say(
@@ -279,9 +297,8 @@ export function initSearch(): void {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         locate.disabled = false;
-        window.location.assign(
-          placeHref({ lat: pos.coords.latitude, lon: pos.coords.longitude }, "Your location"),
-        );
+        say("");
+        openSpot({ lat: pos.coords.latitude, lon: pos.coords.longitude }, "Your location");
       },
       (err) => {
         locate.disabled = false;
