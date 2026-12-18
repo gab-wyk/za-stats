@@ -59,7 +59,7 @@ export async function registerReviewProtocols(ml: typeof import("maplibre-gl")):
       const values: (string | number | boolean)[] = [];
       const keyIx = new Map<string, number>();
       const valIx = new Map<string, number>();
-      const feats: { id?: number; type: number; tags: number[]; geom: number[] }[] = [];
+      const feats: { id: number | undefined; type: number; tags: number[]; geom: number[] }[] = [];
       for (let i = 0; i < layer.length; i++) {
         const f = layer.feature(i);
         const rings = f
