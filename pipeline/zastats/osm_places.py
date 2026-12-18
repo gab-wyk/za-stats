@@ -64,7 +64,8 @@ RULES: list[tuple[str, str, tuple[str, ...]]] = [
     (
         "learning",
         "amenity",
-        ("school", "kindergarten", "college", "university", "childcare", "driving_school", "language_school"),
+        # schools come from the DBE list (places/schools.fgb), not OpenStreetMap
+        ("kindergarten", "college", "university", "childcare", "driving_school", "language_school"),
     ),
     (
         "public",
