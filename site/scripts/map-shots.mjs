@@ -47,6 +47,8 @@ for (const [name, path, sel, o] of SHOTS) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log(name, "error:", e.message));
   await page.goto(base + path);
+  // Since the answer-first redesign the area map sits in a folded row: open it first.
+  await page.evaluate(() => document.querySelectorAll("details#sec-map").forEach((d) => (d.open = true)));
   const map = page.locator(sel);
   await map.scrollIntoViewIfNeeded();
   await page.waitForSelector(`${sel} canvas.maplibregl-canvas`, { timeout: 30_000 });
