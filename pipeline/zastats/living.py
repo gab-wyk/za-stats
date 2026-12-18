@@ -166,14 +166,10 @@ def by_area(canonical: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
 
 
 RESIDENT_KEYS = (
-    "waste_problem",
     "litter",
     "water_pollution",
-    "air_pollution",
     "land_degradation",
     "noise",
-    "refuse_removed",
-    "workers_30min",
     "public_clinic",
     "medical_aid",
     "water_cut_48h",
@@ -228,22 +224,39 @@ def water_lookup(
             "blue": _num(r.get("blue_2023")),
             "blue_2014": _num(r.get("blue_2014")),
             "blue_risk": None,
-            "green": None,
-            "green_risk": None,
             "systems": sorted(sys_by.get(str(r["code"]), []), key=lambda x: -(x["score"] or 0)),
         }
     meta = {
         "blue_year": _int(wq["year"].max()),
-        "green_year": None,
         "median_blue": _num(wq["blue_2023"].median()),
-        "median_green": None,
         "source": "Department of Water and Sanitation, 2023 Blue Drop report",
     }
     return out, meta
 
 
+def sewage_lookup(gd: pd.DataFrame | None) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None]:
+    """Green Drop block per water services authority code."""
+    if gd is None or gd.empty:
+        return {}, None
+    out = {
+        str(r["code"]): {
+            "wsa": str(r["wsa"]),
+            "green": _num(r.get("green_2024")),
+            "green_2021": _num(r.get("green_2021")),
+        }
+        for r in gd.dropna(subset=["code"]).to_dict("records")
+    }
+    meta = {
+        "year": _int(gd["year"].max()),
+        "audit": str(gd["audit"].iloc[0]),
+        "median_green": _num(gd["green_2024"].median()),
+        "source": "Department of Water and Sanitation, 2025 Green Drop report",
+    }
+    return out, meta
+
+
 def water_for(rows: dict[str, dict[str, Any]], muni_code: str | None) -> dict[str, Any] | None:
-    """The WSA that runs an area's water: its own municipality, else its district."""
+    """The WSA that runs an area's water or sewage: its own municipality, else its district."""
     from .water_quality import district_of
 
     if not muni_code:

@@ -46,11 +46,12 @@ jobs:
           node scripts/flow-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/map-first
           node scripts/map-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/maps
           node scripts/topic-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/topics
+          node scripts/page-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/pages
       - name: Commit pictures
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/maps docs/screenshots/topics docs/screenshots/map-first
+          git add docs/screenshots/maps docs/screenshots/topics docs/screenshots/map-first docs/screenshots/pages
           git diff --cached --quiet || git commit -m "docs: map screenshots"
           git push

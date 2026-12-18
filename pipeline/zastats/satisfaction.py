@@ -10,15 +10,16 @@ The figures are typed in from the two releases' tables into
 lines, which no parser reads reliably). Update that file when the next GHS is
 published (about May each year) and re-run this step.
 
-- ``waste_problem`` .. ``noise``: % of households who say they have a problem
-  with irregular refuse removal (metros only), littering, water pollution, air
-  pollution, land degradation, or excessive noise
-- ``refuse_removed``: % whose refuse is removed by the council or a company
-- ``workers_30min``: % of workers who travel more than 30 minutes to work
+- ``litter`` .. ``noise``: % of households who say they have a problem with
+  littering, water pollution, land degradation, or excessive noise
 - ``public_clinic``: % of households who usually go to a public health facility
 - ``medical_aid``: % of people on a medical aid
 - ``water_cut_48h``: households with a water interruption of 48 hours or more,
   as % of all households (from the counts in Table 2.8)
+
+One source per topic: the survey's questions on refuse removal, air pollution and
+commuting are left out (``OTHER_SOURCE``), because Census 2022, SatPM2.5 and the
+OpenStreetMap drive times answer those for each area.
 
 Writes ``data/canonical/satisfaction.csv``.
 """
@@ -44,6 +45,15 @@ PROVINCES = {
 }
 
 
+# Typed into the curated file but not used: another source owns each topic.
+OTHER_SOURCE = {
+    "waste_problem": "census-muni",  # refuse removal
+    "refuse_removed": "census-muni",
+    "air_pollution": "satpm",
+    "workers_30min": "osm",  # drive time to the nearest job centre
+}
+
+
 def latest_file(folder: Path = CURATED) -> tuple[Path, int]:
     files = sorted(folder.glob("ghs_*.csv"))
     if not files:
@@ -55,7 +65,7 @@ def table(raw: pd.DataFrame, year: int) -> pd.DataFrame:
     out = raw.copy()
     out["water_cut_48h"] = (out["water_cut_48h_k"] / out["households_k"] * 100).round(1)
     out["year"] = year
-    return out.drop(columns=["water_cut_48h_k", "households_k"])
+    return out.drop(columns=["water_cut_48h_k", "households_k", *OTHER_SOURCE], errors="ignore")
 
 
 def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:

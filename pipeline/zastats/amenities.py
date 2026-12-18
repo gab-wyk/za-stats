@@ -31,9 +31,9 @@ GEOFABRIK_URL = "https://download.geofabrik.de/africa/south-africa-latest.osm.pb
 NEAR_KM = 1.0
 USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/za-stats)"
 
-# category key -> (label, list of (tag, values))
+# category key -> (label, list of (tag, values)). No schools: the Department of Basic Education's
+# list is the one source for schools (zastats.schools), so OpenStreetMap schools are not counted.
 CATEGORIES: dict[str, tuple[str, list[tuple[str, tuple[str, ...]]]]] = {
-    "schools": ("Schools", [("amenity", ("school",))]),
     "health": ("Clinics and hospitals", [("amenity", ("clinic", "hospital", "doctors"))]),
     "pharmacies": ("Pharmacies", [("amenity", ("pharmacy",))]),
     "food": ("Food shops", [("shop", ("supermarket", "convenience", "greengrocer", "butcher"))]),

@@ -1,15 +1,15 @@
 {
-  "built": "2026-12-17",
+  "built": "2026-12-18",
   "overtureRelease": "2026-12-16.0",
   "radiusM": 500,
   "spots": 400,
   "seed": 20261217,
-  "method": "Spots drawn at random, weighted by Meta's population grid and kept inside South African police areas; each figure computed exactly as on the page.",
+  "method": "Spots drawn at random, weighted by the WorldPop population grid and kept inside South African police areas; each figure computed exactly as on the page.",
   "metrics": {
     "places": {
-      "p25": 1,
-      "p50": 4.5,
-      "p75": 18,
+      "p25": 0,
+      "p50": 0,
+      "p75": 1,
       "n": 400
     },
     "buildings": {
@@ -38,7 +38,7 @@
     },
     "streetKmPerKm2": {
       "p25": 7.292395593783143,
-      "p50": 12.762302241797315,
+      "p50": 12.762302241797313,
       "p75": 16.96165139530036,
       "n": 400
     },

@@ -57,7 +57,7 @@ export const METRIC_LIST: MetricInfo[] = [
     label: "Light at night",
     group: "Living",
     blurb:
-      "How bright the area is at night from satellite (SUPR-NTL 2025): how built-up and lit it is, not how safe.",
+      "How bright the area is at night from satellite (SUPR-NTL, newest year): how built-up and lit it is, not how safe.",
     ramp: "--ramp-lights",
     scale: "percentile",
   },

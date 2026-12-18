@@ -96,6 +96,7 @@ export interface AreaMeta {
     source: string;
   } | null;
   water_quality?: WaterQualityMeta | null;
+  sewage_quality?: SewageQualityMeta | null;
 }
 
 export interface LivingMeta {
@@ -146,14 +147,10 @@ export interface Living {
 export interface ResidentFigures {
   level: "metro" | "province";
   name: string;
-  waste_problem: number | null;
   litter: number | null;
   water_pollution: number | null;
-  air_pollution: number | null;
   land_degradation: number | null;
   noise: number | null;
-  refuse_removed: number | null;
-  workers_30min: number | null;
   public_clinic: number | null;
   medical_aid: number | null;
   water_cut_48h: number | null;
@@ -161,9 +158,7 @@ export interface ResidentFigures {
 
 export interface WaterQualityMeta {
   blue_year: number | null;
-  green_year: number | null;
   median_blue: number | null;
-  median_green: number | null;
   source: string;
 }
 
@@ -173,9 +168,23 @@ export interface WaterQuality {
   blue: number | null;
   blue_2014: number | null;
   blue_risk: number | null;
+  systems: { name: string; kind: "blue"; score: number | null; risk: number | null }[];
+}
+
+export interface SewageQualityMeta {
+  /** Year of the Green Drop report. */
+  year: number | null;
+  /** Financial year the report audits, e.g. "2023/24". */
+  audit: string;
+  median_green: number | null;
+  source: string;
+}
+
+export interface SewageQuality {
+  /** The water services authority that runs the sewage works: the area's own municipality, or its district. */
+  wsa: string;
   green: number | null;
-  green_risk: number | null;
-  systems: { name: string; kind: "blue" | "green"; score: number | null; risk: number | null }[];
+  green_2021: number | null;
 }
 
 export interface SchoolRow {
@@ -345,7 +354,7 @@ export interface Station extends Omit<IndexRow, "aliases" | "places"> {
       top_party_share_pct: number;
       /** "local" (municipal) or "national" election. */
       election: "local" | "national";
-      /** The ward the station was in for that election; wards are redrawn before each local election. */
+      /** The ward covering most of the area in that election; wards are redrawn before each local election. */
       ward_id: number;
       /** Local elections only: party (or independent) that won the ward councillor seat. */
       ward_winner: string | null;
@@ -361,6 +370,7 @@ export interface Station extends Omit<IndexRow, "aliases" | "places"> {
     finance?: MuniFinance | null;
     residents?: ResidentFigures | null;
     water_quality?: WaterQuality | null;
+    sewage_quality?: SewageQuality | null;
     /** Public clinics and CHCs open 24 hours in the municipality (Department of Health list). */
     clinics_24h?: string[];
   } | null;
@@ -561,4 +571,22 @@ export interface NationalAnalysis {
   mix_national: { key: string; share: number | null }[];
   findings: string[];
   names: Record<string, string>;
+}
+
+/** One entry of the pipeline's source registry (pipeline/zastats/sources.py -> public/data/sources.json). */
+export interface DataSource {
+  key: string;
+  topic: string;
+  what: string;
+  publisher: string;
+  url: string;
+  licence: string;
+  as_of: string | null;
+  step: string | null;
+  workflow: string | null;
+  refresh: string;
+  outputs: string[];
+  live: boolean;
+  noncommercial: boolean;
+  extra: Record<string, string>;
 }

@@ -22,23 +22,21 @@ const r = s.municipality?.residents ?? null;
 const rm = areaMeta?.residents ?? null;
 const wq = s.municipality?.water_quality ?? null;
 const wqm = areaMeta?.water_quality ?? null;
+const sq = s.municipality?.sewage_quality ?? null;
+const sqm = areaMeta?.sewage_quality ?? null;
 const open24 = s.municipality?.clinics_24h ?? [];
 const compare = (r: ResidentFigures) => (r.level === "metro" ? rm?.metros : rm?.national) ?? null;
 const against = r ? compare(r) : null;
 const problems: { key: keyof ResidentFigures; label: string }[] = [
-  { key: "waste_problem", label: "Irregular or no refuse removal" },
   { key: "litter", label: "Littering" },
   { key: "water_pollution", label: "Water pollution" },
-  { key: "air_pollution", label: "Air pollution" },
   { key: "land_degradation", label: "Land degradation" },
   { key: "noise", label: "Excessive noise" },
 ];
 const serviceRows: { key: keyof ResidentFigures; label: string }[] = [
   { key: "water_cut_48h", label: "Water cut for 48 hours or more" },
-  { key: "refuse_removed", label: "Refuse collected by council or company" },
   { key: "public_clinic", label: "Usually go to a public clinic or hospital" },
   { key: "medical_aid", label: "People on a medical aid" },
-  { key: "workers_30min", label: "Workers commuting more than 30 minutes" },
 ];
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, 0)}%`);
 const km = (k: number | null | undefined) =>
@@ -63,7 +61,7 @@ const riskWord = (v: number | null) =>
         <p class="small muted">Run by {wsaShort(wq.wsa)}.</p>
         <dl class="facts">
           <div>
-            <dt>Blue Drop score{wqm?.blue_year ? `, ${wqm.blue_year}` : ""}</dt>
+            <dt>Blue Drop score{wqm?.blue_year ? `, ${wqm.blue_year} audit` : ""}</dt>
             <dd class="num">{pct(wq.blue)}</dd>
           </div>
           <div>
@@ -74,12 +72,6 @@ const riskWord = (v: number | null) =>
             <dt>Middle authority</dt>
             <dd class="num">{pct(wqm?.median_blue)}</dd>
           </div>
-          {wq.green !== null && (
-            <div>
-              <dt>Green Drop (sewage){wqm?.green_year ? `, ${wqm.green_year}` : ""}</dt>
-              <dd class="num">{pct(wq.green)}</dd>
-            </div>
-          )}
         </dl>
         {wq.systems.length > 0 && (
           <details>
@@ -102,7 +94,35 @@ const riskWord = (v: number | null) =>
           manages drinking water, from treatment works to water-quality testing: 95% or more earns
           certification, under 31% is critical. The risk rating is the share of the worst possible risk. The
           score covers the authority as a whole, and the systems below say which parts are weaker.{" "}
-          {wqm?.source}, read from its copy in the Internet Archive.
+          {wqm?.source}, read from its copy in the Internet Archive. This is the newest full audit: the 2025
+          check was a lighter progress review, and the next full audit is due in 2027.
+        </p>
+      </section>
+    )}
+
+    {sq && (
+      <section class="card" aria-labelledby="h-sq">
+        <h3 id="h-sq">Sewage treatment</h3>
+        <p class="small muted">Run by {wsaShort(sq.wsa)}.</p>
+        <dl class="facts">
+          <div>
+            <dt>Green Drop score{sqm?.audit ? `, ${sqm.audit} audit` : ""}</dt>
+            <dd class="num">{pct(sq.green)}</dd>
+          </div>
+          <div>
+            <dt>2021 audit</dt>
+            <dd class="num">{pct(sq.green_2021)}</dd>
+          </div>
+          <div>
+            <dt>Middle authority</dt>
+            <dd class="num">{pct(sqm?.median_green)}</dd>
+          </div>
+        </dl>
+        <p class="small muted">
+          The Green Drop audit scores how well each council runs its sewage works, from plant operation to
+          testing what flows back into rivers: 90% or more earns a Green Drop certificate, under 31% is
+          critical. {sqm?.source}, which audits the {sqm?.audit} financial year. The next full audit is due in
+          2027.
         </p>
       </section>
     )}

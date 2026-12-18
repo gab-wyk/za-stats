@@ -7,7 +7,7 @@ from zastats import grid
 
 def test_grid_lines_up_with_both_sources():
     assert grid.COLS == 6800 and grid.ROWS == 5200
-    assert abs(grid.CELL * 3600 - grid.HRSL_FACTOR) < 1e-9  # 1 arc-second pixels
+    assert abs(grid.CELL * 1200 - grid.WP_FACTOR) < 1e-9  # WorldPop 3 arc-second pixels
     assert abs(grid.CELL * 12000 - grid.WC_FACTOR) < 1e-9  # ESA 1/12000-degree pixels
 
 
@@ -41,3 +41,16 @@ def test_blocks_touching_cover_each_polygon_box():
     blocks = grid.blocks_touching([{"geometry": square}, {"geometry": None}])
     # 18-19 E is column 2; 33-34 S is row 11 and 34-35 S row 12.
     assert blocks == [(2, 11), (2, 12)]
+
+
+def test_worldpop_names():
+    got = grid.worldpop_names(2026)
+    assert got["people"] == ["zaf_pop_2026_CN_100m_R2025A_v1.tif"]
+    assert got["under_5"] == [
+        "zaf_f_0_2026_CN_100m_R2025A_v1.tif",
+        "zaf_m_0_2026_CN_100m_R2025A_v1.tif",
+        "zaf_f_1_2026_CN_100m_R2025A_v1.tif",
+        "zaf_m_1_2026_CN_100m_R2025A_v1.tif",
+    ]
+    assert len(got["age_15_24"]) == 4
+    assert len(got["age_60_plus"]) == 14

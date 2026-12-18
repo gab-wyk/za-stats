@@ -15,7 +15,7 @@ An area takes the score of its own local municipality when that municipality is
 the WSA, else of its district (in most districts outside the big towns the
 district runs the water).
 
-The Green Drop (sewage) full report is not in the Archive, so it is not used.
+The Green Drop (sewage) scores come from their own report: see ``green_drop``.
 
 Writes ``data/canonical/water_quality.csv`` (one row per WSA, with municipality
 code) and ``data/canonical/water_systems.csv`` (one row per supply system).
@@ -126,6 +126,14 @@ ALIASES = {
     "kgetlengriver": "NW374",
     "berg river": "WC013",
     "bitou west": "WC047",
+    # spellings in the 2025 Green Drop report
+    "amatole": "DC12",
+    "nelson mandela": "NMA",
+    "sunday s river valley": "EC106",
+    "modimolle mookgophong": "LIM368",
+    "thembisile": "MP315",
+    "dr ruth s mompati": "DC39",
+    "sol plaatjie": "NC091",
 }
 
 

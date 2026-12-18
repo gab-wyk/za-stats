@@ -4,7 +4,7 @@
  * `python -m zastats grid`). A lookup fetches the file headers once, then only the 128 x 128-cell
  * blocks the circle touches: a few kilobytes.
  *
- * Why our own files: Meta's population layer and ESA WorldCover sit in buckets that browsers may
+ * Why our own files: WorldPop's population grids and ESA WorldCover sit on servers that browsers may
  * not read (no CORS), so the pipeline range-reads them once onto a 0.0025-degree grid. See
  * pipeline/zastats/grid.py for the sources and the exact cell definitions.
  *

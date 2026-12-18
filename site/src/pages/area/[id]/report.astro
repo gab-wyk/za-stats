@@ -173,8 +173,6 @@ const safetyFigs = t.safetyNums.map((k) =>
 );
 const allFigs = [...safetyFigs, ...glance, ...topics.flatMap((x) => x.figs)];
 const amenities = (meta.area?.amenities?.categories ?? [])
-  // School figures come from the Department of Basic Education, in the Schools block.
-  .filter((c) => c.key !== "schools")
   .map((c) => {
     const x = s.amenities?.counts.find((k) => k.key === c.key);
     return { key: c.key, label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };

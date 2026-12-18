@@ -2,7 +2,7 @@
 
 **A profile of every area in South Africa**, one for each of the 1,174 police precincts, built from free public data and kept up to date automatically.
 
-Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: recorded violent crime and break-ins per resident against the South African rate, crime by crime, an 18-year crime trend and every SAPS category.
+Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: recorded violent crime and break-ins per resident against the South African rate, crime by crime, a crime trend from 2015/16, the first year in SAPS's own workbooks, and every SAPS category.
 
 Crime is compared **per resident**, with small-area noise smoothed towards the province's typical area. Areas with fewer than 2,000 residents, and areas SAPS publishes no figures for, get no rating. Airports, harbours and business districts are flagged, because far more people pass through them than live there.
 
@@ -45,14 +45,19 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Keeping the data current
 
-| Workflow           | When                      | What                                                                                                                               |
-| ------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `data-refresh.yml` | Mondays, or by hand       | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                   |
-| `nightlights.yml`  | Yearly, or by hand        | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                        |
-| `area-data.yml`    | Yearly, or by hand        | Precinct boundaries and Census 2022 population, OpenStreetMap amenities and municipal data, as a pull request listing failed steps |
-| `ci.yml`           | Every PR                  | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile  |
-| `deploy.yml`       | After CI passes on `main` | Re-runs pytest and the data checks, builds the data and the site, and deploys to GitHub Pages                                      |
-| `visits.yml`       | Every hour                | Copies the site's cookie-free visit counts from GoatCounter to the `visit-stats` branch (`visits/README.md` is the report)         |
+| Workflow               | When                      | What                                                                                                                                  |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-refresh.yml`     | Mondays, or by hand       | SAPS: downloads new workbooks, ingests and checks them                                                                                 |
+| `area-data.yml`        | Yearly, or by hand        | Precinct boundaries and Census 2022, OpenStreetMap places, police pins, amenities and distances, schools, councils, environment       |
+| `nightlights.yml`      | Yearly, or by hand        | SUPR-NTL: the per-area summary and the map tiles, from the same year                                                                   |
+| `grid.yml`             | By hand                   | WorldPop people and age groups and ESA WorldCover land cover on the 0.0025-degree grid the spot pages read                            |
+| `population-tiles.yml` | By hand                   | WorldPop population density map tiles                                                                                                  |
+| `elections.yml`        | After an election         | IEC ward results and outlines, and each precinct's share of them                                                                       |
+| `ci.yml`               | Every PR                  | Ruff, pytest, data and source-registry checks, `astro check`, Vitest, build, and Playwright tests with axe checks on desktop and mobile |
+| `deploy.yml`           | After CI passes on `main` | Re-runs pytest and the data checks, builds the data and the site, and deploys to GitHub Pages                                         |
+| `visits.yml`           | Every hour                | Copies the site's cookie-free visit counts from GoatCounter to the `visit-stats` branch (`visits/README.md` is the report)            |
+
+Every data workflow opens a pull request (run on a branch other than `main`, a workflow may commit to that branch); none pushes to `main`. Which workflow refreshes which source is in the source registry table under [Data sources](#data-sources).
 
 New data never goes live without a reviewed merge and a green CI run. Every workflow runs with `pipefail`, and Python packages are pinned in `pipeline/constraints.txt`.
 
@@ -98,18 +103,43 @@ npm run build && npm run test:e2e # end-to-end + accessibility
 To add a SAPS release by hand, put the workbook in `data/raw/` and run `python -m zastats update`. To rebuild everything from scratch:
 
 ```bash
-python -m zastats bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.json
+python -m zastats bootstrap --raw ../data/raw && python -m zastats station-points
 ```
 
 ## Data sources
 
-- **South African Police Service**: annual and quarterly crime statistics per police station (2015/16 onwards from SAPS workbooks; 2008/09–2014/15 carried over from v1).
-- **Statistics South Africa**: Census 2022 population by district.
-- **Electoral Commission (IEC)**: 2019 and 2024 ward results, matched to the ward each station is in.
-- **MindEarth SUPR-NTL**: super-resolution night-time lights, CC BY 4.0.
-- **Stats SA police district boundaries** (the SAPS precincts Census 2022 was counted in) and **Census 2022 population per precinct**, via [afrith/crime-stats](https://github.com/afrith/crime-stats) (cleaning dedicated to the public domain, PDDL).
-- **OpenStreetMap**: amenities (Geofabrik extract, ODbL), Nominatim geocoding, and map tiles via OpenFreeMap.
-- **National Treasury Municipal Money**: Auditor-General audit outcomes and audited finances per municipality (collection rates outside 30–120% are not shown).
-- **Statistics South Africa**: Census 2022 municipal factsheets (services, housing, education; also used as the expected-crime model's socio-economic factors).
+One source of truth per topic. The table is generated from the source registry
+(`pipeline/zastats/sources.py`) by `python -m zastats sources --readme`; `zastats check` fails if a
+topic gets a second source or a data file belongs to no source, and warns if this table is stale.
+The site's licences page and About page are built from the same registry.
+
+<!-- sources:start -->
+| Topic | Source | Data year | Licence | Step | Workflow | Refresh |
+| --- | --- | --- | --- | --- | --- | --- |
+| Recorded crime | [South African Police Service](https://www.saps.gov.za/services/crimestats.php) | 2026-09 | Official public statistics; attribution to SAPS | `fetch` | `data-refresh.yml` | weekly check |
+| Precinct boundaries and residents | [Statistics South Africa, cleaned by afrith/crime-stats](https://github.com/afrith/crime-stats) | 2022 | Stats SA public data; cleaning PDDL (public domain) | `areas` | `area-data.yml` | yearly |
+| Land cover | [ESA WorldCover v200 (10 m)](https://esa-worldcover.org/en/data-access) | 2021 | CC BY 4.0 | `grid` | `grid.yml` | when ESA releases a new year |
+| Where people live | [WorldPop (R2025A constrained estimates, 100 m)](https://www.worldpop.org) | 2025 | CC BY 4.0 | `grid` | `grid.yml` | yearly |
+| People near a spot | [Meta High Resolution Settlement Layer (Data for Good, 30 m)](https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps) | 2026-12-17 | CC BY 4.0 | `grid` | `grid.yml` | replaced by WorldPop at the next grid run |
+| Night-time activity | [MindEarth SUPR-NTL](https://mindearth.ch) | 2025 | CC BY 4.0 | `nightlights` | `nightlights.yml` | yearly |
+| Amenities and services nearby | [© OpenStreetMap contributors (extract by Geofabrik)](https://www.openstreetmap.org/copyright) | 2026-12-18 | ODbL 1.0 | `amenities` | `area-data.yml` | yearly |
+| Place names | [© OpenStreetMap contributors and GeoNames](https://www.geonames.org) | 2026-12-18 | OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0 | `places` | `area-data.yml` | yearly |
+| Buildings and streets | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) | newest monthly release | ODbL 1.0 | live in the browser |  | monthly, picked up live |
+| Address search | [OpenStreetMap Nominatim](https://nominatim.org) | live | ODbL 1.0; usage policy of nominatim.openstreetmap.org | live in the browser |  | live |
+| Base map | [OpenFreeMap / OpenMapTiles on OpenStreetMap; terrain tiles on AWS Open Data](https://openfreemap.org) | live | ODbL 1.0 (data); OpenMapTiles and terrain tiles under their own open terms | live in the browser |  | live |
+| Schools | [Department of Basic Education, EMIS masterlist and NSC school performance report](https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx) | 2025 | Government public data; attribution to DBE | `schools` | `area-data.yml` | yearly, after matric results |
+| 24-hour clinics | [National Department of Health](https://www.health.gov.za) | 2026 | Government public data | `clinics` | `area-data.yml` | yearly |
+| Household services and education | [Statistics South Africa, Census 2022 municipal factsheet](https://census.statssa.gov.za) | 2022 | Stats SA public data; attribution to Stats SA | `census-muni` | `area-data.yml` | next census |
+| What residents report | [Statistics South Africa, General Household Survey](https://www.statssa.gov.za/?page_id=1854&PPN=P0318) | 2025 | Stats SA public data; attribution to Stats SA | `satisfaction` | `area-data.yml` | yearly, each May |
+| Council audits and finances | [National Treasury, Municipal Money (Auditor-General outcomes)](https://municipaldata.treasury.gov.za) | 2025 | Government open data; attribution to National Treasury | `municipal` | `area-data.yml` | yearly, after the AG report |
+| Elections | [Electoral Commission of South Africa (IEC)](https://www.elections.org.za) | 2026 | Public results; attribution to the IEC | `wards` | `elections.yml` | after each election |
+| Tap water quality | [Department of Water and Sanitation, Blue Drop report](https://ws.dws.gov.za) | 2023 | Government public report; attribution to DWS | `water-quality` | `area-data.yml` | each full Blue Drop audit (the 2025 progress check is not a full audit; next full audit 2027) |
+| Sewage treatment | [Department of Water and Sanitation, 2025 Green Drop report](https://ws.dws.gov.za/IRIS/latestresults.aspx) | 2025 | Government public report; attribution to DWS | `green-drop` | `area-data.yml` | each Green Drop report (next full audit 2027); DWS refuses foreign connections, so run with --pdf |
+| Air pollution | [Washington University ACAG, SatPM2.5](https://www.satpm.org) | 2024 | CC BY 4.0 | `air` | `area-data.yml` | yearly |
+| Climate | [CHELSA V2.1](https://chelsa-climate.org) | 1981-2010 | CC BY 4.0 | `climate` | `area-data.yml` | fixed climate normals |
+| River flooding | [JRC Global River Flood Hazard Maps v2.1, Copernicus Emergency Management Service](https://data.jrc.ec.europa.eu) | v2.1 | Copernicus / JRC open licence (attribution) | `flood` | `area-data.yml` | when JRC releases a new version |
+| Internet speed | [Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps](https://github.com/teamookla/ookla-open-data) | 2026-Q3 | CC BY-NC-SA 4.0: non-commercial use only | `internet` | `area-data.yml` | quarterly |
+| Visit counts | [GoatCounter](https://www.goatcounter.com) | live | Open source service; counting script ISC | live in the browser | `visits.yml` | hourly |
+<!-- sources:end -->
 
 The site is informational only and is not security, insurance or investment advice.

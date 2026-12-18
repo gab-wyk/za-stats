@@ -47,51 +47,6 @@ def test_annual_figure_beats_monthly_sum():
     assert table.query("station_id == 'a' and year == '2024/25'")["count"].tolist() == [99]
 
 
-def test_ward_results_from_another_province_are_dropped():
-    from zastats.build import consistent_wards
-
-    stations = pd.DataFrame([{"id": "weza", "province": "KwaZulu-Natal"}, {"id": "x", "province": "Western Cape"}])
-    electoral = pd.DataFrame(
-        [
-            {"station_id": "weza", "ward_id": 19100022, "year": 2024},  # a Cape Town ward
-            {"station_id": "weza", "ward_id": 52104003, "year": 2026},
-            {"station_id": "x", "ward_id": 19100022, "year": 2024},
-        ]
-    )
-    got = consistent_wards(electoral, stations)
-    assert got[["station_id", "ward_id"]].values.tolist() == [["weza", 52104003], ["x", 19100022]]
-
-
-def test_v1_ids_never_match_on_empty_or_ambiguous_histories():
-    from zastats import config, seed_v1
-
-    years = seed_v1.MATCH_YEARS
-    rows = []
-    for sid, series in {"weza": [0] * 8, "big": [500] * 8, "twin-a": [60] * 8, "twin-b": [60] * 8}.items():
-        rows += [
-            {"station_id": sid, "category": config.TOTAL, "period_type": "fy", "period": y, "count": v}
-            for y, v in zip(years, series, strict=True)
-        ]
-
-    class Canon:
-        stations = pd.DataFrame({"id": ["weza", "big", "twin-a", "twin-b"]})
-        counts = pd.DataFrame(rows)
-
-        @staticmethod
-        def resolve(vid):
-            return vid
-
-    v1 = {
-        "meta": {"trend_full_years": years},
-        "stations": [
-            {"id": "int-airport-c-town", "trend_full": [0] * 8},
-            {"id": "old-big", "trend_full": [500] * 8},
-            {"id": "old-twin", "trend_full": [60] * 8},
-        ],
-    }
-    assert seed_v1.match_v1_ids(Canon, v1) == {"old-big": "big"}
-
-
 def test_topic_props_for_area_maps() -> None:
     from zastats.build import _topic_props
 

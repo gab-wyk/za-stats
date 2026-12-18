@@ -14,6 +14,37 @@ interface Entry {
 }
 const entries: Entry[] = [
   {
+    date: "18 December 2026",
+    what: "Tap water and sewage on every area page",
+    was: "The Blue Drop tap water score was labelled only with its year, so it could read as this year's score, and sewage treatment was not shown.",
+    now: "The Blue Drop score is labelled as the 2023 audit, the newest full one. Each area also shows its council's sewage treatment score from the 2025 Green Drop report, which audits 2023/24.",
+  },
+  {
+    date: "18 December 2026",
+    what: "Places near a spot",
+    was: "Shops, clinics and other places came from two maps at once: Overture for the pins and OpenStreetMap for the counts, so the two could disagree.",
+    now: "Every place, pin and count comes from OpenStreetMap. Overture is used only for buildings and streets.",
+  },
+
+  {
+    date: "18 December 2026",
+    what: "Crime trend on every area page",
+    was: "18 years, from 2008/09. The years before 2015/16 were copied from the first version of the site and could not be traced back to a SAPS release.",
+    now: "From 2015/16, the first year in the SAPS workbooks the site reads, so every year shown comes straight from SAPS.",
+  },
+  {
+    date: "18 December 2026",
+    what: "Election results on every area page",
+    was: "The result of the one ward at the police station, matched by the first version of the site, including 2019 national results that could not be traced back to the IEC.",
+    now: "The IEC ward results for every ward that covers the area, each counted by the share of its ground inside the area, for the 2021 and 2026 local and 2024 national elections.",
+  },
+  {
+    date: "18 December 2026",
+    what: "District population on every area page",
+    was: "Census 2022 totals for municipal districts, copied from the first version of the site. Their borders do not match police districts, so some were up to 30% off, and 8 police districts had no figure at all.",
+    now: "The sum of the Census 2022 counts of the police precincts in that district, the same counts every rate per resident uses.",
+  },
+  {
     date: "17 December 2026",
     what: "Council line on about 160 area pages",
     was: "A catch-all saying the council “failed its audit, handed in accounts late, or cuts water often”, shown also for councils that did none of these.",

@@ -20,6 +20,7 @@ import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import { PMTiles } from "pmtiles";
 import { categoryLabel, GROUP_ORDER, placeGroup, type PlaceGroup } from "./categories";
+import { readOsmPlaces } from "./osmplaces";
 import {
   circleKm2,
   distanceM,
@@ -87,6 +88,9 @@ export interface PlaceFeature {
   id: string;
   name: string;
   category: string | null;
+  /** Set by sources that group places themselves (OpenStreetMap, see osmplaces.ts). */
+  group?: PlaceGroup;
+  label?: string;
   confidence: number | null;
   status: string | null;
   at: LonLat;
@@ -258,8 +262,8 @@ export function summarisePlaces(
     }
     kept.push({
       name: p.name,
-      category: categoryLabel(p.category),
-      group: placeGroup(p.category),
+      category: p.label ?? categoryLabel(p.category),
+      group: p.group ?? placeGroup(p.category),
       distanceM: d,
       at: p.at,
     });
@@ -458,8 +462,9 @@ export async function lookupNearby(
 ): Promise<NearbyResult> {
   const release = opts.release ?? (await latestRelease());
   const tiles = tilesCovering(centre.lat, centre.lon, radiusM, ZOOM);
+  // Places come from OpenStreetMap (one source per topic); Overture gives buildings and streets.
   const [pl, bu, tr] = await Promise.allSettled([
-    readTheme(release, "places", tiles, opts.signal),
+    readOsmPlaces(centre, radiusM, opts.signal).then((places) => ({ decoded: [{ places }], bytes: 0 })),
     readTheme(release, "buildings", tiles, opts.signal),
     readTheme(release, "transportation", tiles, opts.signal),
   ]);

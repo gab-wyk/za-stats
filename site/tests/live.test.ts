@@ -321,3 +321,16 @@ describe("SA reference values", () => {
     else expect(v).toBeNull();
   });
 });
+
+describe("OpenStreetMap places file", () => {
+  it("turns a feature into a grouped place and skips unknown groups", async () => {
+    const { toPlace, boxAround } = await import("../src/lib/live/osmplaces");
+    const p = toPlace({ name: "Spar", group: "groceries", kind: "Supermarket" }, [18.4, -33.9], 0);
+    expect(p?.group).toBe("groceries");
+    expect(p?.label).toBe("Supermarket");
+    expect(toPlace({ name: "x", group: "nonsense" }, [18.4, -33.9], 1)).toBeNull();
+    const b = boxAround({ lat: -33.9, lon: 18.4 }, 500);
+    expect(b.maxY - b.minY).toBeCloseTo((2 * 500) / 111_320, 6);
+    expect(b.maxX - b.minX).toBeGreaterThan(b.maxY - b.minY);
+  });
+});

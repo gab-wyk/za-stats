@@ -141,21 +141,6 @@ SAPS_NAMES: dict[str, str] = {
     "17 community reported serious crime": "total",
 }
 
-# v1 seed category names -> our key (v1 carried 12 categories + total).
-V1_NAMES: dict[str, str] = {
-    "Murder": "murder",
-    "Attempted Murder": "attempted-murder",
-    "Robbery With Aggravating Circumstances": "robbery-aggravating",
-    "Burglary at Residential Premises": "burglary-residential",
-    "Burglary at Non-Residential Premises": "burglary-non-residential",
-    "Assault GBH": "assault-gbh",
-    "Common Assault": "common-assault",
-    "Rape": "rape",
-    "Carjacking": "carjacking",
-    "Theft of Motor Vehicle and Motorcycle": "theft-motor-vehicle",
-    "Theft Out of or From Motor Vehicle": "theft-from-motor-vehicle",
-    "Drug-Related Crime": "drug-related",
-}
 
 TOTAL = "total"
 

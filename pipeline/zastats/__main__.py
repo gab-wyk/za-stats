@@ -1,20 +1,21 @@
 """Command line entry point: ``python -m zastats <command>``.
 
-bootstrap  rebuild canonical tables from SAPS workbooks plus the v1 seed
+bootstrap  rebuild canonical tables from SAPS workbooks (then run station-points for the pins)
 update     ingest any new workbooks in a folder (skips ones already ingested)
 fetch      download the newest SAPS workbooks into data/raw
 build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
 nightlight-tiles  map tiles of SUPR-NTL light over South Africa
 population-tiles  map tiles of where people live (WorldPop 100 m)
-grid       people by age and land cover, as COGs the site range-reads (Meta HRSL, ESA WorldCover)
-grid-buildings  buildings per grid cell in 2016 and 2023 (Google Open Buildings Temporal)
+grid       people by age and land cover, as COGs the site range-reads (WorldPop, ESA WorldCover)
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
-elections  local election results per station ward (IEC)
 wards      every ward's results and outline per election, as FlatGeobuf for the site (IEC)
+osm-places  every named shop, service and amenity in OpenStreetMap, as FlatGeobuf for the spot pages
+station-points  police station pins from OpenStreetMap, else inside the official precinct (needs osm-places)
+precinct-votes  each precinct's election figures, shared out from those ward files by area
 schools    schools per area and their matric results (Department of Basic Education; needs areas)
 access     distance to the nearest train station, hospital, mall, university, airport and beach (OSM)
 census-muni  Census 2022 services, housing and education per municipality (Stats SA factsheet)
@@ -26,8 +27,10 @@ flood      share of each area in the 1-in-100-year river flood zone (JRC GloFAS)
 commute    driving time to the nearest job centre (OSRM on OpenStreetMap; needs OSRM_URL)
 clinics    mapped clinics per area (OpenStreetMap) and 24-hour clinics per municipality (Department of Health)
 water-quality  2023 Blue Drop scores per water authority (Department of Water and Sanitation)
+green-drop     2025 Green Drop sewage scores per water authority (DWS; --pdf for a hand-downloaded copy)
 satisfaction   how residents rate services, per province and metro (Stats SA General Household Survey)
-check      run sanity checks on the canonical tables
+check      run sanity checks on the canonical tables and the source registry
+sources    print the source registry (one source per topic) as a Markdown table
 """
 
 from __future__ import annotations
@@ -37,7 +40,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, seed_v1
+from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, sources
 
 
 def _workbooks(folder: Path) -> list[Path]:
@@ -60,11 +63,8 @@ def _ingest_folder(canon: ingest.Canonical, folder: Path) -> list[dict]:
 def cmd_bootstrap(args: argparse.Namespace) -> int:
     canon = ingest.Canonical.empty()
     reports = _ingest_folder(canon, args.raw)
-    seed_report = seed_v1.apply(canon, args.v1)
     canon.save(args.out)
-    seed_v1.population(args.v1).to_csv(args.out / "population.csv", index=False)
-    seed_v1.electoral(args.v1, canon).to_csv(args.out / "electoral.csv", index=False)
-    print(json.dumps({"releases": reports, "v1": seed_report}, indent=2, default=str))
+    print(json.dumps({"releases": reports}, indent=2, default=str))
     return 0
 
 
@@ -87,6 +87,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 def cmd_build(args: argparse.Namespace) -> int:
     result = build.build(build.load_canonical(args.out))
     build.write(result, args.site)
+    (args.site / "sources.json").write_text(json.dumps(sources.export(), ensure_ascii=False), encoding="utf-8")
     m = result["meta"]
     print(f"Built {m['station_count']} stations; latest full year {m['latest_year']}; partial {m['partial']}")
     return 0
@@ -122,13 +123,6 @@ def cmd_grid(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_grid_buildings(args: argparse.Namespace) -> int:
-    from . import growth
-
-    print(json.dumps(growth.run(args.out, args.areas)))
-    return 0
-
-
 def cmd_wards(args: argparse.Namespace) -> int:
     from . import wards
 
@@ -139,7 +133,7 @@ def cmd_wards(args: argparse.Namespace) -> int:
 def cmd_areas(args: argparse.Namespace) -> int:
     from . import areas
 
-    print(json.dumps(areas.run(args.out, args.raw, offline=args.approximate, gpkg=args.gpkg), indent=2))
+    print(json.dumps(areas.run(args.out, args.raw, gpkg=args.gpkg), indent=2))
     return 0
 
 
@@ -162,10 +156,10 @@ def cmd_municipal(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_elections(args: argparse.Namespace) -> int:
-    from . import elections
+def cmd_green_drop(args: argparse.Namespace) -> int:
+    from . import green_drop
 
-    print(json.dumps(elections.run(args.out, args.years), indent=2))
+    print(json.dumps(green_drop.run(args.out, args.raw, pdf=args.pdf), indent=2))
     return 0
 
 
@@ -217,14 +211,29 @@ NEW_STEPS = {
     "clinics": ("clinics", "run"),
     "water-quality": ("water_quality", "run"),
     "satisfaction": ("satisfaction", "run"),
+    "precinct-votes": ("precinct_votes", "run"),
+    "osm-places": ("osm_places", "run"),
+    "station-points": ("osm_places", "station_points"),
 }
 
 
 def cmd_check(args: argparse.Namespace) -> int:
     problems = checks.run(ingest.Canonical.load(args.out), args.out)
+    if args.out.resolve() == config.CANONICAL_DIR.resolve():
+        problems += sources.problems()
     for p in problems:
         print(f"{p['level'].upper()}: {p['message']}")
     return 1 if any(p["level"] == "error" for p in problems) else 0
+
+
+def cmd_sources(args: argparse.Namespace) -> int:
+    table = sources.markdown()
+    if args.readme:
+        readme = config.REPO_ROOT / "README.md"
+        readme.write_text(sources.readme_with_table(readme.read_text(encoding="utf-8"), table), encoding="utf-8")
+    else:
+        print(table)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -234,7 +243,6 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("bootstrap")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
-    p.add_argument("--v1", type=Path, required=True, help="path to v1 data/stations.json")
     p.set_defaults(func=cmd_bootstrap)
 
     p = sub.add_parser("update")
@@ -266,18 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
     p.set_defaults(func=cmd_grid)
 
-    p = sub.add_parser("grid-buildings")
-    p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "grid")
-    p.add_argument("--areas", type=Path, default=config.CANONICAL_DIR / "areas.geojson")
-    p.set_defaults(func=cmd_grid_buildings)
-
     p = sub.add_parser("wards")
     p.add_argument("--out", type=Path, default=config.REPO_ROOT / "site" / "public" / "wards")
     p.add_argument("--only", nargs="*", help="election keys, e.g. 2024-national (default: all)")
     p.set_defaults(func=cmd_wards)
 
     p = sub.add_parser("areas")
-    p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")
     p.add_argument("--gpkg", type=Path, help="use this police_stations.gpkg instead of downloading it")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.set_defaults(func=cmd_areas)
@@ -294,10 +296,6 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("municipal")
     p.set_defaults(func=cmd_municipal)
 
-    p = sub.add_parser("elections")
-    p.add_argument("--years", type=int, nargs="*", help="local election years (default: all known)")
-    p.set_defaults(func=cmd_elections)
-
     for name, func in (("schools", cmd_schools), ("access", cmd_access), ("census-muni", cmd_census_muni)):
         p = sub.add_parser(name)
         p.add_argument("--raw", type=Path, default=config.RAW_DIR)
@@ -308,11 +306,20 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--raw", type=Path, default=config.RAW_DIR)
         p.set_defaults(func=_runner(module, func))
 
+    p = sub.add_parser("green-drop")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.add_argument("--pdf", type=Path, default=None, help="a copy of WEB_GD_Nat_2025.pdf downloaded by hand")
+    p.set_defaults(func=cmd_green_drop)
+
     p = sub.add_parser("munifinance")
     p.set_defaults(func=cmd_munifinance)
 
     p = sub.add_parser("check")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("sources")
+    p.add_argument("--readme", action="store_true", help="write the table into README.md")
+    p.set_defaults(func=cmd_sources)
 
     args = parser.parse_args(argv)
     return int(args.func(args))
