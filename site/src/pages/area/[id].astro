@@ -98,10 +98,9 @@ const amenityRows = s.amenities
         color: AMENITY_COLORS[i] ?? "#666666",
         counts: s.amenities?.counts.find((x) => x.key === c.key),
       }))
-      .filter((r) => r.key !== "schools")
   : [];
 const amenityTotal = s.amenities
-  ? s.amenities.counts.filter((c) => c.key !== "schools").reduce((a, c) => a + c.in_area, 0)
+  ? s.amenities.counts.reduce((a, c) => a + c.in_area, 0)
   : null;
 const audit = s.municipality?.audit ?? [];
 const lastAudit = audit.at(-1) ?? null;

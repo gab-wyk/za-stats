@@ -71,13 +71,14 @@ def test_read_gpkg_round_trip(tmp_path):
 
 def test_amenity_categories_and_assignment():
     elements = [
-        {"type": "node", "lat": -26.0, "lon": 28.001, "tags": {"amenity": "school", "name": "A School"}},
+        {"type": "node", "lat": -26.0, "lon": 28.001, "tags": {"amenity": "clinic", "name": "A Clinic"}},
+        {"type": "node", "lat": -26.0, "lon": 28.003, "tags": {"amenity": "school"}},  # DBE owns schools
         {"type": "way", "center": {"lat": -26.0, "lon": 28.2}, "tags": {"shop": "supermarket"}},
         {"type": "node", "lat": -26.0, "lon": 28.002, "tags": {"highway": "bus_stop"}},
         {"type": "node", "lat": -26.0, "lon": 28.0, "tags": {"amenity": "bench"}},  # not a category
     ]
     pts = amenities.parse(elements)
-    assert sorted(pts["category"]) == ["food", "schools", "transport"]
+    assert sorted(pts["category"]) == ["food", "health", "transport"]
     fc = {
         "features": [
             {"properties": {"id": "alpha"}, "geometry": _square(27.9, -26.1, 28.1, -25.9)},
@@ -86,8 +87,8 @@ def test_amenity_categories_and_assignment():
     }
     kept, counts = amenities.assign(pts, fc, _stations())
     c = counts.set_index(["station_id", "category"])
-    assert c.loc[("alpha", "schools"), "in_area"] == 1
-    assert c.loc[("alpha", "schools"), "near"] == 1
+    assert c.loc[("alpha", "health"), "in_area"] == 1
+    assert c.loc[("alpha", "health"), "near"] == 1
     assert c.loc[("kwa-beta", "food"), "in_area"] == 1
     assert len(kept) == 3
 
@@ -163,13 +164,13 @@ def test_read_pbf_keeps_matching_nodes_and_way_centres(tmp_path):
     osm = tmp_path / "tiny.osm"
     osm.write_text(
         '<?xml version="1.0"?><osm version="0.6">'
-        '<node id="1" lat="-26" lon="28"><tag k="amenity" v="school"/><tag k="name" v="S"/></node>'
+        '<node id="1" lat="-26" lon="28"><tag k="amenity" v="clinic"/><tag k="name" v="S"/></node>'
         '<node id="2" lat="-26.1" lon="28.1"/><node id="3" lat="-26.1" lon="28.2"/>'
         '<node id="4" lat="-26.2" lon="28.2"><tag k="amenity" v="bench"/></node>'
         '<way id="9"><nd ref="2"/><nd ref="3"/><tag k="leisure" v="park"/></way></osm>'
     )
     pts = amenities.parse(amenities.read_pbf(osm))
-    assert sorted(pts["category"]) == ["parks", "schools"]
+    assert sorted(pts["category"]) == ["health", "parks"]
     assert pts.set_index("category").loc["parks", "lon"] == pytest.approx(28.15)
 
 
