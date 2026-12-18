@@ -133,7 +133,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="worldpop",
         topic="Where people live",
-        what="The population density map (people near a spot move here once WorldPop's server answers again)",
+        what="The population density map",
         publisher="WorldPop (R2025A constrained estimates, 100 m)",
         url="https://www.worldpop.org",
         licence="CC BY 4.0",
@@ -147,11 +147,11 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="hrsl",
         topic="People near a spot",
-        what="People and age groups within 500 m of a spot (temporary: WorldPop replaces it at the next grid run)",
+        what="People and age groups within 500 m of a spot",
         publisher="Meta High Resolution Settlement Layer (Data for Good, 30 m)",
         url="https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps",
         licence="CC BY 4.0",
-        vintage=Vintage(P + "grid/meta.json", "built"),
+        vintage=Vintage(fixed="latest release"),  # temporary: WorldPop replaces it at the next grid run
         step="grid",
         workflow="grid.yml",
         refresh="replaced by WorldPop at the next grid run",
@@ -197,10 +197,8 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="place-names",
         topic="Place names",
-        what=(
-            "Town, suburb and village names in each area: OpenStreetMap first, GeoNames for the villages "
-            "OpenStreetMap lacks (the one topic with two sources, by Gabriel's choice on 2026-12-18)"
-        ),
+        # The one topic with two sources, by the owner's choice (2026-12-18).
+        what="Town, suburb and village names in each area: OpenStreetMap first, GeoNames for the villages it lacks",
         publisher="© OpenStreetMap contributors and GeoNames",
         url="https://www.geonames.org",
         licence="OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0",
