@@ -1,5 +1,5 @@
 {
- "built": "2026-12-17",
+ "built": "2026-12-18",
  "cell_deg": 0.0025,
  "bounds": [
   16.0,
@@ -19,10 +19,10 @@
    "age_15_24",
    "age_60_plus"
   ],
-  "source": "Meta High Resolution Settlement Layer (Data for Good), 30 m",
-  "version": "hrsl_general-latest.vrt",
+  "source": "WorldPop 2026 constrained estimate (R2025A), 100 m",
+  "year": 2026,
   "licence": "CC BY 4.0",
-  "total_people": 67681496
+  "total_people": 65108144
  },
  "land": {
   "file": "land.tif",
@@ -38,7 +38,7 @@
   "licence": "CC BY 4.0"
  },
  "bytes": {
-  "people.tif": 31982072,
+  "people.tif": 59498076,
   "land.tif": 30614222
  }
 }

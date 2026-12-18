@@ -47,10 +47,10 @@ def test_worldpop_names():
     got = grid.worldpop_names(2026)
     assert got["people"] == ["zaf_pop_2026_CN_100m_R2025A_v1.tif"]
     assert got["under_5"] == [
-        "zaf_f_0_2026_CN_100m_R2025A_v1.tif",
-        "zaf_m_0_2026_CN_100m_R2025A_v1.tif",
-        "zaf_f_1_2026_CN_100m_R2025A_v1.tif",
-        "zaf_m_1_2026_CN_100m_R2025A_v1.tif",
+        "zaf_f_00_2026_CN_100m_R2025A_v1.tif",
+        "zaf_m_00_2026_CN_100m_R2025A_v1.tif",
+        "zaf_f_01_2026_CN_100m_R2025A_v1.tif",
+        "zaf_m_01_2026_CN_100m_R2025A_v1.tif",
     ]
     assert len(got["age_15_24"]) == 4
     assert len(got["age_60_plus"]) == 14
