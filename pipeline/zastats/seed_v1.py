@@ -5,7 +5,6 @@ only; its build scripts were never committed. From its ``stations.json`` we
 keep what SAPS workbooks do not carry:
 
 * station coordinates
-* Census 2022 population per SAPS district
 * IEC ward results (2019 and 2024) matched to each station
 * station totals and 12 categories for 2008/09-2014/15, older than any
   SAPS workbook we ingest
@@ -115,7 +114,7 @@ def apply(canon: Canonical, v1_path: Path) -> dict:
             "kind": "derived",
             "first_period": min(seed["period"]) if len(seed) else None,
             "last_period": max(seed["period"]) if len(seed) else None,
-            "note": "Coordinates, Census 2022 district population, IEC ward results and pre-2015/16 history.",
+            "note": "Coordinates, IEC ward results and pre-2015/16 history.",
         }
     ]
     return {
@@ -125,21 +124,6 @@ def apply(canon: Canonical, v1_path: Path) -> dict:
         "unmatched": sorted(set(by_vid) - set(mapping)),
         "seed_rows": len(seed),
     }
-
-
-def population(v1_path: Path) -> pd.DataFrame:
-    v1 = load_v1(v1_path)
-    seen: dict[tuple[str, str], int] = {}
-    for st in v1["stations"]:
-        pc = st.get("per_capita")
-        if pc and pc.get("district_pop"):
-            seen[(st["district"], st["province"])] = int(pc["district_pop"])
-    return pd.DataFrame(
-        [
-            {"district": d, "province": p, "population": n, "source": "Census 2022 (Stats SA)"}
-            for (d, p), n in sorted(seen.items())
-        ]
-    )
 
 
 def electoral(v1_path: Path, mapping_canon: Canonical) -> pd.DataFrame:

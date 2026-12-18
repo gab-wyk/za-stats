@@ -127,17 +127,16 @@ def test_area_profiles_density_and_audit():
     canon = {
         "areas": pd.DataFrame(
             [
-                {"station_id": "a", "method": "official", "area_km2": 10.0, "neighbours": "b"},
-                {"station_id": "b", "method": "official", "area_km2": 100.0, "neighbours": "a"},
+                {"station_id": "a", "method": "official", "area_km2": 10.0, "neighbours": "b", "muni_code": "CPT"},
+                {"station_id": "b", "method": "official", "area_km2": 100.0, "neighbours": "a", "muni_code": ""},
             ]
         ),
         "area_population": pd.DataFrame(
             [
-                {"station_id": "a", "population": 50000, "year": 2025, "source": "WorldPop"},
-                {"station_id": "b", "population": 1000, "year": 2025, "source": "WorldPop"},
+                {"station_id": "a", "population": 50000, "year": 2022, "source": "Census 2022"},
+                {"station_id": "b", "population": 1000, "year": 2022, "source": "Census 2022"},
             ]
         ),
-        "electoral": pd.DataFrame([{"station_id": "a", "ward_id": 19100054, "year": 2024}]),
         "municipal_audit": pd.DataFrame(
             [
                 {
@@ -155,7 +154,8 @@ def test_area_profiles_density_and_audit():
     assert got["area"]["a"]["density"] == 5000
     assert got["area"]["a"]["density_pct"] == 100 and got["area"]["b"]["density_pct"] == 0
     assert got["municipality"]["a"]["name"] == "City of Cape Town"
-    assert got["meta"]["population"]["year"] == 2025
+    assert "b" not in got["municipality"]  # no official municipality code: none, never a ward guess
+    assert got["meta"]["population"]["year"] == 2022
 
 
 def test_read_pbf_keeps_matching_nodes_and_way_centres(tmp_path):

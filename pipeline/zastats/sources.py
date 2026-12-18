@@ -315,7 +315,7 @@ REGISTRY: tuple[Source, ...] = (
         step="wards",
         workflow="elections.yml",
         refresh="after each election",
-        outputs=(P + "wards/", C + "electoral.csv"),
+        outputs=(P + "wards/",),
     ),
     Source(
         key="blue-drop",
@@ -402,7 +402,7 @@ REGISTRY: tuple[Source, ...] = (
 # Legacy inputs that still feed the site but have no source of their own yet. Each one is a topic
 # that is mixed today; the cleanup removes them one by one. `check` warns about every entry here.
 LEGACY: dict[str, str] = {
-    C + "population.csv": "v1 copy of Census 2022 district totals (gab-wyk/zonal_intel stations.json)",
+    C + "electoral.csv": "v1 station-to-ward matches (2019, 2024) mixed with IEC 2021/2026 results",
 }
 
 # Files that belong to the pipeline itself rather than to any one source.

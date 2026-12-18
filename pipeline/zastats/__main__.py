@@ -62,7 +62,6 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
     reports = _ingest_folder(canon, args.raw)
     seed_report = seed_v1.apply(canon, args.v1)
     canon.save(args.out)
-    seed_v1.population(args.v1).to_csv(args.out / "population.csv", index=False)
     seed_v1.electoral(args.v1, canon).to_csv(args.out / "electoral.csv", index=False)
     print(json.dumps({"releases": reports, "v1": seed_report}, indent=2, default=str))
     return 0
