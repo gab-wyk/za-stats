@@ -1,0 +1,1480 @@
+/**
+ * The map is the screen. One map fills the window and never goes away; everything else sits on
+ * top of it in one panel: a bottom sheet on phones (peek, half, full) and a side panel on wider
+ * screens. The panel shows a spot in layers, so there is depth without a wall of figures:
+ *
+ *   1. a glance: the spot's name and four headline answers;
+ *   2. one line per topic, with a one-line answer and a small strip that places the figure
+ *      among all areas;
+ *   3. a topic opened on its own, with the map switched to that topic (only schools, the police
+ *      area, ...), its figures, and "How we know" folded away;
+ *   4. a tapped place: its name and distance.
+ *
+ * Compare is a second pin and a split card, on the same map. Every view is a history entry, so
+ * the browser's back button closes the topic, the compare or the spot before it leaves the site.
+ * All DOM is built with textContent: no HTML strings from data.
+ */
+import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
+import { containingArea, inSouthAfrica, type Point } from "../lib/geo";
+import { areaUrl, url } from "../lib/paths";
+import { num, partyName } from "../lib/format";
+import { FAMILIES, FAMILY_OF, family, glyphFor, iconId, markerSvg, type Family } from "../lib/placeicons";
+import { readOsmPlaces } from "../lib/live/osmplaces";
+import { summarisePlaces, type NearbyPlace, type PlacesSummary } from "../lib/live/overture";
+import { lookupGrid, type GridResult } from "../lib/live/grid";
+import { lookupWards, partyLabel, type WardLookup } from "../lib/live/wards";
+import { addSvgImage, loadAreas, maplibre, palette } from "./areamap";
+import { buildStyle, FONT_BOLD } from "./mapstyle";
+import { circle, pinElement } from "./spotmap";
+import { initSearch } from "./search";
+
+type ML = typeof import("maplibre-gl");
+
+/* ------------------------------------------------------------------ data shapes */
+
+interface Fig {
+  value: string;
+  label: string;
+  note?: string;
+  standing?: string;
+  tone?: "good" | "fair" | "poor";
+  at?: number;
+  scale?: "lowhigh" | "worsebetter";
+}
+interface SpotData {
+  id: string;
+  name: string;
+  province: string;
+  muni: string | null;
+  population: number | null;
+  status: string;
+  tiles: {
+    key: string;
+    label: string;
+    word: string;
+    tone: string;
+    level: number | null;
+    note: string | null;
+  }[];
+  crime: {
+    lede: string;
+    nums: Fig[];
+    ratios: { label: string; ratio: number; count: number | null; few: boolean }[];
+    to: string;
+    year: string;
+  };
+  schools: { nums: Fig[]; word: string | null };
+  living: { lede: string; nums: Fig[] };
+  services: { lede: string; nums: Fig[] };
+  environment: { lede: string; nums: Fig[] };
+  council: { lede: string; nums: Fig[]; muni: string };
+  updated: string;
+}
+
+interface Spot extends Point {
+  label: string | null;
+}
+/** Everything read for one spot; filled in as each lookup returns. */
+interface SpotInfo {
+  spot: Spot;
+  areaId: string | null;
+  areaGeom: GeoJSON.Geometry | null;
+  data: SpotData | null;
+  places: PlacesSummary | null;
+  grid: GridResult | null;
+  wards: WardLookup | null;
+  failed: Set<string>;
+}
+
+type View = "start" | "spot" | "topic" | "compare" | "poi";
+interface State {
+  view: View;
+  a: Spot | null;
+  b: Spot | null;
+  topic: string | null;
+}
+
+const RADIUS = 500;
+const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+/* ------------------------------------------------------------------ small DOM helpers */
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cls?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
+const metres = (m: number) => (m >= 1000 ? `${num(m / 1000, 1)} km` : `${Math.round(m / 10) * 10} m`);
+const round5 = (x: number) => String(Math.round(x * 1e5) / 1e5);
+
+/** A strip that places a figure among all areas: worse on the left, better on the right. */
+function strip(f: Fig, mini = false): HTMLElement | null {
+  if (f.at === undefined) return null;
+  const s = el("span", `mx-strip${mini ? " mx-strip-mini" : ""} tone-${f.tone ?? "fair"}`);
+  s.setAttribute("aria-hidden", "true");
+  const dot = el("span", "mx-strip-dot");
+  dot.style.left = `${Math.max(3, Math.min(97, f.at))}%`;
+  s.append(el("span", "mx-strip-mid"), dot);
+  return s;
+}
+
+/** The five-step meter of the area page's ratings (0 = worst fifth, 4 = best). */
+function meter(level: number | null, tone: string): HTMLElement {
+  const m = el("span", `mx-meter tone-${tone}`);
+  m.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 5; i++) m.append(el("span", level !== null && i <= level ? "on" : ""));
+  return m;
+}
+
+const ICON: Record<string, string> = {
+  around: "M12 21s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  crime: "M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z",
+  schools: "M2 9.5 12 5l10 4.5-10 4.5zM6 11.5V16c3.5 2.5 8.5 2.5 12 0v-4.5",
+  people:
+    "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8",
+  living: "M5 17h14M7 17l1.5-6h7l1.5 6M7.5 20.5h.01M16.5 20.5h.01M4 11h16",
+  services: "M12 3c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 9 7 12 3z",
+  environment: "M4 14a8 8 0 0 1 16 0M2 18h20M7 21h10",
+  council: "M3 10h18M12 3l9 5H3zM5.5 10v8M10 10v8M14 10v8M18.5 10v8M3 21h18",
+  ward: "M5 4h14v7l-7 9-7-9zM9 9.5l2 2 4-4",
+};
+function icon(key: string): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "mx-ico");
+  const p = document.createElementNS(ns, "path");
+  p.setAttribute("d", ICON[key] ?? ICON["around"]!);
+  svg.append(p);
+  return svg;
+}
+
+/* ------------------------------------------------------------------ topics */
+
+interface Topic {
+  key: string;
+  title: string;
+  /** The one-line answer in the list, or null while it is still being read. */
+  answer(i: SpotInfo): string | null;
+  /** The figure whose strip shows beside the answer. */
+  lead?(i: SpotInfo): Fig | null;
+  how: string;
+  caveat?: string;
+}
+
+const tile = (i: SpotInfo, key: string) => i.data?.tiles.find((t) => t.key === key) ?? null;
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** A school from the Department of Basic Education list (colleges and the like come from OpenStreetMap). */
+const isDbeSchool = (p: NearbyPlace) =>
+  p.group === "learning" && /^((Primary|Secondary|Combined) school|School)\b/.test(p.category);
+const schoolsNear = (i: SpotInfo) => (i.places?.all ?? []).filter(isDbeSchool);
+const latestWard = (i: SpotInfo) => i.wards?.results.find((r) => r.ward)?.ward ?? null;
+
+const TOPICS: Topic[] = [
+  {
+    key: "around",
+    title: `Within ${RADIUS} m`,
+    answer: (i) => {
+      if (i.failed.has("places")) return "Couldn't read the places just now";
+      if (!i.places) return null;
+      const shop = i.places.all
+        .filter((p) => p.group === "groceries")
+        .sort((a, b) => a.distanceM - b.distanceM)[0];
+      return `${num(i.places.total)} places${shop ? ` · nearest grocery ${metres(shop.distanceM)}` : ""}`;
+    },
+    how: "Places mapped on OpenStreetMap, read for this spot when you open it; schools from the Department of Basic Education list. A place that isn't mapped isn't counted.",
+  },
+  {
+    key: "crime",
+    title: "Recorded crime",
+    answer: (i) => {
+      if (!i.data) return i.failed.has("data") ? "No police area here" : null;
+      const v = tile(i, "violent");
+      const p = tile(i, "property");
+      if (i.data.status === "no_data") return "SAPS publishes no figures for this police area";
+      return `Violent: ${lower(v?.word ?? "no figure")} · break-ins: ${lower(p?.word ?? "no figure")}`;
+    },
+    lead: (i) => i.data?.crime.nums[0] ?? null,
+    how: "SAPS crime statistics, per police area, divided by Census 2022 residents and compared with every other police area.",
+    caveat:
+      "SAPS publishes crime for each police area as a whole, never for a street or address. These figures are for the whole police area, not this spot alone, and count only what people reported.",
+  },
+  {
+    key: "schools",
+    title: "Schools",
+    answer: (i) => {
+      if (!i.places && !i.data) return null;
+      const n = schoolsNear(i).length;
+      const t = tile(i, "schools");
+      return `${n} within ${RADIUS} m${t ? ` · area: ${lower(t.word)}` : ""}`;
+    },
+    lead: (i) => i.data?.schools.nums.find((f) => f.at !== undefined) ?? null,
+    how: "The Department of Basic Education's list of schools, with matric results from its latest National Senior Certificate report.",
+    caveat:
+      "A pass rate says how many passed, not how well, and schools in the area may draw learners from far away.",
+  },
+  {
+    key: "people",
+    title: "People",
+    answer: (i) => {
+      if (i.failed.has("grid")) return "Couldn't read the population grid";
+      const p = i.grid?.people;
+      if (!p) return null;
+      return `About ${num(Math.round(p.people / 10) * 10)} within ${RADIUS} m · ${num(Math.round(p.perKm2 / 10) * 10)} per km²`;
+    },
+    how: "A population grid of about 250 m cells, summed inside the circle. Grids spread census counts over buildings, so treat a small circle as an estimate.",
+  },
+  {
+    key: "living",
+    title: "Getting around",
+    answer: (i) =>
+      i.data
+        ? travelNums(i)
+            .slice(0, 2)
+            .map((f) =>
+              /^Drive/.test(f.label) ? `${f.value} ${lower(shortLabel(f.label))}` : `${f.label} ${f.value}`,
+            )
+            .join(" · ") || "No figures here"
+        : null,
+    lead: (i) => travelNums(i).find((f) => f.at !== undefined) ?? null,
+    how: "Drive times on OpenStreetMap roads without traffic, and straight-line distances to the nearest hospital, station and shopping centre on OpenStreetMap.",
+  },
+  {
+    key: "services",
+    title: "Water, sewage and services",
+    answer: (i) => (i.data ? firstSentence(i.data.services.lede) || "No figures here" : null),
+    lead: (i) => i.data?.services.nums[0] ?? null,
+    how: "Blue Drop and Green Drop reports (Department of Water and Sanitation), Census 2022 household services, and the General Household Survey.",
+  },
+  {
+    key: "environment",
+    title: "Air, flood and climate",
+    answer: (i) => (i.data ? firstSentence(i.data.environment.lede) || "No figures here" : null),
+    lead: (i) => i.data?.environment.nums[0] ?? null,
+    how: "Fine dust (PM2.5) from the Copernicus atmosphere service, flood zones from a global flood model, and long-term climate averages.",
+  },
+  {
+    key: "council",
+    title: "Council",
+    answer: (i) => (i.data ? firstSentence(i.data.council.lede) : null),
+    lead: (i) => i.data?.council.nums[0] ?? null,
+    how: "Auditor-General municipal audit outcomes and National Treasury municipal finance data. These describe the whole municipality.",
+  },
+  {
+    key: "ward",
+    title: "Ward and elections",
+    answer: (i) => {
+      if (i.failed.has("wards")) return "Couldn't read the ward results";
+      if (!i.wards) return null;
+      const w = latestWard(i);
+      if (!w) return "No ward found here";
+      const top = w.parties[0];
+      return `Ward ${String(w.wardId).slice(-3).replace(/^0+/, "")} · ${top ? `${partyLabel(partyName(top.party))} ${num(top.share * 100, 0)}%` : ""}`;
+    },
+    how: "Electoral Commission results per voting district, added up inside the ward under the pin.",
+  },
+];
+
+/** Getting around: the area's key figures without the head count, which People covers. */
+function travelNums(i: SpotInfo): Fig[] {
+  return (i.data?.living.nums ?? []).filter((f) => !/^Residents/.test(f.label));
+}
+
+function firstSentence(s: string): string {
+  const m = /^(.+?[.!?])(\s|$)/.exec(s.trim());
+  return (m?.[1] ?? s).replace(/\.$/, "");
+}
+function shortLabel(label: string): string {
+  return label.replace(/, no traffic$/, "").replace(/^Home internet, average speed test$/, "home internet");
+}
+
+/* ------------------------------------------------------------------ the app */
+
+export async function initMapApp(): Promise<void> {
+  const root = $("mx");
+  const sheet = $("mx-sheet");
+  const scroll = $("mx-scroll");
+  if (!root || !sheet || !scroll) return;
+  const views = Object.fromEntries(
+    [...root.querySelectorAll<HTMLElement>(".mx-view")].map((v) => [v.dataset["v"], v]),
+  ) as Record<View, HTMLElement>;
+
+  /* ---- sheet: peek / half / full on phones; a side panel on wide screens ---- */
+  const wide = window.matchMedia("(min-width: 48rem)");
+  type Snap = "peek" | "half" | "full";
+  let snap: Snap = "peek";
+  const sheetHeight = () => sheet.getBoundingClientRect().height;
+  const peekPx = () => {
+    const head = views[current.view]?.querySelector<HTMLElement>("[data-peek]");
+    const grip = 28;
+    return Math.min(sheetHeight() * 0.45, grip + (head ? head.offsetTop + head.offsetHeight + 14 : 150));
+  };
+  const offsetFor = (s: Snap) => {
+    const h = sheetHeight();
+    return s === "full" ? 0 : s === "half" ? Math.round(h * 0.5) : Math.round(h - peekPx());
+  };
+  const gripBtn = $<HTMLButtonElement>("mx-grip-btn");
+  function setSnap(s: Snap, animate = true) {
+    snap = s;
+    sheet!.dataset["snap"] = s;
+    if (wide.matches) {
+      sheet!.style.transform = "";
+      padMap();
+      return;
+    }
+    sheet!.classList.toggle("mx-anim", animate);
+    sheet!.style.transform = `translateY(${offsetFor(s)}px)`;
+    gripBtn?.setAttribute("aria-expanded", String(s !== "peek"));
+    gripBtn?.setAttribute("aria-label", s === "full" ? "Show the map" : "Show more");
+    padMap();
+  }
+  // Drag the sheet by its grip, or by its content while it is not fully open (or fully open and
+  // scrolled to the top, dragging down). A drag starts only after a few pixels, so taps on the
+  // buttons inside still work; a quick flick moves one step.
+  {
+    let startY = 0;
+    let startOff = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let v = 0;
+    let armed = false;
+    let dragging = false;
+    let pid = -1;
+    const down = (e: PointerEvent) => {
+      if (wide.matches || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if ((e.target as HTMLElement).closest("input")) return;
+      armed = true;
+      dragging = false;
+      pid = e.pointerId;
+      startY = lastY = e.clientY;
+      lastT = e.timeStamp;
+      v = 0;
+      startOff = offsetFor(snap);
+    };
+    const move = (e: PointerEvent) => {
+      if (!armed || e.pointerId !== pid) return;
+      const dy = e.clientY - startY;
+      if (!dragging) {
+        if (Math.abs(dy) < 8) return;
+        const fromGrip = Boolean((e.target as HTMLElement).closest(".mx-grip"));
+        const atTop = scroll!.scrollTop <= 0;
+        if (!fromGrip && snap === "full" && !(atTop && dy > 0)) {
+          armed = false; // let the content scroll
+          return;
+        }
+        dragging = true;
+        sheet!.classList.remove("mx-anim");
+        sheet!.setPointerCapture(e.pointerId);
+      }
+      const dt = Math.max(1, e.timeStamp - lastT);
+      v = (e.clientY - lastY) / dt;
+      lastY = e.clientY;
+      lastT = e.timeStamp;
+      const off = Math.max(0, Math.min(offsetFor("peek"), startOff + dy));
+      sheet!.style.transform = `translateY(${off}px)`;
+    };
+    const up = (e: PointerEvent) => {
+      if (!armed || e.pointerId !== pid) return;
+      armed = false;
+      if (!dragging) return;
+      dragging = false;
+      if (sheet!.hasPointerCapture(e.pointerId)) sheet!.releasePointerCapture(e.pointerId);
+      // A drag is not a tap: keep the click that follows from opening whatever was under the finger.
+      sheet!.addEventListener("click", stopOnce, { capture: true, once: true });
+      window.setTimeout(() => sheet!.removeEventListener("click", stopOnce, true), 0);
+      const off = startOff + (e.clientY - startY);
+      const order: Snap[] = ["full", "half", "peek"];
+      let next: Snap;
+      if (Math.abs(v) > 0.5) {
+        const k = order.indexOf(snap) + (v > 0 ? 1 : -1);
+        next = order[Math.max(0, Math.min(2, k))]!;
+      } else {
+        next = order.reduce((best, x) =>
+          Math.abs(offsetFor(x) - off) < Math.abs(offsetFor(best) - off) ? x : best,
+        );
+      }
+      setSnap(next);
+    };
+    const stopOnce = (c: Event) => c.stopPropagation();
+    sheet.addEventListener("pointerdown", down);
+    sheet.addEventListener("pointermove", move);
+    sheet.addEventListener("pointerup", up);
+    sheet.addEventListener("pointercancel", up);
+    gripBtn?.addEventListener("click", () =>
+      setSnap(snap === "peek" ? "half" : snap === "half" ? "full" : "half"),
+    );
+    // Scrolling the content of a half-open sheet opens it all the way first, as map apps do, so
+    // nothing is ever stranded below the screen; so does moving the keyboard focus into it.
+    sheet.addEventListener(
+      "wheel",
+      (e) => {
+        if (!wide.matches && snap !== "full" && e.deltaY > 0) {
+          e.preventDefault();
+          setSnap("full");
+        }
+      },
+      { passive: false },
+    );
+    sheet.addEventListener("focusin", (e) => {
+      if (wide.matches || snap === "full") return;
+      const r = (e.target as HTMLElement).getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 8) setSnap("full");
+    });
+  }
+  wide.addEventListener("change", () => setSnap(snap, false));
+  window.addEventListener("resize", () => setSnap(snap, false));
+
+  /* ---- the map ---- */
+  let map: MlMap | null = null;
+  let ml: ML | null = null;
+  const markers: Marker[] = [];
+  /** Keep what the map centres on clear of the panel. */
+  let lastPad = "";
+  function padMap() {
+    if (!map) return;
+    let pad;
+    if (wide.matches) {
+      const r = sheet!.getBoundingClientRect();
+      pad = { left: Math.round(r.right + 24), top: 70, right: 70, bottom: 40 };
+    } else {
+      const visible = sheetHeight() - offsetFor(snap === "full" ? "half" : snap);
+      const h = map.getContainer().clientHeight;
+      pad = {
+        left: 24,
+        right: 24,
+        top: 120,
+        bottom: Math.max(0, Math.min(h - 200, Math.round(visible + 12))),
+      };
+    }
+    // Setting the padding stops a camera move in flight, so only when it really changes.
+    const key = JSON.stringify(pad);
+    if (key === lastPad) return;
+    lastPad = key;
+    map.setPadding(pad);
+  }
+
+  async function startMap() {
+    const box = $("mx-map");
+    if (!box) return;
+    try {
+      ml = await maplibre();
+      map = new ml.Map({
+        container: box,
+        style: buildStyle(palette()),
+        bounds: [
+          [16.3, -35.0],
+          [33.0, -22.0],
+        ],
+        fitBoundsOptions: { padding: 40 },
+        minZoom: 3.5,
+        maxBounds: [
+          [8, -40],
+          [40, -16],
+        ],
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+      });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+      map.getCanvas().style.cursor = "crosshair";
+      await new Promise<void>((r) => (map!.loaded() ? r() : map!.once("load", () => r())));
+      addLayers(map);
+      wireMap(map, ml);
+      padMap();
+    } catch (err) {
+      console.warn("Map failed", err);
+      box.classList.add("mx-map-failed");
+      box.textContent = "The map didn't load. Search still works.";
+    }
+  }
+
+  function addLayers(m: MlMap) {
+    m.addSource("police", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "police-fill",
+      type: "fill",
+      source: "police",
+      paint: { "fill-color": "#1a1a17", "fill-opacity": 0 },
+    });
+    m.addLayer({
+      id: "police-line",
+      type: "line",
+      source: "police",
+      paint: { "line-color": "#1a1a17", "line-width": 2, "line-dasharray": [3, 1.6], "line-opacity": 0.75 },
+    });
+    m.addSource("buffer", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "buffer-fill",
+      type: "fill",
+      source: "buffer",
+      paint: { "fill-color": "#1a1a17", "fill-opacity": 0.045 },
+    });
+    m.addLayer({
+      id: "buffer-line",
+      type: "line",
+      source: "buffer",
+      paint: { "line-color": "#1a1a17", "line-width": 1.8 },
+    });
+    m.addSource("places", {
+      type: "geojson",
+      data: EMPTY,
+      cluster: true,
+      clusterRadius: 30,
+      clusterMaxZoom: 17,
+      clusterProperties: Object.fromEntries(
+        FAMILIES.map((f) => [f.key, ["+", ["case", ["==", ["get", "family"], f.key], 1, 0]]]),
+      ),
+    });
+    const most = ["max", ...FAMILIES.map((f) => ["get", f.key])];
+    const colour: unknown[] = ["case"];
+    for (const f of FAMILIES) colour.push(["==", ["get", f.key], most], f.colour);
+    colour.push("#57534e");
+    m.addLayer({
+      id: "place-clusters",
+      type: "circle",
+      source: "places",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": colour as never,
+        "circle-radius": ["step", ["get", "point_count"], 13, 10, 15.5, 50, 18.5],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 2.5,
+      },
+    });
+    m.addLayer({
+      id: "place-cluster-count",
+      type: "symbol",
+      source: "places",
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": ["get", "point_count_abbreviated"],
+        "text-font": FONT_BOLD,
+        "text-size": 13,
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": "#ffffff" },
+    });
+    m.addSource("selected", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "selected-ring",
+      type: "circle",
+      source: "selected",
+      paint: {
+        "circle-radius": 21,
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-stroke-color": "#1a1a17",
+        "circle-stroke-width": 3,
+      },
+    });
+    m.addLayer({
+      id: "place-icons",
+      type: "symbol",
+      source: "places",
+      filter: ["!", ["has", "point_count"]],
+      layout: {
+        "icon-image": ["get", "icon"],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 15, 0.9, 17, 1],
+        "icon-allow-overlap": true,
+      },
+    });
+    m.addLayer({
+      id: "place-labels",
+      type: "symbol",
+      source: "places",
+      filter: ["all", ["!", ["has", "point_count"]], ["==", ["get", "label"], true]],
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": FONT_BOLD,
+        "text-size": 12.5,
+        "text-offset": [0, 1.5],
+        "text-anchor": "top",
+        "text-max-width": 9,
+      },
+      paint: { "text-color": "#1a1a17", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+    });
+  }
+
+  function wireMap(m: MlMap, lib: ML) {
+    for (const layer of ["place-icons", "place-clusters"]) {
+      m.on("mouseenter", layer, () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", layer, () => (m.getCanvas().style.cursor = "crosshair"));
+    }
+    m.on("click", "place-icons", (e) => {
+      const f = e.features?.[0];
+      if (!f || f.geometry.type !== "Point") return;
+      openPlace(Number(f.properties?.["i"]));
+    });
+    m.on("click", "place-clusters", async (e) => {
+      const f = e.features?.[0];
+      if (!f || f.geometry.type !== "Point") return;
+      const src = m.getSource("places") as GeoJSONSource;
+      const zoom = await src.getClusterExpansionZoom(Number(f.properties?.["cluster_id"]));
+      m.easeTo({ center: f.geometry.coordinates as [number, number], zoom: Math.min(zoom, 19) });
+    });
+    m.on("click", (e) => {
+      if (m.queryRenderedFeatures(e.point, { layers: ["place-icons", "place-clusters"] }).length) return;
+      const p = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+      if (!inSouthAfrica(p)) return;
+      pick({ ...p, label: null });
+    });
+    void lib;
+  }
+
+  /* ---- state and history ---- */
+  let current: State = { view: "start", a: null, b: null, topic: null };
+  let picking = false;
+  const info = new Map<string, SpotInfo>();
+  const keyOf = (s: Spot) => `${round5(s.lat)},${round5(s.lon)}`;
+  let placeList: NearbyPlace[] = [];
+  let familyFilter: Family | null = null;
+  let poiIndex: number | null = null;
+
+  function toUrl(s: State): string {
+    const q = new URLSearchParams();
+    if (s.a) {
+      q.set("lat", round5(s.a.lat));
+      q.set("lon", round5(s.a.lon));
+      if (s.a.label) q.set("label", s.a.label);
+    }
+    if (s.b && s.view === "compare") {
+      q.set("lat2", round5(s.b.lat));
+      q.set("lon2", round5(s.b.lon));
+      if (s.b.label) q.set("label2", s.b.label);
+    }
+    if (s.view === "topic" && s.topic) q.set("t", s.topic);
+    const qs = q.toString();
+    return `${location.pathname}${qs ? `?${qs}` : ""}`;
+  }
+  function readUrl(): State {
+    const q = new URLSearchParams(location.search);
+    const get = (sfx: string): Spot | null => {
+      const lat = Number(q.get(`lat${sfx}`));
+      const lon = Number(q.get(`lon${sfx}`));
+      if (!q.has(`lat${sfx}`) || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+      return inSouthAfrica({ lat, lon }) ? { lat, lon, label: q.get(`label${sfx}`) } : null;
+    };
+    const a = get("");
+    const b = a ? get("2") : null;
+    const t = q.get("t");
+    return {
+      view: !a ? "start" : b ? "compare" : t && TOPICS.some((x) => x.key === t) ? "topic" : "spot",
+      a,
+      b,
+      topic: t,
+    };
+  }
+  function go(s: State, push = true) {
+    const url = toUrl(s);
+    if (push) history.pushState(s, "", url);
+    else history.replaceState(s, "", url);
+    render(s);
+  }
+  window.addEventListener("popstate", (e) => render((e.state as State | null) ?? readUrl()));
+
+  /** A tap, an address or a suggestion: a new spot, or the second one while comparing. */
+  function pick(s: Spot) {
+    if (picking && current.a) {
+      picking = false;
+      root!.classList.remove("mx-picking");
+      $("mx-pick")!.hidden = true;
+      go({ view: "compare", a: current.a, b: s, topic: null });
+      return;
+    }
+    go({ view: "spot", a: s, b: null, topic: null }, current.view === "start" || !current.a);
+  }
+
+  /* ---- reading a spot ---- */
+  function load(s: Spot): SpotInfo {
+    const k = keyOf(s);
+    const have = info.get(k);
+    if (have) {
+      if (s.label && !have.spot.label) have.spot.label = s.label;
+      return have;
+    }
+    const i: SpotInfo = {
+      spot: { ...s },
+      areaId: null,
+      areaGeom: null,
+      data: null,
+      places: null,
+      grid: null,
+      wards: null,
+      failed: new Set(),
+    };
+    info.set(k, i);
+    const done = () => refresh(i);
+    void loadAreas()
+      .then(async (areas) => {
+        const inside = containingArea(s, areas.features);
+        if (!inside) throw new Error("outside");
+        i.areaId = inside.properties.id;
+        i.areaGeom = (inside.geometry as GeoJSON.Geometry | undefined) ?? null;
+        done();
+        const r = await fetch(url(`spot/${encodeURIComponent(i.areaId)}.json`));
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        i.data = (await r.json()) as SpotData;
+      })
+      .catch((e) => {
+        console.warn("area lookup failed", e);
+        i.failed.add("data");
+      })
+      .finally(done);
+    void readOsmPlaces(s, RADIUS)
+      .then((list) => (i.places = summarisePlaces(list, s, RADIUS)))
+      .catch(() => i.failed.add("places"))
+      .finally(done);
+    void lookupGrid(s, RADIUS, import.meta.env.BASE_URL)
+      .then((g) => (i.grid = g))
+      .catch(() => i.failed.add("grid"))
+      .finally(done);
+    void lookupWards(
+      s.lat,
+      s.lon,
+      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}wards/`, location.origin).href,
+    )
+      .then((w) => (i.wards = w))
+      .catch(() => i.failed.add("wards"))
+      .finally(done);
+    return i;
+  }
+  /** A lookup came back: redraw what shows it, without moving the reader. */
+  function refresh(i: SpotInfo) {
+    const shown = [current.a, current.b].filter(Boolean).map((s) => keyOf(s!));
+    if (!shown.includes(keyOf(i.spot))) return;
+    const top = scroll!.scrollTop;
+    drawView(current, false);
+    scroll!.scrollTop = top;
+    drawMap(current, false);
+  }
+
+  /* ---- the map for a state ---- */
+  async function drawMap(s: State, move: boolean) {
+    if (!map || !ml) return;
+    for (const mk of markers.splice(0)) mk.remove();
+    const spots = [s.a, s.view === "compare" ? s.b : null].filter((x): x is Spot => Boolean(x));
+    const infos = spots.map((x) => load(x));
+    const letters = spots.length > 1 ? ["A", "B"] : [undefined];
+    spots.forEach((x, n) => {
+      const mk = new ml!.Marker({ element: pinElement(letters[n]), anchor: "bottom" }).setLngLat([
+        x.lon,
+        x.lat,
+      ]);
+      mk.addTo(map!);
+      markers.push(mk);
+    });
+    (map.getSource("buffer") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features: spots.map((x) => circle(x, RADIUS)),
+    });
+    // The police area: outlined always, shaded when the crime topic is open.
+    const a = infos[0];
+    const policeGeoms = infos.map((x) => x.areaGeom).filter((g): g is GeoJSON.Geometry => Boolean(g));
+    (map.getSource("police") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features: policeGeoms.map((g) => ({ type: "Feature", properties: {}, geometry: g })),
+    });
+    const crime = s.view === "topic" && s.topic === "crime";
+    map.setPaintProperty("police-fill", "fill-opacity", crime ? 0.08 : 0);
+    map.setPaintProperty("police-line", "line-width", crime ? 3 : 2);
+    // Places: every family, or the topic's family, or the family the reader picked.
+    const sel0 = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
+    const fam: Family | null =
+      s.view === "topic" && s.topic === "around" ? familyFilter : sel0 ? family(sel0.group).key : null;
+    const onlySchools = s.view === "topic" && s.topic === "schools";
+    const showPlaces =
+      s.view !== "start" &&
+      !(s.view === "topic" && ["crime", "people", "ward", "council"].includes(s.topic ?? ""));
+    // The list keeps its order while a place is open, so the open place keeps its number.
+    if (s.view !== "poi") placeList = showPlaces ? infos.flatMap((x) => x.places?.all ?? []) : [];
+    const feats: GeoJSON.Feature[] = [];
+    const needed = new Map<string, string>();
+    placeList.forEach((p, idx) => {
+      const f = family(p.group);
+      if (fam && f.key !== fam) return;
+      if (onlySchools && !isDbeSchool(p)) return;
+      const glyph = glyphFor(p.group, p.category);
+      const id = iconId(f.key, glyph);
+      if (!needed.has(id)) needed.set(id, markerSvg(glyph, f.colour, 30));
+      feats.push({
+        type: "Feature",
+        properties: {
+          i: idx,
+          name: p.name,
+          family: f.key,
+          icon: id,
+          label: onlySchools || (s.view === "poi" && poiIndex === idx),
+        },
+        geometry: { type: "Point", coordinates: [p.at.lon, p.at.lat] },
+      });
+    });
+    await Promise.all(
+      [...needed].map(([id, svg]) => (map!.hasImage(id) ? null : addSvgImage(map!, id, svg, 30))),
+    );
+    (map.getSource("places") as GeoJSONSource).setData({ type: "FeatureCollection", features: feats });
+    const sel = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
+    (map.getSource("selected") as GeoJSONSource).setData(
+      sel
+        ? {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Point", coordinates: [sel.at.lon, sel.at.lat] },
+          }
+        : EMPTY,
+    );
+    if (!move) return;
+    padMap();
+    if (s.view === "start") {
+      map.fitBounds(
+        [
+          [16.3, -35.0],
+          [33.0, -22.0],
+        ],
+        { duration: 600 },
+      );
+      return;
+    }
+    if (crime && a?.areaGeom) {
+      fitGeom(a.areaGeom);
+    } else if (sel && s.a) {
+      // The place and the pin together, close enough that the place stands on its own.
+      map.fitBounds(
+        [
+          [Math.min(sel.at.lon, s.a.lon), Math.min(sel.at.lat, s.a.lat)],
+          [Math.max(sel.at.lon, s.a.lon), Math.max(sel.at.lat, s.a.lat)],
+        ],
+        { duration: 500, maxZoom: 17.5, padding: 60 },
+      );
+    } else if (spots.length) {
+      const rings = spots.flatMap((x) => circle(x, RADIUS * 1.1).geometry.coordinates[0]!);
+      const xs = rings.map((q) => q[0]!);
+      const ys = rings.map((q) => q[1]!);
+      map.fitBounds(
+        [
+          [Math.min(...xs), Math.min(...ys)],
+          [Math.max(...xs), Math.max(...ys)],
+        ],
+        { duration: 600, maxZoom: 16, padding: 24 },
+      );
+    }
+  }
+  function fitGeom(g: GeoJSON.Geometry) {
+    if (!map) return;
+    const pts: number[][] =
+      g.type === "Polygon" ? g.coordinates.flat() : g.type === "MultiPolygon" ? g.coordinates.flat(2) : [];
+    if (!pts.length) return;
+    const xs = pts.map((q) => q[0]!);
+    const ys = pts.map((q) => q[1]!);
+    map.fitBounds(
+      [
+        [Math.min(...xs), Math.min(...ys)],
+        [Math.max(...xs), Math.max(...ys)],
+      ],
+      { duration: 600 },
+    );
+  }
+
+  /* ---- the panel for a state ---- */
+  function render(s: State) {
+    const prev = current;
+    current = s;
+    if (s.view !== "topic" || s.topic !== "around") familyFilter = s.view === "poi" ? familyFilter : null;
+    if (s.view !== "poi") poiIndex = null;
+    root!.dataset["view"] = s.view;
+    drawView(s, true);
+    const moved =
+      prev.view !== s.view ||
+      prev.topic !== s.topic ||
+      keyOf(prev.a ?? { lat: 0, lon: 0, label: null }) !== keyOf(s.a ?? { lat: 0, lon: 0, label: null }) ||
+      (s.b && (!prev.b || keyOf(prev.b) !== keyOf(s.b)));
+    // A new spot opens the sheet half way; a topic or a compare all the way.
+    if (!wide.matches) {
+      if (s.view === "start") setSnap("peek");
+      else if (s.view === "spot" && (prev.view === "start" || prev.view === "spot")) setSnap("half");
+      // A place: just its name over the map. A topic: half, so the map shows what it switched to.
+      else if (s.view === "poi") setSnap("peek");
+      else if (s.view === "topic") setSnap("half");
+      else if (s.view === "compare") setSnap(snap === "peek" ? "half" : snap);
+      else setSnap(snap);
+    }
+    void drawMap(s, Boolean(moved));
+    document.title =
+      s.view === "start"
+        ? "za-stats"
+        : `${s.a ? spotName(load(s.a)) : "A spot"}${s.view === "compare" ? " compared" : ""} | za-stats`;
+  }
+
+  function drawView(s: State, fresh: boolean) {
+    for (const [k, v] of Object.entries(views)) v.hidden = k !== s.view;
+    const v = views[s.view];
+    if (!v) return;
+    if (s.view === "start") return;
+    v.replaceChildren();
+    if (s.view === "spot" && s.a) spotView(v, load(s.a));
+    if (s.view === "topic" && s.a && s.topic) topicView(v, load(s.a), s.topic);
+    if (s.view === "compare" && s.a && s.b) compareView(v, load(s.a), load(s.b));
+    if (s.view === "poi" && s.a) poiView(v);
+    if (fresh) {
+      scroll!.scrollTop = 0;
+      v.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    }
+  }
+
+  const spotName = (i: SpotInfo) =>
+    i.spot.label ??
+    (i.data ? `A spot in ${i.data.name}` : i.failed.has("data") ? "A dropped pin" : "This spot");
+
+  /* level 1 and 2: the glance and one line per topic */
+  function spotView(v: HTMLElement, i: SpotInfo) {
+    const head = el("header", "mx-head");
+    head.dataset["peek"] = "";
+    head.append(el("p", "mx-kicker small", "Pinned spot · tap the map to move it"));
+    const h = el("h2", "mx-title", spotName(i));
+    h.tabIndex = -1;
+    head.append(h);
+    head.append(
+      el(
+        "p",
+        "mx-sub",
+        i.data
+          ? `${i.data.name} police area${i.data.muni ? ` · ${i.data.muni}` : ""}`
+          : i.failed.has("data")
+            ? "Outside every mapped police area"
+            : "Finding the police area…",
+      ),
+    );
+    v.append(head);
+
+    // Level 1: four headline answers, the area page's own words.
+    const glance = el("ul", "mx-glance");
+    glance.setAttribute("aria-label", "At a glance");
+    const g = (label: string, word: string | null, extra?: HTMLElement | null, tone = "none") => {
+      const li = el("li", `tone-${tone}`);
+      li.append(el("span", "mx-g-label", label), el("span", "mx-g-word", word ?? "…"));
+      if (extra) li.append(extra);
+      glance.append(li);
+    };
+    const vt = tile(i, "violent");
+    const pt = tile(i, "property");
+    g(
+      "Violent crime",
+      vt ? vt.word : i.failed.has("data") ? "No figure" : null,
+      vt?.level != null ? meter(vt.level, vt.tone) : null,
+      vt?.tone ?? "none",
+    );
+    g(
+      "Break-ins and car crime",
+      pt ? pt.word : i.failed.has("data") ? "No figure" : null,
+      pt?.level != null ? meter(pt.level, pt.tone) : null,
+      pt?.tone ?? "none",
+    );
+    g(`Places within ${RADIUS} m`, i.places ? num(i.places.total) : i.failed.has("places") ? "–" : null);
+    g(
+      `Schools within ${RADIUS} m`,
+      i.places ? num(schoolsNear(i).length) : i.failed.has("places") ? "–" : null,
+    );
+    v.append(glance);
+    if (i.data?.status === "ok" || i.data?.status === undefined)
+      v.append(
+        el(
+          "p",
+          "mx-note small",
+          "Crime ratings are for the whole police area, compared with all of South Africa.",
+        ),
+      );
+
+    const actions = el("div", "mx-actions");
+    const cmp = el("button", "btn primary", "Compare with another spot");
+    cmp.type = "button";
+    cmp.addEventListener("click", startPicking);
+    const copy = el("button", "btn", "Copy link");
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copy.textContent = "Link copied";
+      } catch {
+        copy.textContent = "Copy the address bar";
+      }
+    });
+    actions.append(cmp, copy);
+    v.append(actions);
+
+    // Level 2: one line per topic.
+    v.append(el("h3", "mx-h", "Everything here"));
+    const list = el("ul", "mx-topics");
+    for (const t of TOPICS) {
+      const li = el("li");
+      const b = el("button", "mx-topic");
+      b.type = "button";
+      const ans = t.answer(i);
+      const text = el("span", "mx-topic-text");
+      text.append(
+        el("span", "mx-topic-title", t.title),
+        el("span", `mx-topic-answer${ans === null ? " is-loading" : ""}`, ans ?? "Reading…"),
+      );
+      const lead = t.lead?.(i);
+      const right = el("span", "mx-topic-right");
+      const st = lead ? strip(lead, true) : null;
+      if (st) right.append(st);
+      right.append(chevron());
+      b.append(icon(t.key), text, right);
+      b.addEventListener("click", () => go({ ...current, view: "topic", topic: t.key }));
+      li.append(b);
+      list.append(li);
+    }
+    v.append(list);
+    const foot = el("p", "mx-foot small");
+    if (i.data) {
+      const a = el("a", undefined, `The ${i.data.name} area profile`);
+      a.href = areaUrl(i.data.id);
+      foot.append(a, document.createTextNode(` · crime figures to ${i.data.updated} · `));
+    }
+    const src = el("a", undefined, "Sources and methods");
+    src.href = url("about/");
+    foot.append(src);
+    v.append(foot);
+  }
+
+  function chevron(): SVGSVGElement {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "mx-chev");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M9 5l7 7-7 7");
+    svg.append(p);
+    return svg;
+  }
+
+  function backBar(v: HTMLElement, title: string, backTo: () => void, backLabel: string, caveat?: string) {
+    const bar = el("div", "mx-dhead");
+    bar.dataset["peek"] = "";
+    const back = el("button", "mx-back");
+    back.type = "button";
+    back.setAttribute("aria-label", backLabel);
+    back.append(chevron());
+    back.addEventListener("click", backTo);
+    const h = el("h2", "mx-dtitle", title);
+    h.tabIndex = -1;
+    bar.append(back, h);
+    let note: HTMLElement | null = null;
+    if (caveat) {
+      const ib = el("button", "mx-info", "i");
+      ib.type = "button";
+      ib.setAttribute("aria-label", "What these figures can't tell you");
+      ib.setAttribute("aria-expanded", "false");
+      note = el("p", "mx-caveat small", caveat);
+      note.hidden = true;
+      ib.addEventListener("click", () => {
+        note!.hidden = !note!.hidden;
+        ib.setAttribute("aria-expanded", String(!note!.hidden));
+      });
+      bar.append(ib);
+    }
+    v.append(bar);
+    if (note) v.append(note);
+  }
+
+  /** Back: the browser's own back when the previous entry is ours, so history stays tidy. */
+  const backToSpot = () => {
+    if ((history.state as State | null)?.view && current.a) history.back();
+    else go({ view: "spot", a: current.a, b: null, topic: null }, false);
+  };
+
+  function figs(v: HTMLElement, list: Fig[]) {
+    if (!list.length) return;
+    const ul = el("ul", "mx-figs");
+    for (const f of list) {
+      const li = el("li");
+      li.append(el("span", "mx-fig-value", f.value), el("span", "mx-fig-label", f.label));
+      const st = strip(f);
+      if (st) {
+        const row = el("span", "mx-fig-strip");
+        row.append(
+          el("span", "mx-end small", f.scale === "lowhigh" ? "Low" : "Worse"),
+          st,
+          el("span", "mx-end small", f.scale === "lowhigh" ? "High" : "Better"),
+        );
+        li.append(row);
+      }
+      if (f.standing) li.append(el("span", `mx-fig-standing small tone-${f.tone ?? "fair"}`, f.standing));
+      else if (f.note) li.append(el("span", "mx-fig-standing small", f.note));
+      ul.append(li);
+    }
+    v.append(ul);
+  }
+
+  function how(v: HTMLElement, t: Topic, i: SpotInfo) {
+    const d = el("details", "mx-how");
+    d.append(el("summary", undefined, "How we know"));
+    d.append(el("p", "small", t.how));
+    if (i.data) {
+      const a = el("a", "small", `Every figure for the ${i.data.name} area`);
+      a.href = areaUrl(i.data.id);
+      const p = el("p");
+      p.append(a);
+      d.append(p);
+    }
+    v.append(d);
+  }
+
+  /* level 3: one topic, with the map switched to it */
+  function topicView(v: HTMLElement, i: SpotInfo, key: string) {
+    const t = TOPICS.find((x) => x.key === key);
+    if (!t) return;
+    backBar(v, t.title, backToSpot, "Back to everything here", t.caveat);
+    const ans = t.answer(i);
+    v.append(el("p", "mx-answer", ans ?? "Reading…"));
+    const d = i.data;
+    if (key === "around") aroundDetail(v, i);
+    if (key === "crime" && d) {
+      if (d.crime.lede) v.append(el("p", "mx-lede", d.crime.lede));
+      figs(v, d.crime.nums);
+      if (d.crime.ratios.length) {
+        v.append(el("h3", "mx-h", `Per resident, against South Africa (${d.crime.year})`));
+        const ul = el("ul", "mx-ratios");
+        for (const r of d.crime.ratios) {
+          const li = el("li");
+          const bar = el("span", "mx-ratio-bar");
+          const pos = Math.max(0, Math.min(100, 50 + (Math.log2(Math.max(0.0625, r.ratio)) / 4) * 50));
+          const fill = el("span", r.ratio >= 1 ? "up" : "down");
+          fill.style.left = `${Math.min(50, pos)}%`;
+          fill.style.width = `${Math.abs(pos - 50)}%`;
+          bar.append(el("span", "mx-ratio-mid"), fill);
+          bar.setAttribute("aria-hidden", "true");
+          li.append(
+            el("span", "mx-ratio-label", r.label),
+            bar,
+            el(
+              "span",
+              "mx-ratio-x",
+              r.few ? `${r.count ?? 0} cases` : `${num(r.ratio, r.ratio < 10 ? 1 : 0)}×`,
+            ),
+          );
+          ul.append(li);
+        }
+        v.append(
+          ul,
+          el(
+            "p",
+            "small muted",
+            "1× is the South African rate. Bars to the right are higher, to the left lower.",
+          ),
+        );
+      }
+    }
+    if (key === "schools") schoolsDetail(v, i);
+    if (key === "people") peopleDetail(v, i);
+    if (key === "living" && d) figs(v, travelNums(i));
+    if (key === "services" && d) {
+      v.append(el("p", "mx-lede", d.services.lede));
+      figs(v, d.services.nums);
+    }
+    if (key === "environment" && d) {
+      v.append(el("p", "mx-lede", d.environment.lede));
+      figs(v, d.environment.nums);
+    }
+    if (key === "council" && d) {
+      v.append(el("p", "mx-lede", d.council.lede));
+      figs(v, d.council.nums);
+    }
+    if (key === "ward") wardDetail(v, i);
+    how(v, t, i);
+  }
+
+  function aroundDetail(v: HTMLElement, i: SpotInfo) {
+    if (!i.places) return;
+    const counts = new Map<Family, NearbyPlace[]>();
+    for (const p of i.places.all) {
+      const f = FAMILY_OF[p.group] ?? "other";
+      counts.set(f, [...(counts.get(f) ?? []), p]);
+    }
+    v.append(el("p", "small muted", "Tap a group to show only those places on the map."));
+    const ul = el("ul", "mx-fams");
+    for (const f of FAMILIES) {
+      const list = counts.get(f.key) ?? [];
+      const li = el("li");
+      const b = el("button", "mx-fam");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(familyFilter === f.key));
+      const ico = el("span", "mx-fam-ico");
+      ico.innerHTML = markerSvg(f.glyph, f.colour, 30); // our own SVG, no data in it
+      b.append(ico, el("span", "mx-fam-label", f.label), el("b", "mx-fam-n", num(list.length)));
+      b.disabled = !list.length;
+      b.addEventListener("click", () => {
+        familyFilter = familyFilter === f.key ? null : f.key;
+        drawView(current, false);
+        void drawMap(current, false);
+      });
+      li.append(b);
+      ul.append(li);
+    }
+    v.append(ul);
+    nearestList(
+      v,
+      i.places.all.filter((p) => p.name && (!familyFilter || FAMILY_OF[p.group] === familyFilter)),
+      familyFilter ? "Nearest in this group" : "Nearest places",
+    );
+  }
+
+  function nearestList(v: HTMLElement, list: NearbyPlace[], title: string) {
+    if (!list.length) return;
+    v.append(el("h3", "mx-h", title));
+    const ul = el("ul", "mx-near");
+    for (const p of [...list].sort((a, b) => a.distanceM - b.distanceM).slice(0, 8)) {
+      const li = el("li");
+      const b = el("button", "mx-near-row");
+      b.type = "button";
+      const f = family(p.group);
+      const ico = el("span", "mx-fam-ico");
+      ico.innerHTML = markerSvg(glyphFor(p.group, p.category), f.colour, 26);
+      const text = el("span", "mx-near-text");
+      text.append(el("span", "mx-near-name", p.name), el("span", "mx-near-cat small", p.category));
+      b.append(ico, text, el("span", "mx-near-d small", metres(p.distanceM)));
+      b.addEventListener("click", () => {
+        const idx = placeList.indexOf(p);
+        if (idx >= 0) openPlace(idx);
+      });
+      li.append(b);
+      ul.append(li);
+    }
+    v.append(ul);
+  }
+
+  function schoolsDetail(v: HTMLElement, i: SpotInfo) {
+    const near = schoolsNear(i);
+    nearestList(v, near, near.length ? `Schools within ${RADIUS} m` : "");
+    if (!near.length && i.places)
+      v.append(el("p", "mx-lede", `No school on the DBE list is within ${RADIUS} m.`));
+    if (i.data) {
+      v.append(el("h3", "mx-h", `The ${i.data.name} police area`));
+      if (i.data.schools.word) v.append(el("p", "small muted", i.data.schools.word));
+      figs(v, i.data.schools.nums);
+    }
+  }
+
+  function peopleDetail(v: HTMLElement, i: SpotInfo) {
+    const p = i.grid?.people;
+    if (!p) return;
+    const f: Fig[] = [
+      { value: num(Math.round(p.people / 10) * 10), label: `People within ${RADIUS} m (estimate)` },
+      { value: num(Math.round(p.perKm2 / 10) * 10), label: "People per km²" },
+    ];
+    if (p.under5 !== null) f.push({ value: `${num(p.under5 * 100, 0)}%`, label: "Under 5" });
+    if (p.age60plus !== null) f.push({ value: `${num(p.age60plus * 100, 0)}%`, label: "60 and older" });
+    figs(v, f);
+    if (i.data?.population)
+      v.append(
+        el(
+          "p",
+          "small muted",
+          `The whole ${i.data.name} police area: ${num(i.data.population)} residents (Census 2022).`,
+        ),
+      );
+  }
+
+  function wardDetail(v: HTMLElement, i: SpotInfo) {
+    for (const r of i.wards?.results ?? []) {
+      const w = r.ward;
+      if (!w) continue;
+      v.append(el("h3", "mx-h", `${r.election.title}`));
+      v.append(
+        el(
+          "p",
+          "small muted",
+          `Ward ${String(w.wardId).slice(-3).replace(/^0+/, "")} · ${num(w.turnoutPct, 0)}% turnout of ${num(w.registered)} registered`,
+        ),
+      );
+      const ul = el("ul", "mx-parties");
+      for (const p of w.parties.slice(0, 4)) {
+        const li = el("li");
+        const bar = el("span", "mx-party-bar");
+        const fill = el("span");
+        fill.style.width = `${Math.max(1, p.share * 100)}%`;
+        bar.append(fill);
+        bar.setAttribute("aria-hidden", "true");
+        li.append(
+          el("span", "mx-party-name", partyLabel(partyName(p.party))),
+          bar,
+          el("span", "mx-party-pct", `${num(p.share * 100, 0)}%`),
+        );
+        ul.append(li);
+      }
+      v.append(ul);
+      if (r.election.key === "2026-local") continue;
+      break; // the newest local election and the one before it are enough here
+    }
+  }
+
+  /* level 4: one place */
+  function openPlace(idx: number) {
+    poiIndex = idx;
+    go({ ...current, view: "poi" });
+  }
+  function poiView(v: HTMLElement) {
+    const p = poiIndex !== null ? placeList[poiIndex] : undefined;
+    backBar(v, p?.name || "Unnamed place", () => history.back(), "Back");
+    if (!p) return;
+    const f = family(p.group);
+    const row = el("p", "mx-poi");
+    v.querySelector("[data-peek]")?.removeAttribute("data-peek");
+    row.dataset["peek"] = "";
+    const ico = el("span", "mx-fam-ico");
+    ico.innerHTML = markerSvg(glyphFor(p.group, p.category), f.colour, 30);
+    row.append(ico, el("span", undefined, `${p.category} · ${metres(p.distanceM)} from the pin`));
+    v.append(
+      row,
+      el(
+        "p",
+        "small muted",
+        `${f.label}. ${isDbeSchool(p) ? "From the Department of Basic Education school list." : "Mapped on OpenStreetMap."}`,
+      ),
+    );
+  }
+
+  /* compare: two pins and a split card */
+  function startPicking() {
+    picking = true;
+    root!.classList.add("mx-picking");
+    const bar = $("mx-pick");
+    if (bar) bar.hidden = false;
+    if (!wide.matches) setSnap("peek");
+    $<HTMLInputElement>("mx-q")?.focus();
+  }
+  $("mx-pick-cancel")?.addEventListener("click", () => {
+    picking = false;
+    root.classList.remove("mx-picking");
+    $("mx-pick")!.hidden = true;
+    if (!wide.matches) setSnap("half");
+  });
+
+  function compareView(v: HTMLElement, a: SpotInfo, b: SpotInfo) {
+    backBar(v, "Two spots side by side", backToSpot, "Close the comparison");
+    const table = el("table", "mx-cmp");
+    const thead = el("thead");
+    const hr = el("tr");
+    hr.append(el("th"));
+    for (const [n, i] of [
+      ["A", a],
+      ["B", b],
+    ] as const) {
+      const th = el("th");
+      th.scope = "col";
+      th.append(el("span", "mx-letter", n), el("span", "mx-cmp-name", spotName(i)));
+      hr.append(th);
+    }
+    thead.append(hr);
+    const tbody = el("tbody");
+    const row = (
+      label: string,
+      f: (i: SpotInfo) => string | null,
+      better?: (i: SpotInfo) => number | null,
+    ) => {
+      const tr = el("tr");
+      const th = el("th", undefined, label);
+      th.scope = "row";
+      tr.append(th);
+      const ta = f(a);
+      const tb = f(b);
+      // A measure neither spot has says nothing: leave the row out.
+      if ((ta === "–" || ta === "No figure") && (tb === "–" || tb === "No figure")) return;
+      const va = better?.(a) ?? null;
+      const vb = better?.(b) ?? null;
+      for (const [i, mine, other] of [
+        [a, va, vb],
+        [b, vb, va],
+      ] as const) {
+        const td = el(
+          "td",
+          mine !== null && other !== null && mine > other ? "is-better" : "",
+          (i === a ? ta : tb) ?? "…",
+        );
+        tr.append(td);
+      }
+      tbody.append(tr);
+    };
+    const tw = (key: string) => (i: SpotInfo) =>
+      tile(i, key)?.word ?? (i.failed.has("data") ? "No figure" : null);
+    const lvl = (key: string) => (i: SpotInfo) => tile(i, key)?.level ?? null;
+    row("Police area", (i) => i.data?.name ?? (i.failed.has("data") ? "None" : null));
+    row("Violent crime", tw("violent"), lvl("violent"));
+    row("Break-ins and car crime", tw("property"), lvl("property"));
+    row(`Places within ${RADIUS} m`, (i) => (i.places ? num(i.places.total) : null));
+    row(`Schools within ${RADIUS} m`, (i) => (i.places ? num(schoolsNear(i).length) : null));
+    row(`People within ${RADIUS} m`, (i) =>
+      i.grid?.people ? num(Math.round(i.grid.people.people / 10) * 10) : null,
+    );
+    row("Area schools", tw("schools"));
+    const byLabel = (part: string, list: (i: SpotInfo) => Fig[]) => (i: SpotInfo) =>
+      i.data ? (list(i).find((f) => f.label.includes(part))?.value ?? "–") : null;
+    row(
+      "Drive to the nearest city centre",
+      byLabel("Drive", (i) => i.data!.living.nums),
+    );
+    row(
+      "Fine dust (PM2.5)",
+      byLabel("PM2.5", (i) => i.data!.environment.nums),
+    );
+    row("Council", tw("gov"));
+    table.append(thead, tbody);
+    const wrap = el("div", "mx-cmp-wrap");
+    wrap.append(table);
+    v.append(
+      wrap,
+      el(
+        "p",
+        "small muted",
+        "Bold marks the better rating where the two differ. Crime is for each spot's whole police area.",
+      ),
+    );
+    const again = el("button", "btn", "Pick a different second spot");
+    again.type = "button";
+    again.addEventListener("click", () => {
+      go({ view: "spot", a: current.a, b: null, topic: null }, false);
+      startPicking();
+    });
+    v.append(again);
+  }
+
+  /* ---- search: the site's search (area, town and suburb names, old names; addresses on Enter).
+     Names open their area or suburb page; an address or "my location" opens here, on the map. ---- */
+  initSearch({
+    ids: { form: "mx-search", input: "mx-q", list: "mx-results", status: "mx-status", locate: "mx-locate" },
+    onSpot: (p, label) => {
+      $<HTMLInputElement>("mx-q")?.blur();
+      pick({ lat: p.lat, lon: p.lon, label });
+    },
+  });
+  // Example spots on the start view open in place.
+  root.querySelectorAll<HTMLAnchorElement>("a[data-spot]").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const [lat, lon] = (a.dataset["spot"] ?? "").split(",").map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lon))
+        pick({ lat: lat!, lon: lon!, label: a.dataset["label"] ?? null });
+    }),
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || (e.target as HTMLElement).closest("input")) return;
+    if (picking) $("mx-pick-cancel")?.click();
+    else if (current.view === "topic" || current.view === "poi" || current.view === "compare") history.back();
+  });
+
+  /* ---- start ---- */
+  const first = readUrl();
+  history.replaceState(first, "", toUrl(first));
+  setSnap("peek", false);
+  await startMap();
+  render(first);
+  // Keep the head of the sheet in view once its size is known (fonts, first figures).
+  new ResizeObserver(() => setSnap(snap, false)).observe(views.start);
+}

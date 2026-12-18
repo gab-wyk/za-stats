@@ -32,6 +32,6 @@ describe("place icons", () => {
 describe("spots links", () => {
   it("names both spots", () => {
     const href = spotsHref({ lat: -33.917501, lon: 18.387 }, "A", { lat: -33.98, lon: 18.46 }, "B");
-    expect(href).toContain("spots/?lat=-33.9175&lon=18.387&label=A&lat2=-33.98&lon2=18.46&label2=B");
+    expect(href).toMatch(/\/\?lat=-33.9175&lon=18.387&label=A&lat2=-33.98&lon2=18.46&label2=B$/);
   });
 });

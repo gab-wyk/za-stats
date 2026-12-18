@@ -1,14 +1,17 @@
 ---
 /**
- * The home page is the map: a search box and South Africa, nothing else. Picking a spot (a tap on
- * the map, an address, "my location" or an example) opens everything for that spot on /place/;
- * a suburb, town or area name opens its area page. No figures show before a spot is chosen.
+ * The map is the screen (scripts/mapapp.ts). The map fills the window and never scrolls away;
+ * search floats on it, and a tapped spot, its topics, a tapped place and a comparison all open in
+ * one panel on top of the map: a bottom sheet on phones, a side panel on wider screens. State is in
+ * the link (?lat=..&lon=..&t=topic, ?lat2=..&lon2=.. to compare), and every view is a history
+ * entry, so the back button closes the panel step by step. No figures show before a spot is chosen.
  */
 import Base from "../layouts/Base.astro";
 import Logo from "../components/Logo.astro";
-import { getMeta, getPilots, getIndex, inlineJson } from "../lib/data";
+import { getIndex, getMeta, getPilots, inlineJson } from "../lib/data";
 import { monthLabel, num } from "../lib/format";
-import { placeHref, url } from "../lib/paths";
+import { url } from "../lib/paths";
+import "../styles/mapapp.css";
 
 const meta = getMeta();
 const description = `Search an address or tap the map: recorded crime, schools, services and what is nearby for any spot in South Africa, from public data on ${num(meta.station_count)} police areas.`;
@@ -26,55 +29,56 @@ const suburbPages = getPilots().map((p) => ({
   name: p.name,
   precinct: getIndex().find((r) => r.id === p.station_id)?.name ?? p.station_id,
 }));
-// Example spots, one per province-ish, each a real street or centre.
+// Example spots, each a real street or centre.
 const examples = [
   { name: "Sea Point", label: "Regent Road, Sea Point", lat: -33.9175, lon: 18.387 },
   { name: "Soweto", label: "Vilakazi Street, Soweto", lat: -26.238, lon: 27.908 },
   { name: "Umhlanga", label: "Umhlanga", lat: -29.7256, lon: 31.0849 },
   { name: "Mthatha", label: "Mthatha", lat: -31.5889, lon: 28.7844 },
 ];
+const exampleHref = (e: (typeof examples)[number]) =>
+  `${url("")}?${new URLSearchParams({ lat: String(e.lat), lon: String(e.lon), label: e.label })}`;
 ---
 
 <Base title="za-stats" description={description} jsonLd={jsonLd} app="home">
-  <div class="home-app">
+  <div class="mx" id="mx">
     <div
-      id="home-map"
-      class="home-map"
+      id="mx-map"
+      class="mx-map"
       data-layout-ignore
       role="region"
       aria-label="Map of South Africa: tap anywhere to pick a spot"
     ></div>
-    <div class="home-card">
-      <p class="home-brand">
-        <Logo />
-        <span>za-stats</span>
-      </p>
-      <h1>Search an address, or tap anywhere on the map</h1>
+
+    <div class="mx-top" id="mx-top">
       <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
-      <form id="search-form" role="search" autocomplete="off" class="home-search">
-        <label for="q" class="search-label">
+      <form id="mx-search" role="search" autocomplete="off" class="mx-search">
+        <a class="mx-brand" href={url("")} aria-label="za-stats, start again">
+          <Logo />
+        </a>
+        <label for="mx-q" class="visually-hidden">
           Type a suburb, town or street address
         </label>
-        <div class="row">
-          <input
-            id="q"
-            name="q"
-            type="search"
-            placeholder="e.g. 12 Main Road, Sea Point"
-            required
-            minlength="2"
-            aria-describedby="status"
-            aria-controls="results"
-          />
-          <button class="btn primary" type="submit">
-            Search
-          </button>
-        </div>
-        <button class="linklike home-locate" type="button" id="locate">
+        <input
+          id="mx-q"
+          name="q"
+          type="search"
+          placeholder="Search an address or suburb"
+          minlength="2"
+          aria-controls="mx-results"
+          aria-describedby="mx-status"
+        />
+        <button type="submit" class="mx-icon-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </button>
+        <button type="button" class="mx-icon-btn" id="mx-locate" aria-label="Use my location">
           <svg
             viewBox="0 0 24 24"
-            width="18"
-            height="18"
+            width="20"
+            height="20"
             aria-hidden="true"
             fill="none"
             stroke="currentColor"
@@ -84,26 +88,64 @@ const examples = [
             <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
           </svg>
-          Use my location
         </button>
-        <div id="status" role="status" aria-live="polite" class="small"></div>
-        <ul id="results" class="results" aria-label="Search results"></ul>
       </form>
-      <p class="home-try">
-        <span class="small muted">Try</span>
-        {examples.map((e) => (
-          <a href={placeHref(e, e.label)}>{e.name}</a>
-        ))}
-      </p>
+      <ul id="mx-results" class="mx-results results" aria-label="Search results"></ul>
+      <p id="mx-status" class="mx-status small" role="status" aria-live="polite"></p>
     </div>
-    <nav class="home-foot" aria-label="More">
-      <a href={url("about/")}>Sources and methods</a>
-      <a href={url("rankings/")}>Every area, by city</a>
-      <a href={url("map/")}>National map</a>
-      <a href={url("corrections/")}>Corrections</a>
-      <span class="muted">Crime figures to {dataTo}</span>
-    </nav>
-    <p class="home-attrib small">
+
+    <div class="mx-pick" id="mx-pick" role="status" aria-live="polite" hidden>
+      <span>
+        <span class="mx-letter">B</span> Tap the map or search for the second spot
+      </span>
+      <button type="button" class="btn" id="mx-pick-cancel">
+        Cancel
+      </button>
+    </div>
+
+    <section class="mx-sheet" id="mx-sheet" data-snap="peek" aria-label="About the spot">
+      <div class="mx-grip">
+        <button
+          type="button"
+          class="mx-grip-btn"
+          id="mx-grip-btn"
+          aria-label="Show more"
+          aria-expanded="false"
+        ></button>
+      </div>
+      <div class="mx-scroll" id="mx-scroll">
+        <div class="mx-view" data-v="start">
+          <div data-peek>
+            <h1 class="mx-start-h">Tap anywhere on the map, or search an address</h1>
+            <p class="mx-start-p">
+              You get what is around that spot, the recorded crime of its police area, schools, services and
+              more, from official public data.
+            </p>
+          </div>
+          <p class="mx-try">
+            <span class="small muted">Try</span>
+            {examples.map((e) => (
+              <a href={exampleHref(e)} data-spot={`${e.lat},${e.lon}`} data-label={e.label}>
+                {e.name}
+              </a>
+            ))}
+          </p>
+          <nav class="mx-links small" aria-label="More">
+            <a href={url("about/")}>Sources and methods</a>
+            <a href={url("rankings/")}>Every area, by city</a>
+            <a href={url("map/")}>National map</a>
+            <a href={url("corrections/")}>Corrections</a>
+          </nav>
+          <p class="small muted">Crime figures to {dataTo}.</p>
+        </div>
+        <div class="mx-view" data-v="spot" hidden></div>
+        <div class="mx-view" data-v="topic" hidden></div>
+        <div class="mx-view" data-v="poi" hidden></div>
+        <div class="mx-view" data-v="compare" hidden></div>
+      </div>
+    </section>
+
+    <p class="mx-attrib small">
       <a href="https://openfreemap.org">OpenFreeMap</a> ©
       <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
     </p>
@@ -116,10 +158,6 @@ const examples = [
 </Base>
 
 <script>
-  import { initSearch } from "../scripts/search";
-  import { initHomeMap } from "../scripts/home";
-  // The header's search on other pages links here with ?q= or #q.
-  if (location.hash === "#q") document.querySelector<HTMLInputElement>("#q")?.focus();
-  initSearch();
-  void initHomeMap();
+  import { initMapApp } from "../scripts/mapapp";
+  void initMapApp();
 </script>
