@@ -310,6 +310,24 @@ const jsonLd = {
   </div>
 
   <AnswerTiles station={s} card={card} dataTo={dataTo} />
+  <details class="cant-tell small">
+    <summary>What these figures can't tell you</summary>
+    <ul>
+      <li>
+        What happens on a particular street or at a particular home. SAPS publishes crime for the whole police
+        area, which can hold very different neighbourhoods.
+      </li>
+      <li>
+        Crime that is not reported. Many break-ins, thefts and assaults never reach a police station, and
+        reporting differs from place to place.
+      </li>
+      <li>Who the victims were. SAPS counts a crime where it happened, not where the victim lives.</li>
+      <li>Why crime is higher or lower here. The figures show what was recorded, not its causes.</li>
+    </ul>
+    <p>
+      Errors we find are fixed and listed on the <a href={url("corrections/")}>corrections page</a>.
+    </p>
+  </details>
 
   {(card.visitor || card.carNote || card.mixed) && (
     <div class="area-notes">

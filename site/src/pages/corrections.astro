@@ -1,0 +1,95 @@
+---
+/**
+ * Public corrections log: every error found on the site, what it said, what it says now and when it
+ * changed. Newest first. Add an entry whenever a published figure or claim is corrected.
+ */
+import Base from "../layouts/Base.astro";
+import { url } from "../lib/paths";
+
+interface Entry {
+  date: string;
+  what: string;
+  was: string;
+  now: string;
+}
+const entries: Entry[] = [
+  {
+    date: "17 December 2026",
+    what: "Council line on about 160 area pages",
+    was: "A catch-all saying the council “failed its audit, handed in accounts late, or cuts water often”, shown also for councils that did none of these.",
+    now: "The Auditor-General’s own outcome for that council and year, in the AG’s words.",
+  },
+  {
+    date: "17 December 2026",
+    what: "Johannesburg water on 42 area pages",
+    was: "A 2023 Blue Drop score of 98% listed as a strength, in a year of long water outages.",
+    now: "The score is described as what it is, a drinking-water quality audit that does not measure water cuts, and never listed as a strength.",
+  },
+  {
+    date: "17 December 2026",
+    what: "Two different crime totals on one page",
+    was: "The analysis section used the raw rate and the summary the smoothed rate, so pages showed two totals (for example 12 367 and 12 353).",
+    now: "Both use the smoothed rate, and the raw table says it is before smoothing.",
+  },
+  {
+    date: "17 December 2026",
+    what: "Audit years",
+    was: "Council audits labelled by a single year, which hid which financial year they cover.",
+    now: "Financial years written in full, for example 2023-24.",
+  },
+  {
+    date: "17 December 2026",
+    what: "Census caveat",
+    was: "Rates per resident did not say that Census 2022 counts are less certain for small areas.",
+    now: "A note beside the figures, and a section on the Sources and methods page.",
+  },
+  {
+    date: "17 December 2026",
+    what: "“Every number from an open pipeline”",
+    was: "The Sources and methods page said every figure is computed by the site’s open pipeline.",
+    now: "It names the three things carried over from the first version (crime before 2015/16, police station locations and ward results).",
+  },
+  {
+    date: "17 December 2026",
+    what: "Rankings, presets and “% match”",
+    was: "“Best for families” and similar lists, match scores, and suggestions of areas “with less crime”, built from figures that cannot carry those judgements.",
+    now: "Removed. Each city and province has a table of figures that you sort and filter yourself.",
+  },
+];
+---
+
+<Base
+  title="Corrections"
+  description="Every error found on za-stats, what it said, what it says now and when it changed."
+>
+  <article style="max-width:46rem">
+    <h1>Corrections</h1>
+    <p class="lede">
+      When a figure or a sentence on za-stats turns out to be wrong or misleading, it is fixed and listed
+      here: what it said, what it says now and when it changed. Newest first.
+    </p>
+    <p>
+      Found something wrong? Open an issue on{" "}
+      <a href="https://github.com/gab-wyk/za-stats/issues">the project’s GitHub page</a> with the page and
+      what you expected to see.
+    </p>
+    <ol class="corrections">
+      {entries.map((e) => (
+        <li>
+          <p class="small muted">{e.date}</p>
+          <h2>{e.what}</h2>
+          <dl>
+            <dt>Was</dt>
+            <dd>{e.was}</dd>
+            <dt>Now</dt>
+            <dd>{e.now}</dd>
+          </dl>
+        </li>
+      ))}
+    </ol>
+    <p class="small muted">
+      Data releases (new SAPS quarters, new census or election figures) are updates, not corrections, and are
+      dated on each page. <a href={url("about/")}>Sources and methods</a>
+    </p>
+  </article>
+</Base>

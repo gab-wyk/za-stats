@@ -36,6 +36,7 @@ export const LAYOUT_PAGES = [
   "./about/",
   "./licences/",
   "./privacy/",
+  "./corrections/",
   "./404.html",
 ];
 
