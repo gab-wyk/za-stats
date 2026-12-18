@@ -1,0 +1,40 @@
+# TEMPORARY: builds the offline basemap and fonts for the claude.ai review copy of the site
+# (site/scripts/review/). Remove once the assets are made.
+name: Review copy assets
+on:
+  push:
+    branches: [claude/project-thread-iqh3mr]
+    paths: [.github/workflows/review-assets.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Basemap (Planetiler, OpenMapTiles schema, the same as OpenFreeMap)
+        run: |
+          curl -sSfL -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
+          java -Xmx6g -jar planetiler.jar --download --area=south-africa --output=basemap.pmtiles --maxzoom=14 --nodemap-type=array --storage=mmap
+          ls -la basemap.pmtiles
+      - name: Fonts
+        run: |
+          mkdir -p fonts
+          for f in "Noto Sans Regular" "Noto Sans Bold" "Noto Sans Italic"; do
+            mkdir -p "fonts/$f"
+            for s in $(seq 0 256 8192); do
+              r="$s-$((s+255))"
+              curl -sSf -o "fonts/$f/$r.pbf" "https://tiles.openfreemap.org/fonts/${f// /%20}/$r.pbf" || rm -f "fonts/$f/$r.pbf"
+            done
+          done
+          tar czf fonts.tgz fonts && ls -la fonts.tgz
+      - name: Publish as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete review-copy-assets -R ${{ github.repository }} -y --cleanup-tag || true
+          gh release create review-copy-assets basemap.pmtiles fonts.tgz -R ${{ github.repository }} --prerelease \
+            --target ${{ github.sha }} --title "Review copy assets (temporary)" --notes "Offline basemap and fonts for the claude.ai review copy. Safe to delete."
