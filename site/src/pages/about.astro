@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getMeta } from "../lib/data";
+import { getMeta, getSources } from "../lib/data";
 import { monthRange, num } from "../lib/format";
 import { url } from "../lib/paths";
 import {
@@ -66,6 +66,8 @@ const jsonLd = {
     acceptedAnswer: { "@type": "Answer", text: f.a },
   })),
 };
+// Every source but SAPS (listed per release above), from the pipeline's source registry.
+const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatcounter");
 ---
 
 <Base
@@ -612,50 +614,17 @@ const jsonLd = {
           ))}
           {v1 && (
             <li>
-              zonal_intel v1 data (<a href={v1.url}>stations.json</a>): police station coordinates, Census
-              2022 district population, IEC ward results and crime history before{" "}
+              zonal_intel v1 data (<a href={v1.url}>stations.json</a>): police station coordinates, IEC ward
+              results and crime history before{" "}
               {saps.find((s) => s.kind === "annual")?.first_period ?? "2015/16"}.
             </li>
           )}
-          <li>
-            Precinct boundaries and Census 2022 population: Statistics South Africa, via{" "}
-            <a href="https://github.com/afrith/crime-stats">afrith/crime-stats</a> (cleaning in the public
-            domain, PDDL).
-          </li>
-          <li>
-            Amenities, towns and suburbs: © OpenStreetMap contributors, extract by Geofabrik; GeoNames (CC BY
-            4.0). Audit outcomes and council finances:{" "}
-            <a href="https://municipaldata.treasury.gov.za">Municipal Money</a>, National Treasury.
-          </li>
-          <li>
-            Schools and matric results: Department of Basic Education,{" "}
-            <a href="https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx">
-              EMIS schools masterlist
-            </a>{" "}
-            and the National Senior Certificate school performance report.
-          </li>
-          <li>
-            Household services, housing and education per municipality: Statistics South Africa,{" "}
-            <a href="https://census.statssa.gov.za">Census 2022 Municipal factsheet</a>.
-          </li>
-          <li>
-            Internet speeds: Speedtest by Ookla Global Fixed and Mobile Network Performance Maps (
-            <a href="https://github.com/teamookla/ookla-open-data">Ookla open data</a>, CC BY-NC-SA 4.0). Air:
-            Washington University ACAG
-            <a href="https://www.satpm.org">SatPM2.5 V6.GL.03</a> (CC BY 4.0). Climate:
-            <a href="https://chelsa-climate.org">CHELSA V2.1</a> (CC BY 4.0). Flood zones: JRC Global River
-            Flood Hazard Maps v2.1, Copernicus Emergency Management Service. Commute: OSRM on OpenStreetMap
-            roads.
-          </li>
-          <li>
-            Tap water: Department of Water and Sanitation, 2023 Blue Drop report (via the Internet Archive).
-            24-hour clinics: National Department of Health. Household survey: Statistics South Africa, General
-            Household Survey selected development indicators for provinces (P0318.2) and metros (P0318.3).
-          </li>
-          <li>
-            Address search: <a href="https://nominatim.openstreetmap.org">OpenStreetMap Nominatim</a>. Map: ©
-            OpenStreetMap contributors, OpenFreeMap.
-          </li>
+          {registry.map((r) => (
+            <li>
+              {r.topic}: <a href={r.url}>{r.publisher}</a>
+              {r.as_of && !r.live ? `, ${r.as_of}` : r.live ? ", read live" : ""} ({r.licence}).
+            </li>
+          ))}
         </ul>
       </div>
     </details>
