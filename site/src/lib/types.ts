@@ -146,14 +146,10 @@ export interface Living {
 export interface ResidentFigures {
   level: "metro" | "province";
   name: string;
-  waste_problem: number | null;
   litter: number | null;
   water_pollution: number | null;
-  air_pollution: number | null;
   land_degradation: number | null;
   noise: number | null;
-  refuse_removed: number | null;
-  workers_30min: number | null;
   public_clinic: number | null;
   medical_aid: number | null;
   water_cut_48h: number | null;

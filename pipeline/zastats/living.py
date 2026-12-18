@@ -166,14 +166,10 @@ def by_area(canonical: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
 
 
 RESIDENT_KEYS = (
-    "waste_problem",
     "litter",
     "water_pollution",
-    "air_pollution",
     "land_degradation",
     "noise",
-    "refuse_removed",
-    "workers_30min",
     "public_clinic",
     "medical_aid",
     "water_cut_48h",

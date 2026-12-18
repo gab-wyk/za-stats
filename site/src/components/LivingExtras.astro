@@ -26,19 +26,15 @@ const open24 = s.municipality?.clinics_24h ?? [];
 const compare = (r: ResidentFigures) => (r.level === "metro" ? rm?.metros : rm?.national) ?? null;
 const against = r ? compare(r) : null;
 const problems: { key: keyof ResidentFigures; label: string }[] = [
-  { key: "waste_problem", label: "Irregular or no refuse removal" },
   { key: "litter", label: "Littering" },
   { key: "water_pollution", label: "Water pollution" },
-  { key: "air_pollution", label: "Air pollution" },
   { key: "land_degradation", label: "Land degradation" },
   { key: "noise", label: "Excessive noise" },
 ];
 const serviceRows: { key: keyof ResidentFigures; label: string }[] = [
   { key: "water_cut_48h", label: "Water cut for 48 hours or more" },
-  { key: "refuse_removed", label: "Refuse collected by council or company" },
   { key: "public_clinic", label: "Usually go to a public clinic or hospital" },
   { key: "medical_aid", label: "People on a medical aid" },
-  { key: "workers_30min", label: "Workers commuting more than 30 minutes" },
 ];
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, 0)}%`);
 const km = (k: number | null | undefined) =>
