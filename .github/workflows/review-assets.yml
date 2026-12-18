@@ -1,10 +1,8 @@
-# TEMPORARY: builds the offline basemap and fonts for the claude.ai review copy of the site
-# (site/scripts/review/). Remove once the assets are made.
+# Builds the offline basemap and label fonts for the claude.ai review copy of the site
+# (site/scripts/review/build.mjs) and attaches them to the "review-copy-assets" pre-release.
+# Run by hand when the review copy needs a fresher basemap.
 name: Review copy assets
 on:
-  push:
-    branches: [claude/project-thread-iqh3mr]
-    paths: [.github/workflows/review-assets.yml]
   workflow_dispatch:
 permissions:
   contents: write

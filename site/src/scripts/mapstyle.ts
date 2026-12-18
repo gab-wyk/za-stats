@@ -496,7 +496,7 @@ export function buildStyle(p: Palette): StyleSpecification {
     sources: {
       omt: {
         type: "vector",
-        url: REVIEW_COPY ? reviewMap.tiles() : TILES,
+        ...(REVIEW_COPY ? reviewMap.vector() : { url: TILES }),
         attribution:
           '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
       },
