@@ -53,7 +53,11 @@ for (const [name, path, sel, o] of SHOTS) {
   await map.scrollIntoViewIfNeeded();
   // Narrow maps wait for a tap on "Show the live map".
   const load = map.locator("[data-load-map]:visible");
-  if (await load.count()) await load.first().click();
+  if (await load.count())
+    await load
+      .first()
+      .click({ timeout: 5_000 })
+      .catch(() => {}); // desktop maps load by themselves
   await page.waitForSelector(`${sel} canvas.maplibregl-canvas`, { timeout: 30_000 });
   await page.waitForTimeout(6_000); // map style and layers
   if (o.measure) await map.locator("select[data-measure]").selectOption(o.measure);
