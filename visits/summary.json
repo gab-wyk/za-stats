@@ -1,19 +1,34 @@
 {
   "site": "https://gab-wyk.goatcounter.com",
-  "updated_utc": "2026-12-18T08:00:45Z",
+  "updated_utc": "2026-12-18T14:52:57Z",
   "time_zone": "Africa/Johannesburg",
   "today": "2026-12-18",
   "visits": {
-    "today": 0,
-    "last_7_days": 18,
-    "last_30_days": 18,
-    "since_counting_began": 18
+    "today": 23,
+    "last_7_days": 41,
+    "last_30_days": 41,
+    "since_counting_began": 41
   },
   "counting_began": "2026-12-17",
   "top_pages_30d": [
     {
       "path": "/za-stats",
       "title": "za-stats: recorded crime, schools and services for any area in South Africa",
+      "visits": 5
+    },
+    {
+      "path": "/za-stats/area/sea-point",
+      "title": "Sea Point: crime, schools and services, from public data | za-stats",
+      "visits": 2
+    },
+    {
+      "path": "/za-stats/area/sea-point/report",
+      "title": "Sea Point area report | za-stats",
+      "visits": 2
+    },
+    {
+      "path": "/za-stats/map",
+      "title": "Map of South Africa's areas | za-stats",
       "visits": 2
     },
     {
@@ -42,23 +57,8 @@
       "visits": 1
     },
     {
-      "path": "/za-stats/area/reitz",
-      "title": "Reitz: crime, schools and services, from public data | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/area/sea-point",
-      "title": "Sea Point: crime, schools and services, from public data | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/area/sea-point/report",
-      "title": "Sea Point area report | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/compare",
-      "title": "Compare areas | za-stats",
+      "path": "/za-stats/area/knysna",
+      "title": "Knysna: crime, schools and services, from public data | za-stats",
       "visits": 1
     }
   ]
