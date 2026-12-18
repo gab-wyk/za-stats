@@ -1,0 +1,22 @@
+{
+ "file": "osm-places.fgb",
+ "features": 72538,
+ "groups": {
+  "shops": 10049,
+  "food": 9728,
+  "learning": 9376,
+  "groceries": 6733,
+  "leisure": 6484,
+  "stay": 6418,
+  "cars": 6343,
+  "health": 3440,
+  "public": 3419,
+  "worship": 2953,
+  "transport": 2670,
+  "other": 2467,
+  "money": 1352,
+  "beauty": 1106
+ },
+ "source": "\u00a9 OpenStreetMap contributors (Geofabrik extract), ODbL 1.0",
+ "fetched": "2026-12-18"
+}

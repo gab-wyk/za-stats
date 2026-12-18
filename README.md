@@ -118,17 +118,16 @@ The site's licences page and About page are built from the same registry.
 | --- | --- | --- | --- | --- | --- | --- |
 | Recorded crime | [South African Police Service](https://www.saps.gov.za/services/crimestats.php) | 2026-09 | Official public statistics; attribution to SAPS | `fetch` | `data-refresh.yml` | weekly check |
 | Precinct boundaries and residents | [Statistics South Africa, cleaned by afrith/crime-stats](https://github.com/afrith/crime-stats) | 2022 | Stats SA public data; cleaning PDDL (public domain) | `areas` | `area-data.yml` | yearly |
-| Where people live | [Meta Data for Good, High Resolution Settlement Layer (30 m)](https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps) | 2026-12-17 | CC BY 4.0 | `grid` | `grid.yml` | yearly |
 | Land cover | [ESA WorldCover v200 (10 m)](https://esa-worldcover.org/en/data-access) | 2021 | CC BY 4.0 | `grid` | `grid.yml` | when ESA releases a new year |
-| Population density map | [WorldPop](https://www.worldpop.org) | 2025 | CC BY 4.0 | `population-tiles` | `population-tiles.yml` | yearly |
+| Where people live | [WorldPop (R2025A constrained estimates, 100 m)](https://www.worldpop.org) | 2025 | CC BY 4.0 | `grid` | `grid.yml` | yearly |
 | Night-time activity | [MindEarth SUPR-NTL](https://mindearth.ch) | 2025 | CC BY 4.0 | `nightlights` | `nightlights.yml` | yearly |
-| Amenities and services nearby | [© OpenStreetMap contributors (extract by Geofabrik)](https://www.openstreetmap.org/copyright) | 2026-12-06 | ODbL 1.0 | `amenities` | `area-data.yml` | yearly |
-| Place names | [© OpenStreetMap contributors and GeoNames](https://www.geonames.org) | 2026-12-06 | OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0 | `places` | `area-data.yml` | yearly |
-| Buildings and streets | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) | newest monthly release | Places: CDLA Permissive 2.0. Buildings and streets: ODbL 1.0 | live in the browser |  | monthly, picked up live |
+| Amenities and services nearby | [© OpenStreetMap contributors (extract by Geofabrik)](https://www.openstreetmap.org/copyright) | 2026-12-18 | ODbL 1.0 | `amenities` | `area-data.yml` | yearly |
+| Place names | [© OpenStreetMap contributors and GeoNames](https://www.geonames.org) | 2026-12-18 | OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0 | `places` | `area-data.yml` | yearly |
+| Buildings and streets | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) | newest monthly release | ODbL 1.0 | live in the browser |  | monthly, picked up live |
 | Address search | [OpenStreetMap Nominatim](https://nominatim.org) | live | ODbL 1.0; usage policy of nominatim.openstreetmap.org | live in the browser |  | live |
 | Base map | [OpenFreeMap / OpenMapTiles on OpenStreetMap; terrain tiles on AWS Open Data](https://openfreemap.org) | live | ODbL 1.0 (data); OpenMapTiles and terrain tiles under their own open terms | live in the browser |  | live |
-| Schools | [Department of Basic Education, EMIS masterlist and NSC school performance report](https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx) | 2024 | Government public data; attribution to DBE | `schools` | `area-data.yml` | yearly, after matric results |
-| 24-hour clinics | [National Department of Health](https://www.health.gov.za) | 2024 | Government public data | `clinics` | `area-data.yml` | yearly |
+| Schools | [Department of Basic Education, EMIS masterlist and NSC school performance report](https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx) | 2025 | Government public data; attribution to DBE | `schools` | `area-data.yml` | yearly, after matric results |
+| 24-hour clinics | [National Department of Health](https://www.health.gov.za) | 2026 | Government public data | `clinics` | `area-data.yml` | yearly |
 | Household services and education | [Statistics South Africa, Census 2022 municipal factsheet](https://census.statssa.gov.za) | 2022 | Stats SA public data; attribution to Stats SA | `census-muni` | `area-data.yml` | next census |
 | What residents report | [Statistics South Africa, General Household Survey](https://www.statssa.gov.za/?page_id=1854&PPN=P0318) | 2025 | Stats SA public data; attribution to Stats SA | `satisfaction` | `area-data.yml` | yearly, each May |
 | Council audits and finances | [National Treasury, Municipal Money (Auditor-General outcomes)](https://municipaldata.treasury.gov.za) | 2025 | Government open data; attribution to National Treasury | `municipal` | `area-data.yml` | yearly, after the AG report |
