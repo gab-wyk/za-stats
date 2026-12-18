@@ -18,15 +18,15 @@ export function dataUrl(file: string): string {
   return url(`data/${file}`);
 }
 
-/** The place page for one point; five decimals (about a metre) keep the link short. */
+/** One spot, opened on the map (the home page); five decimals (about a metre) keep the link short. */
 export function placeHref(p: { lat: number; lon: number }, label?: string): string {
   const round = (x: number) => String(Math.round(x * 1e5) / 1e5);
   const q = new URLSearchParams({ lat: round(p.lat), lon: round(p.lon) });
   if (label) q.set("label", label);
-  return url(`place/?${q}`);
+  return url(`?${q}`);
 }
 
-/** Two spots side by side: /spots/?lat=..&lon=..&label=..&lat2=..&lon2=..&label2=.. */
+/** Two spots side by side on the map: /?lat=..&lon=..&label=..&lat2=..&lon2=..&label2=.. */
 export function spotsHref(
   a: { lat: number; lon: number },
   aLabel: string | undefined,
@@ -39,5 +39,5 @@ export function spotsHref(
   q.set("lat2", round(b.lat));
   q.set("lon2", round(b.lon));
   if (bLabel) q.set("label2", bLabel);
-  return url(`spots/?${q}`);
+  return url(`?${q}`);
 }

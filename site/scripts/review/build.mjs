@@ -253,6 +253,10 @@ writeFileSync(gazFile, JSON.stringify(gaz));
 packed.push(["rc/gazetteer.json", gazFile]);
 
 // --- pack ---
+// The basemap, relief and fonts first: they rarely change, so their chunks keep the same bytes from
+// one build to the next and a republish only has to send the chunks after them.
+const still = (p) => /^rc\/(basemap|terrain)\.pmtiles$|^rc\/fonts\//.test(p);
+packed.sort((a, b) => Number(still(b[0])) - Number(still(a[0])));
 const files = {};
 let at = 0;
 const bufs = [];
