@@ -193,6 +193,14 @@ a {
 .grid-2 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
 }
+/* One card per row; the column never grows past the page to fit a table. */
+.grid-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Cards holding wide tables: side by side only when each gets 30rem. */
+.grid-2.grid-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+}
 .grid-4 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
@@ -774,4 +782,27 @@ tr.this td {
 }
 .wq-systems li {
   margin: 0.15rem 0;
+}
+
+/* A p-value never breaks inside itself; on narrow tables it drops below its figure. */
+.p-val {
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  .p-val {
+    display: block;
+  }
+}
+@media (max-width: 30rem) {
+  table.compact td,
+  table.compact th {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+  table.compact :is(td, th):first-child {
+    padding-left: 0;
+  }
+  table.compact :is(td, th):last-child {
+    padding-right: 0;
+  }
 }

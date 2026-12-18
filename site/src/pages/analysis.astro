@@ -65,7 +65,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
   </div>
 
   <h2 id="concentration">Who bears the crime</h2>
-  <div class="grid grid-2">
+  <div class="grid grid-2 grid-wide">
     <div class="card">
       <h3>Concentration among residents</h3>
       <p class="small muted">
@@ -94,8 +94,8 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
           <thead>
             <tr>
               <th>Crime</th>
-              <th class="r">Share in the top 10% of residents</th>
-              <th class="r">Residents holding half</th>
+              <th class="r">Share in top 10%</th>
+              <th class="r">Residents with half</th>
               <th class="r">Gini</th>
             </tr>
           </thead>
@@ -112,8 +112,10 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         </table>
       </div>
       <p class="small muted">
-        If crime were spread evenly, the top 10% of residents would see 10% of it and half of it would fall on
-        half the population. Gini runs from 0 (even) to 1 (all in one place).
+        "Share in top 10%" is the share of each crime recorded in the highest-rate areas, which are home to
+        10% of residents. "Residents with half" is the share of residents living in the areas that hold half
+        of it. If crime were spread evenly, these would be 10% and 50%. Gini runs from 0 (even) to 1 (all in
+        one place).
       </p>
     </div>
   </div>
@@ -160,7 +162,9 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
                         <span class="muted">{num(e.irr, 2)}×</span>
                       )}
                       <span class="small muted" style="display:block">
-                        {num(e.lo, 2)}–{num(e.hi, 2)}
+                        <span style="white-space:nowrap">
+                          {num(e.lo, 2)}–{num(e.hi, 2)}
+                        </span>
                       </span>
                     </td>
                   );
@@ -190,7 +194,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     </div>
   )}
 
-  <div class="grid grid-2" style="margin-top:1rem">
+  <div class="grid grid-2 grid-wide" style="margin-top:1rem">
     <div class="card">
       <h3>Night-time light and serious crime</h3>
       <p class="small muted">
@@ -287,7 +291,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
   </div>
 
   <h2 id="hotspots">Where crime clusters</h2>
-  <div class="grid grid-2">
+  <div class="grid grid-stack">
     <div class="card">
       <h3>Spatial autocorrelation</h3>
       <p class="small muted">
@@ -310,7 +314,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
               <tr>
                 <th scope="row">{label(k)}</th>
                 <td class="r num">
-                  {num(s.global.i, 2)} <span class="small muted">{pValue(s.global.p)}</span>
+                  {num(s.global.i, 2)} <span class="small muted p-val">{pValue(s.global.p)}</span>
                 </td>
                 <td class="r num">{num(s.counts.hot)}</td>
                 <td class="r num">{num(s.counts.cold)}</td>
@@ -329,7 +333,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
       <p class="small muted">
         Areas in significant high-high clusters, by how far their own rate sits above average.
       </p>
-      <ol class="small" style="margin:0;padding-left:1.2rem;columns:2;column-gap:2rem">
+      <ol class="small" style="margin:0;padding-left:1.2rem;columns:16rem;column-gap:2rem">
         {(a.spatial["murder"]?.hot ?? []).map((h) => (
           <li>
             <a href={areaUrl(h.id)}>{h.name}</a> <span class="muted num">{num(h.rate)}</span>
@@ -343,7 +347,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
   <h2 id="trends">
     Which way it is moving, {tw[0]} to {tw[1]}
   </h2>
-  <div class="grid grid-2">
+  <div class="grid grid-stack">
     <div class="card">
       <h3>Ten-year trends by crime</h3>
       <p class="small muted">
@@ -370,7 +374,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
                   <th scope="row">{label(k)}</th>
                   <td class="r num">
                     {n ? pct((n.slope_pct ?? 0) / 100) : "–"}
-                    {n && <span class="small muted"> {pValue(n.p)}</span>}
+                    {n && <span class="small muted p-val"> {pValue(n.p)}</span>}
                   </td>
                   <td class="r num delta up">{num(c?.rising)}</td>
                   <td class="r num delta down">{num(c?.falling)}</td>
@@ -393,7 +397,13 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
       <p class="small muted">
         Areas with at least 20 murders in {meta.latest_year} where the ten-year rise is statistically clear.
       </p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Murder: clearest rises">
+      <div
+        class="table-wrap"
+        tabindex="0"
+        role="region"
+        aria-label="Murder: clearest rises"
+        style="max-width:40rem"
+      >
         <table class="compact">
           <tbody>
             {a.trends.murder_rising.map((r) => (

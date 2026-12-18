@@ -403,3 +403,15 @@ test("the place page shows the police area's crime for a pin, clearly labelled",
   await expect(page.locator("#place-police")).toBeHidden();
   await expect(page.locator("#place-live")).toBeHidden();
 });
+
+test("analysis tables fit their cards on laptop and desktop screens", async ({ page }) => {
+  for (const width of [1280, 1800]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./analysis/");
+    const scrolling = await page.$$eval(".table-wrap", (els) =>
+      els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.getAttribute("aria-label")),
+    );
+    expect(scrolling, `tables that scroll sideways at ${width} px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
