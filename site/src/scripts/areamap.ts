@@ -18,6 +18,7 @@ import type {
 import type * as GeoJSON from "geojson";
 import type { AreaProps, IndexRow } from "../lib/types";
 import { dataUrl, areaUrl, url } from "../lib/paths";
+import { REVIEW_COPY, registerReviewProtocols } from "../lib/review";
 import { containingArea } from "../lib/geo";
 import { labelPoint } from "../lib/polylabel";
 import { amenitySvg } from "../lib/mapicons";
@@ -364,6 +365,7 @@ export async function maplibre() {
     maplibreCss(),
   ]);
   ml.setWorkerUrl(worker.default);
+  if (REVIEW_COPY) await registerReviewProtocols(ml);
   return ml;
 }
 

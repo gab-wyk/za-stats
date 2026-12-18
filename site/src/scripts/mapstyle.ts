@@ -20,6 +20,7 @@
  * with map.addLayer(layer, "slot-…").
  */
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import { REVIEW_COPY, reviewMap } from "../lib/review";
 
 export const SLOT_FILL = "slot-data-fill";
 export const SLOT_LINES = "slot-data-lines";
@@ -491,20 +492,20 @@ export function buildStyle(p: Palette): StyleSpecification {
   ];
   return {
     version: 8,
-    glyphs: GLYPHS,
+    glyphs: REVIEW_COPY ? reviewMap.glyphs : GLYPHS,
     sources: {
       omt: {
         type: "vector",
-        url: TILES,
+        url: REVIEW_COPY ? reviewMap.tiles() : TILES,
         attribution:
           '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
       },
       terrain: {
         type: "raster-dem",
-        tiles: [TERRAIN],
+        ...(REVIEW_COPY ? { url: reviewMap.terrain() } : { tiles: [TERRAIN] }),
         encoding: "terrarium",
         tileSize: 256,
-        maxzoom: 12,
+        maxzoom: REVIEW_COPY ? 8 : 12,
         attribution:
           'Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen, AWS</a>',
       },

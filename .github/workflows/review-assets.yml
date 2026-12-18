@@ -20,7 +20,7 @@ jobs:
           curl -sSfL -o planetiler.jar https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
           curl -sSfL --retry 5 --retry-delay 10 -o sa.osm.pbf https://download.geofabrik.de/africa/south-africa-latest.osm.pbf
           ls -la sa.osm.pbf
-          java -Xmx6g -jar planetiler.jar --download --osm-path=sa.osm.pbf --output=basemap.pmtiles --maxzoom=14 --nodemap-type=array --storage=mmap
+          java -Xmx6g -jar planetiler.jar --download --osm-path=sa.osm.pbf --output=basemap.pmtiles --maxzoom=14
           ls -la basemap.pmtiles
       - name: Fonts
         run: |
