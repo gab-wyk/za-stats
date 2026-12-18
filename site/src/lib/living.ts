@@ -1,5 +1,5 @@
 /** Plain-language lines and key numbers for service delivery, environment, commute and internet. */
-import type { AreaMeta, Living, ResidentFigures, Station, WaterQuality } from "./types";
+import type { AreaMeta, Living, ResidentFigures, SewageQuality, Station, WaterQuality } from "./types";
 import type { DistKey } from "./dist";
 
 /** A key figure; dist and v place it among all areas on a chart (components/KeyFigures.astro). */
@@ -43,10 +43,16 @@ export function waterLine(wq: WaterQuality | null | undefined): string {
   return `${wsaShort(wq.wsa)}, which runs the tap water, scored ${n0(wq.blue)}% for managing drinking-water quality in the government's Blue Drop audit. The audit does not measure water cuts.`;
 }
 
+export function sewageLine(sq: SewageQuality | null | undefined): string {
+  if (!sq || sq.green === null) return "";
+  return `${wsaShort(sq.wsa)}, which runs the sewage works, scored ${n0(sq.green)}% in the government's Green Drop audit of wastewater treatment.`;
+}
+
 export function serviceLede(s: Station, _meta: AreaMeta | null): string {
   const r = s.municipality?.residents;
   const parts = [
     waterLine(s.municipality?.water_quality),
+    sewageLine(s.municipality?.sewage_quality),
     r?.water_cut_48h !== null && r?.water_cut_48h !== undefined
       ? `In ${residentsWhere(r)}, ${n0(r.water_cut_48h)} in 100 households had their water cut for two days or more in a year.`
       : "",
@@ -60,9 +66,17 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   if (wq?.blue !== null && wq?.blue !== undefined)
     out.push({
       value: `${n0(wq.blue)}%`,
-      label: `${wsaShort(wq.wsa)}: Blue Drop drinking-water quality score, ${meta?.water_quality?.blue_year ?? ""}`,
+      label: `${wsaShort(wq.wsa)}: Blue Drop drinking-water quality score, ${meta?.water_quality?.blue_year ?? ""} audit`,
       dist: "blue",
       v: wq.blue,
+    });
+  const sq = s.municipality?.sewage_quality;
+  if (sq?.green !== null && sq?.green !== undefined)
+    out.push({
+      value: `${n0(sq.green)}%`,
+      label: `${wsaShort(sq.wsa)}: Green Drop sewage treatment score, ${meta?.sewage_quality?.audit ?? ""} audit`,
+      dist: "green",
+      v: sq.green,
     });
   const r = s.municipality?.residents;
   if (r?.water_cut_48h !== null && r?.water_cut_48h !== undefined)

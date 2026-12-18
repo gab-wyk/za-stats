@@ -157,6 +157,13 @@ export const DIST = {
     by: (s) => s.municipality?.water_quality?.wsa,
     of: "water authorities",
   },
+  green: {
+    unit: "% Green Drop sewage treatment score",
+    get: (s) => s.municipality?.sewage_quality?.green,
+    better: "high",
+    by: (s) => s.municipality?.sewage_quality?.wsa,
+    of: "water authorities",
+  },
   "water-cuts": {
     unit: "% of homes with 2-day water cuts",
     get: (s) => s.municipality?.residents?.water_cut_48h,

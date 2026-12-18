@@ -322,8 +322,21 @@ REGISTRY: tuple[Source, ...] = (
         vintage=Vintage(C + "water_quality.csv", "year"),
         step="water-quality",
         workflow="area-data.yml",
-        refresh="each Blue Drop report",
+        refresh="each full Blue Drop audit (the 2025 progress check is not a full audit; next full audit 2027)",
         outputs=(C + "water_quality.csv", C + "water_systems.csv"),
+    ),
+    Source(
+        key="green-drop",
+        topic="Sewage treatment",
+        what="Green Drop score of the council that runs the sewage works (2023/24 audit)",
+        publisher="Department of Water and Sanitation, 2025 Green Drop report",
+        url="https://ws.dws.gov.za/IRIS/latestresults.aspx",
+        licence="Government public report; attribution to DWS",
+        vintage=Vintage(C + "sewage_quality.csv", "year"),
+        step="green-drop",
+        workflow="area-data.yml",
+        refresh="each Green Drop report (next full audit 2027); DWS refuses foreign connections, so run with --pdf",
+        outputs=(C + "sewage_quality.csv",),
     ),
     # ---------------------------------------------------------------- environment and internet
     Source(

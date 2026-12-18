@@ -42,7 +42,6 @@ const band = (i: number) =>
       : `${XSA_EDGES[i - 1]}× to under ${XSA_EDGES[i]}×`;
 const partial = meta.partial;
 const saps = meta.sources.filter((s) => s.id.startsWith("saps-"));
-const v1 = meta.sources.find((s) => s.id === "v1-seed");
 const faq = [
   {
     q: "Which area is my address in?",
@@ -613,11 +612,6 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
               {s.first_period} to {s.last_period})
             </li>
           ))}
-          {v1 && (
-            <li>
-              zonal_intel v1 data (<a href={v1.url}>stations.json</a>): police station coordinates only.
-            </li>
-          )}
           {registry.map((r) => (
             <li>
               {r.topic}: <a href={r.url}>{r.publisher}</a>

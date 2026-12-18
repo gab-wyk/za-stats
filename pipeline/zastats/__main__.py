@@ -27,6 +27,7 @@ flood      share of each area in the 1-in-100-year river flood zone (JRC GloFAS)
 commute    driving time to the nearest job centre (OSRM on OpenStreetMap; needs OSRM_URL)
 clinics    mapped clinics per area (OpenStreetMap) and 24-hour clinics per municipality (Department of Health)
 water-quality  2023 Blue Drop scores per water authority (Department of Water and Sanitation)
+green-drop     2025 Green Drop sewage scores per water authority (DWS; --pdf for a hand-downloaded copy)
 satisfaction   how residents rate services, per province and metro (Stats SA General Household Survey)
 check      run sanity checks on the canonical tables and the source registry
 sources    print the source registry (one source per topic) as a Markdown table
@@ -152,6 +153,13 @@ def cmd_places(args: argparse.Namespace) -> int:
 
 def cmd_municipal(args: argparse.Namespace) -> int:
     print(json.dumps(municipal.run(args.out), indent=2))
+    return 0
+
+
+def cmd_green_drop(args: argparse.Namespace) -> int:
+    from . import green_drop
+
+    print(json.dumps(green_drop.run(args.out, args.raw, pdf=args.pdf), indent=2))
     return 0
 
 
@@ -297,6 +305,11 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--raw", type=Path, default=config.RAW_DIR)
         p.set_defaults(func=_runner(module, func))
+
+    p = sub.add_parser("green-drop")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.add_argument("--pdf", type=Path, default=None, help="a copy of WEB_GD_Nat_2025.pdf downloaded by hand")
+    p.set_defaults(func=cmd_green_drop)
 
     p = sub.add_parser("munifinance")
     p.set_defaults(func=cmd_munifinance)

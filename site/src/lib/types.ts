@@ -96,6 +96,7 @@ export interface AreaMeta {
     source: string;
   } | null;
   water_quality?: WaterQualityMeta | null;
+  sewage_quality?: SewageQualityMeta | null;
 }
 
 export interface LivingMeta {
@@ -168,6 +169,22 @@ export interface WaterQuality {
   blue_2014: number | null;
   blue_risk: number | null;
   systems: { name: string; kind: "blue"; score: number | null; risk: number | null }[];
+}
+
+export interface SewageQualityMeta {
+  /** Year of the Green Drop report. */
+  year: number | null;
+  /** Financial year the report audits, e.g. "2023/24". */
+  audit: string;
+  median_green: number | null;
+  source: string;
+}
+
+export interface SewageQuality {
+  /** The water services authority that runs the sewage works: the area's own municipality, or its district. */
+  wsa: string;
+  green: number | null;
+  green_2021: number | null;
 }
 
 export interface SchoolRow {
@@ -353,6 +370,7 @@ export interface Station extends Omit<IndexRow, "aliases" | "places"> {
     finance?: MuniFinance | null;
     residents?: ResidentFigures | null;
     water_quality?: WaterQuality | null;
+    sewage_quality?: SewageQuality | null;
     /** Public clinics and CHCs open 24 hours in the municipality (Department of Health list). */
     clinics_24h?: string[];
   } | null;

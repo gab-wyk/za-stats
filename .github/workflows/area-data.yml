@@ -15,6 +15,7 @@ name: Area data
 #   flood       share of land in the 1-in-100-year river flood zone (JRC GloFAS)
 #   clinics     mapped clinics (OSM) and 24-hour clinics per municipality (Department of Health list)
 #   water-quality  2023 Blue Drop scores per water authority and supply system (DWS, via the Internet Archive)
+#   green-drop     2025 Green Drop sewage scores per water authority (DWS; keeps the current table when DWS refuses)
 #   commute     drive time to the nearest job centre (OSRM on OSM roads)
 #   satisfaction  GHS resident indicators per metro/province (typed in: pipeline/curated/ghs_<year>.csv)
 # Each step may fail on its own (a source is down): the others still land, and the
@@ -109,6 +110,10 @@ jobs:
         id: water_quality
         continue-on-error: true
         run: python -m zastats water-quality
+      - name: Sewage treatment (Green Drop)
+        id: green_drop
+        continue-on-error: true
+        run: python -m zastats green-drop
       - name: Resident survey (GHS)
         id: satisfaction
         continue-on-error: true
@@ -155,6 +160,7 @@ jobs:
           echo "| Flood zones | ${{ steps.flood.outcome }} |"
           echo "| Clinics | ${{ steps.clinics.outcome }} |"
           echo "| Water quality (Blue Drop) | ${{ steps.water_quality.outcome }} |"
+          echo "| Sewage treatment (Green Drop) | ${{ steps.green_drop.outcome }} |"
           echo "| Resident survey (GHS) | ${{ steps.satisfaction.outcome }} |"
           echo "| Road graph (OSRM) | ${{ steps.osrm.outcome }} |"
           echo "| Commute times | ${{ steps.commute.outcome }} |"
@@ -195,6 +201,7 @@ jobs:
             data/canonical/clinics.csv
             data/canonical/clinics_24h.csv
             data/canonical/water_quality.csv
+            data/canonical/sewage_quality.csv
             data/canonical/water_systems.csv
             data/canonical/satisfaction.csv
             data/canonical/commute.csv
