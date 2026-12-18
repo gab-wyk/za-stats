@@ -1,39 +1,36 @@
 name: Probe Green Drop 2025 (temporary, removed before merge)
-
 on:
   push:
     branches: [claude/project-thread-o9gmgg]
     paths: [.github/workflows/probe-once.yml]
-
 permissions:
   contents: read
-
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils
-      - name: Fetch Green Drop chapters
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils >/dev/null
+      - name: List release links
         run: |
-          mkdir -p gd && cd gd
-          for p in GDEC GDFS GDGP GDKZN GDKN GDLP GDMP GDNC GDNW GDWC GDOverview GDReport; do
-            for base in "https://www.dws.gov.za/Documents/GD/" "https://web.archive.org/web/2026id_/https://www.dws.gov.za/Documents/GD/"; do
-              code=$(curl -sL -m 300 -o "$p.pdf" -w '%{http_code}' "$base$p.pdf" || echo fail)
-              size=$(stat -c %s "$p.pdf" 2>/dev/null || echo 0)
-              echo "$p via $base -> $code, $size bytes"
-              if [ "$code" = "200" ] && [ "$size" -gt 100000 ]; then break; fi
-              rm -f "$p.pdf"
-            done
-          done
-          ls -la
-      - name: Text sample
+          curl -sL -m 120 -A "Mozilla/5.0" "https://ws.dws.gov.za/IRIS/latestresults.aspx" -o latest.html -w '%{http_code}\n' || true
+          grep -o -i 'href="[^"]*"' latest.html | grep -i -E "pdf|GD|green|release" | sort -u | head -150
+      - name: Download GD 2025 PDFs and sample
         run: |
-          cd gd
+          mkdir gd && cd gd
+          grep -o -i 'href="[^"]*\.pdf"' ../latest.html | sed 's/href="//I;s/"$//' | grep -i -E "GD|green" | sort -u > links.txt
+          cat links.txt
+          while read -r l; do
+            case "$l" in http*) u="$l";; /*) u="https://ws.dws.gov.za$l";; *) u="https://ws.dws.gov.za/IRIS/$l";; esac
+            u=$(echo "$u" | sed 's/ /%20/g')
+            f=$(basename "$l" | tr ' ' '_')
+            code=$(curl -sL -m 600 -A "Mozilla/5.0" -o "$f" -w '%{http_code}' "$u" || echo fail)
+            echo "$f -> $code $(stat -c %s "$f" 2>/dev/null) bytes, $(pdfinfo "$f" 2>/dev/null | grep Pages)"
+          done < links.txt
           for f in *.pdf; do
-            echo "===== $f pages: $(pdfinfo "$f" 2>/dev/null | grep Pages)"
+            echo "===== $f"; pdftotext -layout -f 1 -l 3 "$f" - 2>/dev/null | grep -v "^\s*$" | head -40
+            echo "--- score lines"; pdftotext -layout "$f" - 2>/dev/null | grep -n -i -E "Green Drop Score|GD Score|Municipal Score|Water Services Authority" | head -40
           done
-          f=$(ls GDNC.pdf 2>/dev/null || ls *.pdf | head -1)
-          pdftotext -layout -f 1 -l 12 "$f" - | head -400
-          echo "===== score lines"
-          pdftotext -layout "$f" - | grep -n -i -E "green drop score|GD score|risk rating|%.*%|Municipality|WSI|WSA" | head -150
+          f=$(ls -S *.pdf | head -1); echo "===== SAMPLE middle of $f"
+          n=$(pdfinfo "$f" | awk '/Pages/{print $2}'); m=$((n/2))
+          pdftotext -layout -f $m -l $((m+3)) "$f" - | grep -v "^\s*$" | head -200
