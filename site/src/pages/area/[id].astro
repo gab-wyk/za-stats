@@ -965,11 +965,11 @@ const jsonLd = {
                 </table>
               </div>
             ) : (
-              <p class="muted">No ward is linked to this area yet.</p>
+              <p class="muted">This area has no official outline, so no wards can be matched to it.</p>
             )}
             <p class="small muted" style="margin-top:.5rem">
               {s.electoral
-                ? `IEC results for the ward at the area's main centre (ward ${s.electoral.ward_id} since the ${s.electoral.results.at(-1)?.year} election; wards are redrawn before each local election). Local elections: leading party on the party (PR) ballot; national elections: national ballot. `
+                ? `IEC results for the wards that cover this area, each counted by the share of its ground inside the area. Ward seat: the ward covering most of the area (ward ${s.electoral.ward_id} since the ${s.electoral.results.at(-1)?.year} election; wards are redrawn before each local election). Local elections: leading party on the party (PR) ballot; national elections: national ballot. `
                 : ""}
               {areaMeta?.municipal
                 ? `Audit outcomes: ${areaMeta.municipal.source}.`

@@ -513,8 +513,8 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
           that crime figures are published for. Every other dataset is summarised to the same areas so they
           can be compared. An area is named after its main town or suburb (the name SAPS uses), and its page
           lists the other towns and suburbs inside it. Where a figure needs a single point, such as amenities
-          within 1 km or the ward used for election results, the area's <em>main centre</em> is the location
-          of its police station, which nearly always sits in the main town or suburb.
+          within 1 km, the area's <em>main centre</em> is the location of its police station, which nearly
+          always sits in the main town or suburb.
         </p>
         <ul>
           <li>
@@ -543,9 +543,10 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
             uneven: thorough in cities, patchy in some rural areas.
           </li>
           <li>
-            <strong>Local government.</strong> The municipality is the one Stats SA assigns the area to, or
-            else the municipality of the ward at its main centre. Audit outcomes are the Auditor-General's
-            opinions, published by National Treasury on Municipal Money.
+            <strong>Local government.</strong> Election results are the IEC's ward results, each ward counted
+            by the share of its ground inside the area. The municipality is the one Stats SA assigns the area
+            to. Audit outcomes are the Auditor-General's opinions, published by National Treasury on Municipal
+            Money.
           </li>
           <li id="schools">
             <strong>Schools.</strong> Every open school in the Department of Basic Education's national

@@ -53,28 +53,6 @@ def _change(new: Any, old: Any) -> float | None:
 
 
 # First digit of an IEC ward id: the province it is in.
-WARD_PROVINCE = {
-    "Western Cape": "1",
-    "Eastern Cape": "2",
-    "Northern Cape": "3",
-    "Free State": "4",
-    "KwaZulu-Natal": "5",
-    "North West": "6",
-    "Gauteng": "7",
-    "Mpumalanga": "8",
-    "Limpopo": "9",
-}
-
-
-def consistent_wards(electoral: pd.DataFrame, stations: pd.DataFrame) -> pd.DataFrame:
-    """Drop ward results whose ward is in another province than the area: a bad v1 match, not real data."""
-    if not len(electoral):
-        return electoral
-    want = electoral["station_id"].map(stations.set_index("id")["province"].map(WARD_PROVINCE))
-    ok = want.isna() | (electoral["ward_id"].astype(str).str[0] == want)
-    return electoral[ok].reset_index(drop=True)
-
-
 def district_population(src: Path, stations: pd.DataFrame) -> pd.DataFrame:
     """Residents per SAPS police district: the sum of its precincts' Census 2022 counts.
 
@@ -97,7 +75,9 @@ def load_canonical(src: Path = config.CANONICAL_DIR) -> dict[str, Any]:
         "stations": stations,
         "aliases": pd.read_csv(src / "aliases.csv"),
         "population": district_population(src, stations),
-        "electoral": consistent_wards(pd.read_csv(src / "electoral.csv"), stations),
+        "electoral": pd.read_csv(src / "precinct_votes.csv")
+        if (src / "precinct_votes.csv").exists()
+        else pd.DataFrame(columns=["station_id", "year", "election", "ward_id", "turnout_pct"]),
         "sources": json.loads((src / "sources.json").read_text(encoding="utf-8")),
         "nightlights": pd.read_csv(src / "nightlights.csv") if (src / "nightlights.csv").exists() else None,
         **load_area_data(src),
@@ -1062,10 +1042,9 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
 
 
 def analysis_turnout(electoral: pd.DataFrame) -> tuple[pd.Series, str]:
-    """One election's ward turnout for every station, so the analysis compares like with like.
+    """One election's turnout for every precinct, so the analysis compares like with like.
 
-    The newest local election when there is one (every station is matched to its ward), else
-    the newest national election.
+    The newest local election when there is one, else the newest national election.
     """
     e = electoral.assign(election=electoral.get("election", pd.Series("national", index=electoral.index)))
     e["election"] = e["election"].fillna("national")

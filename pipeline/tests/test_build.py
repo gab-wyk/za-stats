@@ -47,21 +47,6 @@ def test_annual_figure_beats_monthly_sum():
     assert table.query("station_id == 'a' and year == '2024/25'")["count"].tolist() == [99]
 
 
-def test_ward_results_from_another_province_are_dropped():
-    from zastats.build import consistent_wards
-
-    stations = pd.DataFrame([{"id": "weza", "province": "KwaZulu-Natal"}, {"id": "x", "province": "Western Cape"}])
-    electoral = pd.DataFrame(
-        [
-            {"station_id": "weza", "ward_id": 19100022, "year": 2024},  # a Cape Town ward
-            {"station_id": "weza", "ward_id": 52104003, "year": 2026},
-            {"station_id": "x", "ward_id": 19100022, "year": 2024},
-        ]
-    )
-    got = consistent_wards(electoral, stations)
-    assert got[["station_id", "ward_id"]].values.tolist() == [["weza", 52104003], ["x", 19100022]]
-
-
 def test_v1_ids_never_match_on_empty_or_ambiguous_histories():
     from zastats import config, seed_v1
 

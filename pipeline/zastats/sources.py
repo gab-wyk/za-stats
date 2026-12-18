@@ -307,7 +307,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="iec",
         topic="Elections",
-        what="Ward results for local and national elections",
+        what="Ward results for local and national elections, and each precinct's share of them",
         publisher="Electoral Commission of South Africa (IEC)",
         url="https://www.elections.org.za",
         licence="Public results; attribution to the IEC",
@@ -315,7 +315,8 @@ REGISTRY: tuple[Source, ...] = (
         step="wards",
         workflow="elections.yml",
         refresh="after each election",
-        outputs=(P + "wards/",),
+        outputs=(P + "wards/", C + "precinct_votes.csv"),
+        extra={"steps": "wards, precinct-votes"},
     ),
     Source(
         key="blue-drop",
@@ -401,9 +402,7 @@ REGISTRY: tuple[Source, ...] = (
 
 # Legacy inputs that still feed the site but have no source of their own yet. Each one is a topic
 # that is mixed today; the cleanup removes them one by one. `check` warns about every entry here.
-LEGACY: dict[str, str] = {
-    C + "electoral.csv": "v1 station-to-ward matches (2019, 2024) mixed with IEC 2021/2026 results",
-}
+LEGACY: dict[str, str] = {}
 
 # Files that belong to the pipeline itself rather than to any one source.
 INTERNAL: tuple[str, ...] = ()

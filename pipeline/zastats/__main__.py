@@ -12,8 +12,8 @@ areas      precinct boundaries and Census 2022 population (Stats SA police distr
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
-elections  local election results per station ward (IEC)
 wards      every ward's results and outline per election, as FlatGeobuf for the site (IEC)
+precinct-votes  each precinct's election figures, shared out from those ward files by area
 schools    schools per area and their matric results (Department of Basic Education; needs areas)
 access     distance to the nearest train station, hospital, mall, university, airport and beach (OSM)
 census-muni  Census 2022 services, housing and education per municipality (Stats SA factsheet)
@@ -155,13 +155,6 @@ def cmd_municipal(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_elections(args: argparse.Namespace) -> int:
-    from . import elections
-
-    print(json.dumps(elections.run(args.out, args.years), indent=2))
-    return 0
-
-
 def cmd_schools(args: argparse.Namespace) -> int:
     from . import schools
 
@@ -210,6 +203,7 @@ NEW_STEPS = {
     "clinics": ("clinics", "run"),
     "water-quality": ("water_quality", "run"),
     "satisfaction": ("satisfaction", "run"),
+    "precinct-votes": ("precinct_votes", "run"),
 }
 
 
@@ -292,10 +286,6 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("municipal")
     p.set_defaults(func=cmd_municipal)
-
-    p = sub.add_parser("elections")
-    p.add_argument("--years", type=int, nargs="*", help="local election years (default: all known)")
-    p.set_defaults(func=cmd_elections)
 
     for name, func in (("schools", cmd_schools), ("access", cmd_access), ("census-muni", cmd_census_muni)):
         p = sub.add_parser(name)
