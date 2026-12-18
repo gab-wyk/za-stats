@@ -5,9 +5,10 @@ only; its build scripts were never committed. From its ``stations.json`` we
 keep what SAPS workbooks do not carry:
 
 * station coordinates
-* IEC ward results (2019 and 2024) matched to each station
-* station totals and 12 categories for 2008/09-2014/15, older than any
-  SAPS workbook we ingest
+* v1 ids of stations SAPS has since renamed, as aliases so old links work
+
+Crime history and election results are no longer taken from v1: SAPS workbooks
+and the IEC ward files are their only sources.
 
 v1 station ids that SAPS has since renamed (Grahamstown -> Makhanda, ...)
 are matched to current stations by identical yearly totals.
@@ -87,24 +88,8 @@ def apply(canon: Canonical, v1_path: Path) -> dict:
         st.loc[cid, ["lat", "lon"]] = [s["lat"], s["lon"]]
     canon.stations = st.reset_index()
 
-    # Older history only: years before the first SAPS annual year we hold.
-    # (v1's last year was a 9-month partial; never treat it as a full year.)
-    sap_years = canon.counts.loc[canon.counts["period_type"] == "fy", "period"]
-    first_saps = sap_years.min() if len(sap_years) else "9999/99"
-    rows = []
-    for vid, cid in mapping.items():
-        s = by_vid[vid]
-        series = {config.TOTAL: s["trend_full"]}
-        for c in s["categories"]:
-            series[config.V1_NAMES[c["name"]]] = c["trend_full"]
-        for cat, values in series.items():
-            for y, v in zip(years, values, strict=True):
-                if v is None or y >= first_saps:
-                    continue
-                rows.append((cid, cat, y, "fy", int(v), "v1-seed"))
-    seed = pd.DataFrame(rows, columns=["station_id", "category", "period", "period_type", "count", "release"])
-    seed = seed.drop_duplicates(["station_id", "category", "period"], keep="first")
-    canon.counts = pd.concat([canon.counts[canon.counts["release"] != "v1-seed"], seed], ignore_index=True)
+    # Crime history comes only from SAPS workbooks (one source per topic): no v1 counts.
+    canon.counts = canon.counts[canon.counts["release"] != "v1-seed"].reset_index(drop=True)
 
     canon.sources = [s for s in canon.sources if s.get("id") != "v1-seed"] + [
         {
@@ -112,9 +97,7 @@ def apply(canon: Canonical, v1_path: Path) -> dict:
             "file": "stations.json",
             "url": V1_URL,
             "kind": "derived",
-            "first_period": min(seed["period"]) if len(seed) else None,
-            "last_period": max(seed["period"]) if len(seed) else None,
-            "note": "Coordinates, IEC ward results and pre-2015/16 history.",
+            "note": "Police station coordinates and v1 station ids of renamed stations.",
         }
     ]
     return {
@@ -122,7 +105,6 @@ def apply(canon: Canonical, v1_path: Path) -> dict:
         "matched": len(mapping),
         "renamed": {k: v for k, v in mapping.items() if k != v},
         "unmatched": sorted(set(by_vid) - set(mapping)),
-        "seed_rows": len(seed),
     }
 
 

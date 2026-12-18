@@ -74,8 +74,6 @@
     "file": "stations.json",
     "url": "https://github.com/gab-wyk/zonal_intel/blob/1168c43/data/stations.json",
     "kind": "derived",
-    "first_period": "2008/09",
-    "last_period": "2014/15",
-    "note": "Coordinates, Census 2022 district population, IEC ward results and pre-2015/16 history."
+    "note": "Police station coordinates and v1 station ids of renamed stations."
   }
 ]

@@ -2,7 +2,7 @@
 
 **A profile of every area in South Africa**, one for each of the 1,174 police precincts, built from free public data and kept up to date automatically.
 
-Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: recorded violent crime and break-ins per resident against the South African rate, crime by crime, an 18-year crime trend and every SAPS category.
+Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: recorded violent crime and break-ins per resident against the South African rate, crime by crime, a crime trend from 2015/16, the first year in SAPS's own workbooks, and every SAPS category.
 
 Crime is compared **per resident**, with small-area noise smoothed towards the province's typical area. Areas with fewer than 2,000 residents, and areas SAPS publishes no figures for, get no rating. Airports, harbours and business districts are flagged, because far more people pass through them than live there.
 

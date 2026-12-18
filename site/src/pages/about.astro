@@ -615,9 +615,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
           ))}
           {v1 && (
             <li>
-              zonal_intel v1 data (<a href={v1.url}>stations.json</a>): police station coordinates, IEC ward
-              results and crime history before{" "}
-              {saps.find((s) => s.kind === "annual")?.first_period ?? "2015/16"}.
+              zonal_intel v1 data (<a href={v1.url}>stations.json</a>): police station coordinates only.
             </li>
           )}
           {registry.map((r) => (
