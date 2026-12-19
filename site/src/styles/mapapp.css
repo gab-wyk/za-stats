@@ -1216,129 +1216,90 @@ body.app-home {
   color: #007749;
 }
 /* the spot's front panel: one KPI per topic, each opening its topic */
-/* the spot view is made to fit without scrolling */
+/* the spot view: a plain fact sheet that fits without scrolling */
 .mx-view[data-v="spot"] {
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 .mx[data-view="spot"] .mx-scroll {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
-.mx-view[data-v="spot"] .mx-actions {
-  flex-wrap: nowrap;
-}
-.mx-view[data-v="spot"] .mx-chip {
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: center;
-  padding: 0 0.5rem;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.mx-view[data-v="spot"] .mx-chip-icon {
-  flex: none;
-}
-/* a fully open phone sheet covers the map, so the layers button steps aside */
-@media (max-width: 47.99rem) {
-  .mx[data-snap="full"] .mx-layers-wrap {
-    display: none;
-  }
-}
-/* the spot's properties: one row each, grouped by the ground a figure covers */
-.mx-props {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-.mx-prop-group ul {
+.mx-facts {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: #fff;
-  overflow: hidden;
-}
-.mx-prop-group li + li {
   border-top: 1px solid var(--rule);
 }
-.mx-prop-head {
-  margin: 0 0 0.2rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.mx-facts li {
+  border-bottom: 1px solid var(--rule);
 }
-.mx-prop {
+.mx-fact {
   width: 100%;
-  min-height: 2.4rem;
-  display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.6rem;
-  padding: 0.28rem 0.7rem 0.28rem 0.6rem;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.7rem 0;
   border: 0;
-  border-left: 4px solid transparent;
   background: none;
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
-.mx-prop:hover,
-.mx-prop:focus-visible {
-  background: #f6f3ea;
-}
-.mx-prop.tone-good {
-  border-left-color: #007749;
-}
-.mx-prop.tone-fair {
-  border-left-color: #ffb81c;
-}
-.mx-prop.tone-poor {
-  border-left-color: #e03c31;
-}
-.mx-prop .mx-ico {
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--ink-2);
-}
-.mx-prop-text {
-  display: flex;
-  flex-direction: column;
+.mx-fact-label {
+  flex: 1;
   min-width: 0;
-}
-.mx-prop-title {
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mx-prop-context {
-  font-size: 0.74rem;
-  line-height: 1.3;
   color: var(--ink-2);
+  font-size: 0.92rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mx-prop-value {
-  max-width: 8.5rem;
+.mx-fact-value {
+  flex: none;
+  max-width: 50%;
   font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 1.3;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.mx-prop.is-loading .mx-prop-value,
-.mx-prop.is-loading .mx-prop-context {
-  color: var(--ink-3, #9a948a);
+.mx-fact:hover .mx-fact-label,
+.mx-fact:focus-visible .mx-fact-label {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.mx-fact.is-loading .mx-fact-value {
+  color: var(--soft);
+}
+/* the spot's actions: plain links, not buttons in pills */
+.mx-view[data-v="spot"] .mx-actions {
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+.mx-view[data-v="spot"] .mx-chip {
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--rule);
+}
+.mx-view[data-v="spot"] .mx-chip:hover {
+  text-decoration-color: currentColor;
+}
+.mx-view[data-v="spot"] .mx-actions .mx-chip-icon {
+  display: none;
+}
+/* a fully open phone sheet covers the map, so the layers button steps aside */
+@media (max-width: 47.99rem) {
+  .mx[data-snap="full"] .mx-layers-wrap {
+    display: none;
+  }
 }
 /* getting around: what the map marks, with its colour */
 .mx-ess-dot {

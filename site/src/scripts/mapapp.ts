@@ -166,30 +166,6 @@ function strip(f: Fig, mini = false): HTMLElement | null {
   return s;
 }
 
-const ICON: Record<string, string> = {
-  around: "M12 21s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  crime: "M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z",
-  schools: "M2 9.5 12 5l10 4.5-10 4.5zM6 11.5V16c3.5 2.5 8.5 2.5 12 0v-4.5",
-  people:
-    "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8",
-  living: "M5 17h14M7 17l1.5-6h7l1.5 6M7.5 20.5h.01M16.5 20.5h.01M4 11h16",
-  services: "M12 3c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 9 7 12 3z",
-  environment: "M4 14a8 8 0 0 1 16 0M2 18h20M7 21h10",
-  council: "M3 10h18M12 3l9 5H3zM5.5 10v8M10 10v8M14 10v8M18.5 10v8M3 21h18",
-  ward: "M5 4h14v7l-7 9-7-9zM9 9.5l2 2 4-4",
-};
-function icon(key: string): SVGSVGElement {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "mx-ico");
-  const p = document.createElementNS(ns, "path");
-  p.setAttribute("d", ICON[key] ?? ICON["around"]!);
-  svg.append(p);
-  return svg;
-}
-
 /* ------------------------------------------------------------------ topics */
 
 interface Topic {
@@ -199,26 +175,10 @@ interface Topic {
   answer(i: SpotInfo): string | null;
   /** The figure whose strip shows beside the answer. */
   lead?(i: SpotInfo): Fig | null;
-  /** The headline figure on the spot's front panel: undefined while still reading, null if there's none. */
-  kpi(i: SpotInfo): Kpi | null | undefined;
   how: string;
   caveat?: string;
 }
 
-interface Kpi {
-  value: string;
-  context: string;
-  tone?: "good" | "fair" | "poor" | undefined;
-}
-/** A figure from the area data as a KPI: its value, and its label without the authority's name. */
-const figKpi = (f: Fig | null | undefined): Kpi | null =>
-  f
-    ? {
-        value: f.value,
-        context: `${f.label.replace(/^[^:]{3,60}: /, "").replace(/, \d{4}( audit)?$/, "")}${f.standing ? ` · ${lower(f.standing)}` : ""}`,
-        tone: f.tone,
-      }
-    : null;
 /** All recorded crime of the types SAPS reports, per resident, against the SA rate: no type picked. */
 function crimeRatio(i: SpotInfo): number | null {
   const r = (i.data?.crime as { ratios?: { ratio: number; count: number }[] } | undefined)?.ratios ?? [];
@@ -237,6 +197,74 @@ const isDbeSchool = (p: NearbyPlace) =>
 const schoolsNear = (i: SpotInfo) => (i.places?.all ?? []).filter(isDbeSchool);
 const latestWard = (i: SpotInfo) => i.wards?.results.find((r) => r.ward)?.ward ?? null;
 
+interface Fact {
+  label: string;
+  value: string;
+}
+/** One line of the spot panel: what it is, and its figure. null = nothing here, undefined = reading. */
+function factOf(key: string, i: SpotInfo): Fact | null | undefined {
+  const d = i.data;
+  const noData = i.failed.has("data") ? null : undefined;
+  switch (key) {
+    case "crime": {
+      if (!d) return noData;
+      const r = crimeRatio(i);
+      return r === null
+        ? null
+        : { label: `Crime, ${d.name} precinct`, value: `${num(r, r < 10 ? 1 : 0)}× SA rate` };
+    }
+    case "living": {
+      if (i.drive)
+        return {
+          label: `Drive to ${i.drive.hub.name}`,
+          value: `${Math.max(1, Math.round(i.drive.seconds / 60))} min`,
+        };
+      if (!d) return noData;
+      const f = travelNums(i).find((n) => /^Drive to /.test(n.label));
+      return f ? { label: shortLabel(f.label), value: f.value } : null;
+    }
+    case "schools":
+      if (!i.places) return i.failed.has("places") ? null : undefined;
+      return { label: `Schools within ${RADIUS} m`, value: num(schoolsNear(i).length) };
+    case "people": {
+      if (i.failed.has("grid")) return null;
+      const p = i.grid?.people;
+      if (!p) return undefined;
+      return { label: "People per km²", value: num(Math.round(p.perKm2 / 10) * 10) };
+    }
+    case "services":
+    case "environment": {
+      if (!d) return noData;
+      const f = (key === "services" ? d.services : d.environment).nums[0];
+      return f ? { label: plainLabel(f.label), value: f.value } : null;
+    }
+    case "ward": {
+      if (i.failed.has("wards")) return null;
+      if (!i.wards) return undefined;
+      const w = latestWard(i);
+      const top = w?.parties[0];
+      if (!w || !top) return null;
+      const no = String(w.wardId).slice(-3).replace(/^0+/, "");
+      return {
+        label: `Ward ${no}, ${w.election.year}: ${partyLabel(partyName(top.party))}`,
+        value: `${num(top.share * 100, 0)}%`,
+      };
+    }
+    case "council": {
+      if (!d) return noData;
+      const t = tile(i, "gov");
+      if (t) return { label: `Audit, ${d.muni ?? "council"}`, value: t.word.replace(/ audit$/, "") };
+      const f = d.council.nums[0];
+      return f ? { label: plainLabel(f.label), value: f.value } : null;
+    }
+    case "around":
+      if (i.failed.has("places")) return null;
+      if (!i.places) return undefined;
+      return { label: `Places within ${RADIUS} m`, value: num(i.places.total) };
+  }
+  return null;
+}
+
 /** What each topic's figures cover, so the map can show and fit that: spot = the 500 m circle. */
 const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route"> = {
   around: "spot",
@@ -250,29 +278,32 @@ const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route">
   council: "muni",
 };
 
-/** The spot panel's groups: the ground each topic's figure covers, smallest first. */
-const PROP_GROUPS = [
-  { key: "spot", label: "At this spot", keys: ["around", "schools", "people", "living"] },
-  { key: "precinct", label: "Police precinct", keys: ["crime", "services", "environment"] },
-  { key: "ward", label: "Ward", keys: ["ward"] },
-  { key: "muni", label: "Municipality", keys: ["council"] },
+/** The spot panel's facts, in the order people ask about a place. */
+const FACT_ORDER = [
+  "crime",
+  "living",
+  "schools",
+  "people",
+  "services",
+  "environment",
+  "ward",
+  "council",
+  "around",
 ] as const;
+
+/** A figure's label without its authority and year, in plain words. */
+const plainLabel = (label: string) =>
+  label
+    .replace(/^[^:]{3,60}: /, "")
+    .replace(/, \d{4}(\/\d{2})?( audit)?$/, "")
+    .replace(/^Blue Drop drinking-water quality score$/, "Drinking water quality")
+    .replace(/^Green Drop sewage treatment score$/, "Sewage treatment")
+    .replace(/^PM2\.5 µg\/m³ \(WHO guideline 5\)$/, "Fine dust, PM2.5 µg/m³");
 
 const TOPICS: Topic[] = [
   {
     key: "around",
     title: `Within ${RADIUS} m`,
-    kpi: (i) => {
-      if (i.failed.has("places")) return null;
-      if (!i.places) return undefined;
-      const shop = i.places.all
-        .filter((p) => p.group === "groceries")
-        .sort((a, b) => a.distanceM - b.distanceM)[0];
-      return {
-        value: num(i.places.total),
-        context: `places${shop ? ` · nearest grocery ${metres(shop.distanceM)}` : ""}`,
-      };
-    },
     answer: (i) => {
       if (i.failed.has("places")) return "Couldn't read the places just now";
       if (!i.places) return null;
@@ -286,16 +317,6 @@ const TOPICS: Topic[] = [
   {
     key: "crime",
     title: "Recorded crime",
-    kpi: (i) => {
-      if (!i.data) return i.failed.has("data") ? null : undefined;
-      const r = crimeRatio(i);
-      if (r === null) return null;
-      return {
-        value: `${num(r, r < 10 ? 1 : 0)}× SA`,
-        context: "all reported crime per resident, whole police precinct",
-        tone: r < 0.8 ? "good" : r <= 1.25 ? "fair" : "poor",
-      };
-    },
     answer: (i) => {
       if (!i.data) return i.failed.has("data") ? "No police precinct here" : null;
       const v = tile(i, "violent");
@@ -311,14 +332,6 @@ const TOPICS: Topic[] = [
   {
     key: "schools",
     title: "Schools",
-    kpi: (i) => {
-      if (!i.places) return i.failed.has("places") ? null : undefined;
-      const t = tile(i, "schools");
-      return {
-        value: num(schoolsNear(i).length),
-        context: `within ${RADIUS} m${t ? ` · area: ${lower(t.word)}` : ""}`,
-      };
-    },
     answer: (i) => {
       if (!i.places && !i.data) return null;
       const n = schoolsNear(i).length;
@@ -333,15 +346,6 @@ const TOPICS: Topic[] = [
   {
     key: "people",
     title: "People",
-    kpi: (i) => {
-      if (i.failed.has("grid")) return null;
-      const p = i.grid?.people;
-      if (!p) return undefined;
-      return {
-        value: num(Math.round(p.people / 10) * 10),
-        context: `people within ${RADIUS} m · ${num(Math.round(p.perKm2 / 10) * 10)} per km²`,
-      };
-    },
     answer: (i) => {
       if (i.failed.has("grid")) return "Couldn't read the population grid";
       const p = i.grid?.people;
@@ -353,16 +357,6 @@ const TOPICS: Topic[] = [
   {
     key: "living",
     title: "Getting around",
-    kpi: (i) => {
-      if (i.drive)
-        return {
-          value: `${Math.max(1, Math.round(i.drive.seconds / 60))} min`,
-          context: `by road to ${i.drive.hub.name}, no traffic`,
-        };
-      if (!i.data) return i.failed.has("data") ? null : undefined;
-      const f = travelNums(i).find((n) => /^Drive to /.test(n.label));
-      return f ? { value: f.value, context: lower(shortLabel(f.label)), tone: f.tone } : null;
-    },
     answer: (i) =>
       i.data
         ? travelNums(i)
@@ -382,7 +376,6 @@ const TOPICS: Topic[] = [
   {
     key: "services",
     title: "Water, sewage and services",
-    kpi: (i) => (i.data ? figKpi(i.data.services.nums[0]) : i.failed.has("data") ? null : undefined),
     answer: (i) => (i.data ? firstSentence(i.data.services.lede) || "No figures here" : null),
     lead: (i) => i.data?.services.nums[0] ?? null,
     how: "Blue Drop and Green Drop reports (Department of Water and Sanitation), Census 2022 household services, and the General Household Survey.",
@@ -390,7 +383,6 @@ const TOPICS: Topic[] = [
   {
     key: "environment",
     title: "Air, flood and climate",
-    kpi: (i) => (i.data ? figKpi(i.data.environment.nums[0]) : i.failed.has("data") ? null : undefined),
     answer: (i) => (i.data ? firstSentence(i.data.environment.lede) || "No figures here" : null),
     lead: (i) => i.data?.environment.nums[0] ?? null,
     how: "Fine dust (PM2.5) from the Copernicus atmosphere service, flood zones from a global flood model, and long-term climate averages.",
@@ -398,11 +390,6 @@ const TOPICS: Topic[] = [
   {
     key: "council",
     title: "Council",
-    kpi: (i) => {
-      if (!i.data) return i.failed.has("data") ? null : undefined;
-      const t = tile(i, "gov");
-      return t ? { value: t.word, context: t.note ?? "" } : figKpi(i.data.council.nums[0]);
-    },
     answer: (i) => (i.data ? firstSentence(i.data.council.lede) : null),
     lead: (i) => i.data?.council.nums[0] ?? null,
     how: "Auditor-General municipal audit outcomes and National Treasury municipal finance data. These describe the whole municipality.",
@@ -410,17 +397,6 @@ const TOPICS: Topic[] = [
   {
     key: "ward",
     title: "Ward and elections",
-    kpi: (i) => {
-      if (i.failed.has("wards")) return null;
-      if (!i.wards) return undefined;
-      const w = latestWard(i);
-      const top = w?.parties[0];
-      if (!w || !top) return null;
-      return {
-        value: `${num(top.share * 100, 0)}%`,
-        context: `${partyLabel(partyName(top.party))} · ward ${String(w.wardId).slice(-3).replace(/^0+/, "")}, ${w.election.year}`,
-      };
-    },
     answer: (i) => {
       if (i.failed.has("wards")) return "Couldn't read the ward results";
       if (!i.wards) return null;
@@ -1841,48 +1817,27 @@ export async function initMapApp(): Promise<void> {
     head.append(titles, panelControls());
     v.append(head);
 
-    // Level 1: the spot's properties, one row each, every topic the data has, none picked for the
-    // reader. Rows are grouped by the ground a figure covers, smallest first, so it is plain which
-    // figures are about this exact spot and which about its precinct, ward or municipality. Each
-    // row opens its topic, one level deeper; a topic with no figure here is left out.
-    const list = el("div", "mx-props");
-    list.setAttribute("aria-label", "This spot's properties");
-    for (const g of PROP_GROUPS) {
-      const rows: HTMLElement[] = [];
-      for (const key of g.keys) {
-        const t = TOPICS.find((x) => x.key === key);
-        if (!t) continue;
-        const k = t.kpi(i);
-        if (k === null) continue;
-        const li = el("li");
-        const b = el(
-          "button",
-          `mx-prop${k?.tone ? ` tone-${k.tone}` : ""}${k === undefined ? " is-loading" : ""}`,
-        );
-        b.type = "button";
-        const text = el("span", "mx-prop-text");
-        text.append(
-          el("span", "mx-prop-title", t.title),
-          el("span", "mx-prop-context", k?.context ?? "Reading…"),
-        );
-        b.append(icon(t.key), text, el("span", "mx-prop-value", k?.value ?? "…"));
-        b.addEventListener("click", () => go({ ...current, view: "topic", topic: t.key }));
-        li.append(b);
-        rows.push(li);
-      }
-      if (!rows.length) continue;
-      const sec = el("section", "mx-prop-group");
-      const name =
-        g.key === "precinct" && i.data
-          ? `${i.data.name} police precinct`
-          : g.key === "muni" && i.data?.muni
-            ? i.data.muni
-            : g.label;
-      sec.append(el("h3", "mx-prop-head", name));
-      const ul = el("ul");
-      ul.append(...rows);
-      sec.append(ul);
-      list.append(sec);
+    // Level 1: the spot's facts, as a plain sheet: one line each, a label and its figure, the ones
+    // people ask about first at the top. Every topic the data has is here, none picked for the
+    // reader; each line opens its topic one level deeper. The label says what ground a figure
+    // covers when it is more than this spot.
+    const list = el("ul", "mx-facts");
+    list.setAttribute("aria-label", "Facts about this spot");
+    for (const key of FACT_ORDER) {
+      const t = TOPICS.find((x) => x.key === key);
+      if (!t) continue;
+      const f = factOf(key, i);
+      if (f === null) continue;
+      const li = el("li");
+      const b = el("button", `mx-fact${f === undefined ? " is-loading" : ""}`);
+      b.type = "button";
+      b.append(
+        el("span", "mx-fact-label", f?.label ?? t.title),
+        el("span", "mx-fact-value", f?.value ?? "…"),
+      );
+      b.addEventListener("click", () => go({ ...current, view: "topic", topic: t.key }));
+      li.append(b);
+      list.append(li);
     }
     v.append(list);
 
