@@ -107,7 +107,7 @@ function classify(p) {
   }
   if (top === "station") return null; // old addresses that redirect to area pages
   if (top === "geo") {
-    if (p === "geo/areas.json") return "pack";
+    if (p === "geo/areas.json" || p === "geo/outside-sa.geojson" || p === "geo/provinces.geojson") return "pack";
     const id = m?.[1] ?? m?.[2];
     if (!keepArea.has(id)) return null;
     return p.endsWith(".svg") ? "file" : "pack";
@@ -117,6 +117,8 @@ function classify(p) {
     if (s) return keepArea.has(s[2]) ? "pack" : null;
     return "pack";
   }
+  // Land cover is only read by the old place page, and the copy has to stay under 256 MiB.
+  if (p === "grid/land.tif") return null;
   if (["grid", "places", "wards", "tiles"].includes(top)) return top === "tiles" ? "tile" : "pack";
   if (p === "sitemap.xml" || p === "robots.txt" || p === "stats/count.js") return null;
   if (p.endsWith(".html")) return "page";

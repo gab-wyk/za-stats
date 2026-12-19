@@ -373,7 +373,9 @@ test("compare shows the ratings side by side, with residents and rates per resid
 test("the map page has a measure picker and a key; the home page links to it", async ({ page }) => {
   await page.goto("./");
   await expect(page.locator(".zmap-explore")).toHaveCount(0);
-  await expect(page.locator('main a[href$="/map/"]').first()).toBeVisible();
+  // The home page's other links sit in the menu under the logo.
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.locator('#mx-menu a[href$="/map/"]')).toBeVisible();
   await page.goto("./map/");
   const pick = page.getByLabel("Colour areas by");
   await expect(pick).toHaveValue("rate");

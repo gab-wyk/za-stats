@@ -9,7 +9,7 @@
 import Base from "../layouts/Base.astro";
 import Logo from "../components/Logo.astro";
 import { getIndex, getMeta, getPilots, inlineJson } from "../lib/data";
-import { monthLabel, num } from "../lib/format";
+import { num } from "../lib/format";
 import { url } from "../lib/paths";
 import "../styles/mapapp.css";
 
@@ -22,7 +22,6 @@ const jsonLd = {
   url: new URL(url(""), Astro.site).href,
   description,
 };
-const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
 // The suburb pilot pages, for the search box (a few KB): "Bryanston" lands on its own page.
 const suburbPages = getPilots().map((p) => ({
   slug: p.slug,
@@ -50,12 +49,34 @@ const exampleHref = (e: (typeof examples)[number]) =>
       aria-label="Map of South Africa: tap anywhere to pick a spot"
     ></div>
 
+    <button type="button" class="mx-lights" id="mx-lights" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path
+          d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+      Lights at night
+    </button>
     <div class="mx-top" id="mx-top">
       <script type="application/json" id="suburb-pages" set:html={inlineJson(suburbPages)} />
       <form id="mx-search" role="search" autocomplete="off" class="mx-search">
-        <a class="mx-brand" href={url("")} aria-label="za-stats, start again">
+        <button
+          type="button"
+          class="mx-brand"
+          id="mx-menu-btn"
+          aria-label="Menu"
+          aria-expanded="false"
+          aria-controls="mx-menu"
+        >
           <Logo />
-        </a>
+          <svg class="mx-brand-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true">
+            <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"></path>
+          </svg>
+        </button>
         <label for="mx-q" class="visually-hidden">
           Type a suburb, town or street address
         </label>
@@ -63,7 +84,7 @@ const exampleHref = (e: (typeof examples)[number]) =>
           id="mx-q"
           name="q"
           type="search"
-          placeholder="Search an address or suburb"
+          placeholder="Suburb or address"
           minlength="2"
           aria-controls="mx-results"
           aria-describedby="mx-status"
@@ -90,6 +111,15 @@ const exampleHref = (e: (typeof examples)[number]) =>
           </svg>
         </button>
       </form>
+      <nav id="mx-menu" class="mx-menu" aria-label="Menu" hidden>
+        <p class="mx-menu-name">za-stats</p>
+        <p class="mx-menu-tag">What is around any spot in South Africa, from official public data.</p>
+        <a href={url("")}>Start again</a>
+        <a href={url("about/")}>About the data</a>
+        <a href={url("rankings/")}>All areas, by city</a>
+        <a href={url("map/")}>National map</a>
+        <a href={url("corrections/")}>Corrections</a>
+      </nav>
       <ul id="mx-results" class="mx-results results" aria-label="Search results"></ul>
       <p id="mx-status" class="mx-status small" role="status" aria-live="polite"></p>
     </div>
@@ -114,29 +144,24 @@ const exampleHref = (e: (typeof examples)[number]) =>
         ></button>
       </div>
       <div class="mx-scroll" id="mx-scroll">
-        <div class="mx-view" data-v="start">
+        <div class="mx-view mx-start" data-v="start">
           <div data-peek>
-            <h1 class="mx-start-h">Tap anywhere on the map, or search an address</h1>
+            <h1 class="mx-start-h">Pick a spot to see what’s around it</h1>
             <p class="mx-start-p">
-              You get what is around that spot, the recorded crime of its police area, schools, services and
-              more, from official public data.
+              <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
+              <span class="mx-when-near">Tap any spot on the map, or search. </span>
+              You get nearby places, schools and services, and the area’s recorded crime.
             </p>
+            <ul class="mx-try" aria-label="Or try one of these">
+              {examples.map((e) => (
+                <li>
+                  <a href={exampleHref(e)} data-spot={`${e.lat},${e.lon}`} data-label={e.label}>
+                    {e.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-          <p class="mx-try">
-            <span class="small muted">Try</span>
-            {examples.map((e) => (
-              <a href={exampleHref(e)} data-spot={`${e.lat},${e.lon}`} data-label={e.label}>
-                {e.name}
-              </a>
-            ))}
-          </p>
-          <nav class="mx-links small" aria-label="More">
-            <a href={url("about/")}>Sources and methods</a>
-            <a href={url("rankings/")}>Every area, by city</a>
-            <a href={url("map/")}>National map</a>
-            <a href={url("corrections/")}>Corrections</a>
-          </nav>
-          <p class="small muted">Crime figures to {dataTo}.</p>
         </div>
         <div class="mx-view" data-v="spot" hidden></div>
         <div class="mx-view" data-v="topic" hidden></div>

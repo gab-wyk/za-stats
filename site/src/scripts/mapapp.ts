@@ -23,7 +23,15 @@ import { readOsmPlaces } from "../lib/live/osmplaces";
 import { summarisePlaces, type NearbyPlace, type PlacesSummary } from "../lib/live/overture";
 import { lookupGrid, type GridResult } from "../lib/live/grid";
 import { lookupWards, partyLabel, type WardLookup } from "../lib/live/wards";
-import { addSvgImage, loadAreas, maplibre, palette } from "./areamap";
+import {
+  addLightLayers,
+  addSvgImage,
+  lightView,
+  loadAreas,
+  loadRasterMeta,
+  maplibre,
+  palette,
+} from "./areamap";
 import { buildStyle, FONT_BOLD } from "./mapstyle";
 import { circle, pinElement } from "./spotmap";
 import { initSearch } from "./search";
@@ -95,6 +103,18 @@ interface State {
 }
 
 const RADIUS = 500;
+/** Police-area outline: the site's ochre, so it reads as ours and not as a road or border. */
+const POLICE = "#b7801a";
+/** Below this zoom (with no spot picked) a tap picks a province instead of a spot. */
+const PROVINCE_ZOOM = 6.3;
+/** The map's pointer: a pin in its 500 m ring, in the mark's colours, so it says what a tap does. */
+const PICK_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">' +
+    '<circle cx="18" cy="22" r="11" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="3.5"/>' +
+    '<circle cx="18" cy="22" r="11" fill="none" stroke="#007749" stroke-width="1.6" stroke-dasharray="3 2.4"/>' +
+    '<path d="M18 22c-1.2-3-5-5.6-5-9.6a5 5 0 0 1 10 0c0 4-3.8 6.6-5 9.6z" fill="#1a1a17" stroke="#fff" stroke-width="1.4"/>' +
+    '<circle cx="18" cy="12.6" r="1.9" fill="#FFB81C"/></svg>',
+)}") 18 22, crosshair`;
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /* ------------------------------------------------------------------ small DOM helpers */
@@ -298,6 +318,7 @@ function shortLabel(label: string): string {
 /* ------------------------------------------------------------------ the app */
 
 export async function initMapApp(): Promise<void> {
+  const debugMap = new URLSearchParams(location.search).has("debugmap");
   const root = $("mx");
   const sheet = $("mx-sheet");
   const scroll = $("mx-scroll");
@@ -484,10 +505,14 @@ export async function initMapApp(): Promise<void> {
       });
       map.touchZoomRotate.disableRotation();
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
-      map.getCanvas().style.cursor = "crosshair";
+      map.getCanvas().style.cursor = PICK_CURSOR;
       await new Promise<void>((r) => (map!.loaded() ? r() : map!.once("load", () => r())));
       addLayers(map);
       wireMap(map, ml);
+      void addLights(map);
+      root!.classList.toggle("mx-country", countryScale());
+      map.on("idle", paintBuildings);
+      if (debugMap) (window as unknown as { zaMap: MlMap }).zaMap = map;
       padMap();
     } catch (err) {
       console.warn("Map failed", err);
@@ -496,32 +521,185 @@ export async function initMapApp(): Promise<void> {
     }
   }
 
+  /* ---- provinces: the way in at country scale ---- */
+  /** Zoomed out to most of the country, before a spot is picked. */
+  function countryScale(): boolean {
+    return Boolean(map) && map!.getZoom() < provinceCap && current.view === "start";
+  }
+  /** After flying to a province, taps pick spots there, until the reader zooms back out. */
+  let provinceCap = PROVINCE_ZOOM;
+  function flyToProvince(bbox: unknown) {
+    const b = typeof bbox === "string" ? (JSON.parse(bbox) as number[]) : (bbox as number[]);
+    if (!map || !Array.isArray(b) || b.length !== 4) return;
+    map.fitBounds(
+      [
+        [b[0]!, b[1]!],
+        [b[2]!, b[3]!],
+      ],
+      { padding: 30, duration: 1200 },
+    );
+    map.once("moveend", () => {
+      provinceCap = Math.min(PROVINCE_ZOOM, map!.getZoom() - 0.6);
+      map!.removeFeatureState({ source: "provinces" });
+      root!.classList.toggle("mx-country", countryScale());
+      map!.getCanvas().style.cursor = PICK_CURSOR;
+    });
+  }
+
+  /* ---- the building under each place ---- */
+  let bldgPlaces: GeoJSON.Feature[] = [];
+  let bldgTimer: number | undefined;
+  function paintBuildings() {
+    window.clearTimeout(bldgTimer);
+    bldgTimer = window.setTimeout(() => {
+      if (!map || !map.getSource("place-bldg")) return;
+      const out: GeoJSON.Feature[] = [];
+      if (map.getZoom() >= 14.5 && bldgPlaces.length) {
+        const blds = map.querySourceFeatures("omt", { sourceLayer: "building" });
+        const boxes = blds.map((b) => ({ b, box: bboxOf(b.geometry) }));
+        const seen = new Set<string>();
+        for (const pf of bldgPlaces) {
+          const [x, y] = (pf.geometry as GeoJSON.Point).coordinates as [number, number];
+          for (const { b, box } of boxes) {
+            if (!box || x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
+            if (!inPolygon(x, y, b.geometry)) continue;
+            const key = `${box.join(",")}`;
+            if (seen.has(key)) break;
+            seen.add(key);
+            out.push({
+              type: "Feature",
+              properties: {
+                colour:
+                  FAMILIES.find((f) => f.key === (pf.properties!["family"] as Family))?.colour ?? "#555",
+              },
+              geometry: b.geometry,
+            });
+            break;
+          }
+        }
+      }
+      (map.getSource("place-bldg") as GeoJSONSource).setData({ type: "FeatureCollection", features: out });
+    }, 120);
+  }
+
+  /** Lights at night (SUPR-NTL), as a layer the reader switches on from the map's corner. */
+  async function addLights(m: MlMap) {
+    const meta = await loadRasterMeta("ntl");
+    const btn = $<HTMLButtonElement>("mx-lights");
+    if (!meta || !btn) return;
+    addLightLayers(m, meta);
+    btn.hidden = false;
+    btn.addEventListener("click", () => {
+      const on = btn.getAttribute("aria-pressed") !== "true";
+      btn.setAttribute("aria-pressed", String(on));
+      lightView(m, on);
+      m.setPaintProperty("outside-wash", "fill-color", on ? "#070b18" : palette().paper);
+      m.setLayoutProperty("focus-dim", "visibility", on ? "none" : "visible");
+    });
+  }
+
   function addLayers(m: MlMap) {
+    // Outside South Africa (and Lesotho, Eswatini): washed out to the paper colour, labels too.
+    // Under the basemap's labels, so names on the coast and the border are never cut in half.
+    const firstLabel = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
+    m.addSource("outside", { type: "geojson", data: EMPTY });
+    // Fetched here, not by the map's worker, so the review copy's packed files serve it too.
+    fetch(
+      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/outside-sa.geojson`, location.origin).href,
+    )
+      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
+      .then((fc) => fc && (m.getSource("outside") as GeoJSONSource).setData(fc))
+      .catch(() => undefined);
+    m.addLayer(
+      {
+        id: "outside-wash",
+        type: "fill",
+        source: "outside",
+        paint: { "fill-color": palette().paper, "fill-opacity": 0.86 },
+      },
+      firstLabel,
+    );
+    // With a spot picked, the map beyond its circle (or its police area, for crime) dims a little.
+    m.addSource("focus", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "focus-dim",
+      type: "fill",
+      source: "focus",
+      paint: { "fill-color": "#fbfaf6", "fill-opacity": 0.5 },
+    });
+    // Provinces: outlined at country scale; the one under the pointer lights up, a tap flies to it.
+    m.addSource("provinces", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "prov-fill",
+      type: "fill",
+      source: "provinces",
+      maxzoom: PROVINCE_ZOOM,
+      paint: {
+        "fill-color": POLICE,
+        "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0],
+      },
+    });
+    m.addLayer({
+      id: "prov-line",
+      type: "line",
+      source: "provinces",
+      paint: {
+        "line-color": "#5b5248",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 7, 1.6],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.7, 8, 0.25, 10, 0],
+      },
+    });
+    fetch(
+      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/provinces.geojson`, location.origin).href,
+    )
+      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
+      .then((fc) => fc && (m.getSource("provinces") as GeoJSONSource).setData(fc))
+      .catch(() => undefined);
     m.addSource("police", { type: "geojson", data: EMPTY });
     m.addLayer({
       id: "police-fill",
       type: "fill",
       source: "police",
-      paint: { "fill-color": "#1a1a17", "fill-opacity": 0 },
+      paint: { "fill-color": POLICE, "fill-opacity": 0 },
     });
     m.addLayer({
       id: "police-line",
       type: "line",
       source: "police",
-      paint: { "line-color": "#1a1a17", "line-width": 2, "line-dasharray": [3, 1.6], "line-opacity": 0.75 },
+      paint: { "line-color": POLICE, "line-width": 2, "line-dasharray": [2.5, 1.5], "line-opacity": 0.9 },
     });
     m.addSource("buffer", { type: "geojson", data: EMPTY });
     m.addLayer({
       id: "buffer-fill",
       type: "fill",
       source: "buffer",
-      paint: { "fill-color": "#1a1a17", "fill-opacity": 0.045 },
+      paint: { "fill-color": "#ffffff", "fill-opacity": 0 },
     });
     m.addLayer({
       id: "buffer-line",
       type: "line",
       source: "buffer",
       paint: { "line-color": "#1a1a17", "line-width": 1.8 },
+    });
+    // The building each place is in, filled in its family's colour (street zoom, where the
+    // basemap has buildings): the place reads as the building, the icon only marks it.
+    m.addSource("place-bldg", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "place-bldg",
+      type: "fill",
+      source: "place-bldg",
+      minzoom: 15,
+      paint: {
+        "fill-color": ["get", "colour"],
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0.5, 17, 0.7],
+      },
+    });
+    m.addLayer({
+      id: "place-bldg-line",
+      type: "line",
+      source: "place-bldg",
+      minzoom: 15,
+      paint: { "line-color": "#1a1a17", "line-width": 1, "line-opacity": 0.5 },
     });
     m.addSource("places", {
       type: "geojson",
@@ -581,7 +759,7 @@ export async function initMapApp(): Promise<void> {
       filter: ["!", ["has", "point_count"]],
       layout: {
         "icon-image": ["get", "icon"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 15, 0.9, 17, 1],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 15, 0.9, 16.5, 0.8, 18, 0.72],
         "icon-allow-overlap": true,
       },
     });
@@ -605,7 +783,7 @@ export async function initMapApp(): Promise<void> {
   function wireMap(m: MlMap, lib: ML) {
     for (const layer of ["place-icons", "place-clusters"]) {
       m.on("mouseenter", layer, () => (m.getCanvas().style.cursor = "pointer"));
-      m.on("mouseleave", layer, () => (m.getCanvas().style.cursor = "crosshair"));
+      m.on("mouseleave", layer, () => (m.getCanvas().style.cursor = PICK_CURSOR));
     }
     m.on("click", "place-icons", (e) => {
       const f = e.features?.[0];
@@ -621,9 +799,43 @@ export async function initMapApp(): Promise<void> {
     });
     m.on("click", (e) => {
       if (m.queryRenderedFeatures(e.point, { layers: ["place-icons", "place-clusters"] }).length) return;
+      // At country scale a 500 m circle means nothing: a tap picks the province and flies to it.
+      if (countryScale()) {
+        const prov = m.queryRenderedFeatures(e.point, { layers: ["prov-fill"] })[0];
+        if (prov) {
+          flyToProvince(prov.properties?.["bbox"]);
+          return;
+        }
+      }
       const p = { lat: e.lngLat.lat, lon: e.lngLat.lng };
       if (!inSouthAfrica(p)) return;
       pick({ ...p, label: null });
+    });
+    // Province under the pointer, at country scale only.
+    let hovered: string | number | undefined;
+    const unhover = () => {
+      if (hovered !== undefined) m.setFeatureState({ source: "provinces", id: hovered }, { hover: false });
+      hovered = undefined;
+    };
+    m.on("mousemove", (e) => {
+      if (!countryScale()) return unhover();
+      const f = m.queryRenderedFeatures(e.point, { layers: ["prov-fill"] })[0];
+      if (f?.id === hovered) return;
+      unhover();
+      if (f?.id !== undefined) {
+        hovered = f.id;
+        m.setFeatureState({ source: "provinces", id: hovered }, { hover: true });
+      }
+      m.getCanvas().style.cursor = f ? "pointer" : PICK_CURSOR;
+    });
+    m.on("mouseout", unhover);
+    m.on("zoomend", () => {
+      if (m.getZoom() < provinceCap - 1.2) provinceCap = PROVINCE_ZOOM;
+      if (!countryScale()) {
+        unhover();
+        if (m.getCanvas().style.cursor === "pointer") m.getCanvas().style.cursor = PICK_CURSOR;
+      }
+      root!.classList.toggle("mx-country", countryScale());
     });
     void lib;
   }
@@ -782,7 +994,39 @@ export async function initMapApp(): Promise<void> {
       features: policeGeoms.map((g) => ({ type: "Feature", properties: {}, geometry: g })),
     });
     const crime = s.view === "topic" && s.topic === "crime";
-    map.setPaintProperty("police-fill", "fill-opacity", crime ? 0.08 : 0);
+    // Dim everything but the circles (the police area, for crime): the inside stays bright.
+    const holes: GeoJSON.Position[][] = crime
+      ? policeGeoms.flatMap((g) =>
+          g.type === "Polygon"
+            ? [g.coordinates[0]!]
+            : g.type === "MultiPolygon"
+              ? g.coordinates.map((p) => p[0]!)
+              : [],
+        )
+      : spots.map((x) => (circle(x, RADIUS).geometry as GeoJSON.Polygon).coordinates[0]!);
+    (map.getSource("focus") as GeoJSONSource).setData(
+      holes.length && s.view !== "start"
+        ? {
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "Polygon",
+              coordinates: [
+                [
+                  [0, -60],
+                  [60, -60],
+                  [60, 0],
+                  [0, 0],
+                  [0, -60],
+                ],
+                // Holes must wind the other way from the outer ring, or they fill too.
+                ...holes.map((r) => (ringArea(r) > 0 ? [...r].reverse() : r)),
+              ],
+            },
+          }
+        : EMPTY,
+    );
+    map.setPaintProperty("police-fill", "fill-opacity", crime ? 0.06 : 0);
     map.setPaintProperty("police-line", "line-width", crime ? 3 : 2);
     // Places: every family, or the topic's family, or the family the reader picked.
     const sel0 = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
@@ -819,6 +1063,8 @@ export async function initMapApp(): Promise<void> {
       [...needed].map(([id, svg]) => (map!.hasImage(id) ? null : addSvgImage(map!, id, svg, 30))),
     );
     (map.getSource("places") as GeoJSONSource).setData({ type: "FeatureCollection", features: feats });
+    bldgPlaces = feats;
+    paintBuildings();
     const sel = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
     (map.getSource("selected") as GeoJSONSource).setData(
       sel
@@ -882,12 +1128,34 @@ export async function initMapApp(): Promise<void> {
   }
 
   /* ---- the panel for a state ---- */
+  /** The half-screen panel (wide screens only), remembered between visits. */
+  function setHalf(on: boolean) {
+    root!.classList.toggle("mx-half", on);
+    try {
+      localStorage.setItem("mx-half", on ? "1" : "0");
+    } catch {
+      /* private mode: fine, it just isn't remembered */
+    }
+    drawView(current, false);
+    // After the panel has changed width, keep the spot in the middle of what is left.
+    window.setTimeout(() => {
+      padMap();
+      void drawMap(current, true);
+    }, 260);
+  }
+  try {
+    if (localStorage.getItem("mx-half") === "1") root.classList.add("mx-half");
+  } catch {
+    /* no storage */
+  }
+
   function render(s: State) {
     const prev = current;
     current = s;
     if (s.view !== "topic" || s.topic !== "around") familyFilter = s.view === "poi" ? familyFilter : null;
     if (s.view !== "poi") poiIndex = null;
     root!.dataset["view"] = s.view;
+    root!.classList.toggle("mx-country", countryScale());
     drawView(s, true);
     const moved =
       prev.view !== s.view ||
@@ -933,13 +1201,14 @@ export async function initMapApp(): Promise<void> {
 
   /* level 1 and 2: the glance and one line per topic */
   function spotView(v: HTMLElement, i: SpotInfo) {
+    // Head: where this is, and the two panel controls (wider, close).
     const head = el("header", "mx-head");
     head.dataset["peek"] = "";
-    head.append(el("p", "mx-kicker small", "Pinned spot · tap the map to move it"));
+    const titles = el("div", "mx-head-text");
     const h = el("h2", "mx-title", spotName(i));
     h.tabIndex = -1;
-    head.append(h);
-    head.append(
+    titles.append(
+      h,
       el(
         "p",
         "mx-sub",
@@ -950,66 +1219,84 @@ export async function initMapApp(): Promise<void> {
             : "Finding the police area…",
       ),
     );
+    head.append(titles, panelControls());
     v.append(head);
 
-    // Level 1: four headline answers, the area page's own words.
-    const glance = el("ul", "mx-glance");
+    // Level 1: four headline answers in two labelled pairs, so each says what it covers.
+    const glance = el("div", "mx-glance");
+    glance.setAttribute("role", "group");
     glance.setAttribute("aria-label", "At a glance");
-    const g = (label: string, word: string | null, extra?: HTMLElement | null, tone = "none") => {
+    const pair = (caption: string) => {
+      const box = el("div", "mx-pair");
+      box.append(el("p", "mx-pair-cap", caption));
+      const ul = el("ul");
+      box.append(ul);
+      glance.append(box);
+      return ul;
+    };
+    const g = (
+      ul: HTMLElement,
+      label: string,
+      word: string | null,
+      extra?: HTMLElement | null,
+      tone = "none",
+    ) => {
       const li = el("li", `tone-${tone}`);
       li.append(el("span", "mx-g-label", label), el("span", "mx-g-word", word ?? "…"));
       if (extra) li.append(extra);
-      glance.append(li);
+      ul.append(li);
     };
     const vt = tile(i, "violent");
     const pt = tile(i, "property");
+    const crimeUl = pair("Recorded crime, whole police area, against SA");
     g(
-      "Violent crime",
+      crimeUl,
+      "Violent",
       vt ? vt.word : i.failed.has("data") ? "No figure" : null,
       vt?.level != null ? meter(vt.level, vt.tone) : null,
       vt?.tone ?? "none",
     );
     g(
-      "Break-ins and car crime",
+      crimeUl,
+      "Break-ins and car",
       pt ? pt.word : i.failed.has("data") ? "No figure" : null,
       pt?.level != null ? meter(pt.level, pt.tone) : null,
       pt?.tone ?? "none",
     );
-    g(`Places within ${RADIUS} m`, i.places ? num(i.places.total) : i.failed.has("places") ? "–" : null);
-    g(
-      `Schools within ${RADIUS} m`,
-      i.places ? num(schoolsNear(i).length) : i.failed.has("places") ? "–" : null,
-    );
+    const nearUl = pair(`Within ${RADIUS} m of the pin`);
+    g(nearUl, "Places", i.places ? num(i.places.total) : i.failed.has("places") ? "–" : null);
+    g(nearUl, "Schools", i.places ? num(schoolsNear(i).length) : i.failed.has("places") ? "–" : null);
     v.append(glance);
-    if (i.data?.status === "ok" || i.data?.status === undefined)
-      v.append(
-        el(
-          "p",
-          "mx-note small",
-          "Crime ratings are for the whole police area, compared with all of South Africa.",
-        ),
-      );
 
+    // Two actions, as chips: compare, share.
     const actions = el("div", "mx-actions");
-    const cmp = el("button", "btn primary", "Compare with another spot");
+    const cmp = el("button", "mx-chip");
     cmp.type = "button";
+    cmp.append(svgIcon("M4 6h7v12H4zM13 6h7v12h-7z"), document.createTextNode("Compare with another spot"));
     cmp.addEventListener("click", startPicking);
-    const copy = el("button", "btn", "Copy link");
+    const copy = el("button", "mx-chip");
     copy.type = "button";
+    const copyText = document.createTextNode("Copy link");
+    copy.append(
+      svgIcon(
+        "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+      ),
+      copyText,
+    );
     copy.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(location.href);
-        copy.textContent = "Link copied";
+        copyText.textContent = "Link copied";
       } catch {
-        copy.textContent = "Copy the address bar";
+        copyText.textContent = "Copy the address bar";
       }
     });
     actions.append(cmp, copy);
     v.append(actions);
 
-    // Level 2: one line per topic.
-    v.append(el("h3", "mx-h", "Everything here"));
+    // Level 2: one line per topic; each opens its detail and its map layer.
     const list = el("ul", "mx-topics");
+    list.setAttribute("aria-label", "Topics");
     for (const t of TOPICS) {
       const li = el("li");
       const b = el("button", "mx-topic");
@@ -1033,14 +1320,48 @@ export async function initMapApp(): Promise<void> {
     v.append(list);
     const foot = el("p", "mx-foot small");
     if (i.data) {
-      const a = el("a", undefined, `The ${i.data.name} area profile`);
+      const a = el("a", undefined, `Full ${i.data.name} profile`);
       a.href = areaUrl(i.data.id);
-      foot.append(a, document.createTextNode(` · crime figures to ${i.data.updated} · `));
+      foot.append(a, document.createTextNode(" · "));
     }
-    const src = el("a", undefined, "Sources and methods");
+    const src = el("a", undefined, "About the data");
     src.href = url("about/");
     foot.append(src);
     v.append(foot);
+  }
+
+  /** A small stroked icon for a chip. */
+  function svgIcon(d: string): SVGSVGElement {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "mx-chip-icon");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d);
+    svg.append(p);
+    return svg;
+  }
+
+  /** Widen the panel to half the screen (wide screens), and close it back to the start. */
+  function panelControls(): HTMLElement {
+    const box = el("div", "mx-ctl");
+    const wider = el("button", "mx-ctl-btn mx-ctl-wide");
+    wider.type = "button";
+    const half = root!.classList.contains("mx-half");
+    wider.setAttribute("aria-pressed", String(half));
+    wider.setAttribute("aria-label", half ? "Make the panel narrower" : "Widen the panel to half the screen");
+    wider.title = half ? "Narrower panel" : "Half-screen panel";
+    wider.append(svgIcon(half ? "M20 12h-7M16 8l-4 4 4 4M4 4v16" : "M4 12h16M16 8l4 4-4 4M8 8l-4 4 4 4"));
+    wider.addEventListener("click", () => setHalf(!root!.classList.contains("mx-half")));
+    const close = el("button", "mx-ctl-btn");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close and start again");
+    close.title = "Close";
+    close.append(svgIcon("M6 6l12 12M18 6L6 18"));
+    close.addEventListener("click", () => go({ view: "start", a: null, b: null, topic: null }));
+    box.append(wider, close);
+    return box;
   }
 
   function chevron(): SVGSVGElement {
@@ -1080,6 +1401,9 @@ export async function initMapApp(): Promise<void> {
       });
       bar.append(ib);
     }
+    const wideOnly = panelControls();
+    wideOnly.querySelector(".mx-ctl-btn:not(.mx-ctl-wide)")?.remove();
+    bar.append(wideOnly);
     v.append(bar);
     if (note) v.append(note);
   }
@@ -1416,10 +1740,14 @@ export async function initMapApp(): Promise<void> {
     row("Area schools", tw("schools"));
     const byLabel = (part: string, list: (i: SpotInfo) => Fig[]) => (i: SpotInfo) =>
       i.data ? (list(i).find((f) => f.label.includes(part))?.value ?? "–") : null;
-    row(
-      "Drive to the nearest city centre",
-      byLabel("Drive", (i) => i.data!.living.nums),
-    );
+    // Each area drives to its own nearest centre, so name it: "6 min to Cape Town CBD".
+    row("Drive to its nearest city centre", (i) => {
+      if (!i.data) return null;
+      const f = i.data.living.nums.find((n) => /^Drive to /.test(n.label));
+      if (!f) return "–";
+      const hub = f.label.replace(/^Drive to /, "").replace(/, no traffic$/, "");
+      return `${f.value} to ${hub}`;
+    });
     row(
       "Fine dust (PM2.5)",
       byLabel("PM2.5", (i) => i.data!.environment.nums),
@@ -1443,6 +1771,30 @@ export async function initMapApp(): Promise<void> {
       startPicking();
     });
     v.append(again);
+  }
+
+  /* ---- menu: the mark opens the site's other pages ---- */
+  const menuBtn = $<HTMLButtonElement>("mx-menu-btn");
+  const menu = $("mx-menu");
+  if (menuBtn && menu) {
+    const setMenu = (open: boolean) => {
+      menu.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", String(open));
+    };
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setMenu(Boolean(menu.hidden));
+      if (!menu.hidden) menu.querySelector("a")?.focus();
+    });
+    document.addEventListener("click", (e) => {
+      if (!menu.hidden && !menu.contains(e.target as Node)) setMenu(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) {
+        setMenu(false);
+        menuBtn.focus();
+      }
+    });
   }
 
   /* ---- search: the site's search (area, town and suburb names, old names; addresses on Enter).
@@ -1477,4 +1829,47 @@ export async function initMapApp(): Promise<void> {
   render(first);
   // Keep the head of the sheet in view once its size is known (fonts, first figures).
   new ResizeObserver(() => setSnap(snap, false)).observe(views.start);
+}
+
+/** [minX, minY, maxX, maxY] of a polygon geometry, or null. */
+function bboxOf(g: GeoJSON.Geometry): [number, number, number, number] | null {
+  const rings =
+    g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : null;
+  if (!rings) return null;
+  let a = Infinity,
+    b = Infinity,
+    c = -Infinity,
+    d = -Infinity;
+  for (const r of rings)
+    for (const [x, y] of r) {
+      if (x! < a) a = x!;
+      if (y! < b) b = y!;
+      if (x! > c) c = x!;
+      if (y! > d) d = y!;
+    }
+  return [a, b, c, d];
+}
+
+/** Whether a point is inside a polygon (even-odd rule over every ring). */
+function inPolygon(x: number, y: number, g: GeoJSON.Geometry): boolean {
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+  for (const rings of polys) {
+    let inside = false;
+    for (const r of rings)
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+        const [xi, yi] = r[i]!;
+        const [xj, yj] = r[j]!;
+        if (yi! > y !== yj! > y && x < ((xj! - xi!) * (y - yi!)) / (yj! - yi!) + xi!) inside = !inside;
+      }
+    if (inside) return true;
+  }
+  return false;
+}
+
+/** Twice the signed area of a ring (positive: anticlockwise, with north up). */
+function ringArea(r: GeoJSON.Position[]): number {
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    a += (r[j]![0]! - r[i]![0]!) * (r[j]![1]! + r[i]![1]!);
+  return a;
 }
