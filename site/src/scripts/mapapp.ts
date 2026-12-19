@@ -250,6 +250,14 @@ const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route">
   council: "muni",
 };
 
+/** The spot panel's groups: the ground each topic's figure covers, smallest first. */
+const PROP_GROUPS = [
+  { key: "spot", label: "At this spot", keys: ["around", "schools", "people", "living"] },
+  { key: "precinct", label: "Police precinct", keys: ["crime", "services", "environment"] },
+  { key: "ward", label: "Ward", keys: ["ward"] },
+  { key: "muni", label: "Municipality", keys: ["council"] },
+] as const;
+
 const TOPICS: Topic[] = [
   {
     key: "around",
@@ -481,6 +489,7 @@ export async function initMapApp(): Promise<void> {
   function setSnap(s: Snap, animate = true) {
     snap = s;
     sheet!.dataset["snap"] = s;
+    root!.dataset["snap"] = s;
     if (wide.matches) {
       sheet!.style.transform = "";
       padMap();
@@ -1154,6 +1163,16 @@ export async function initMapApp(): Promise<void> {
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#007749", "line-width": 4 },
     });
+    // A distance that is only a straight line, not along the streets: dashed red, so it never
+    // passes for a route.
+    m.addSource("crow", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "crow-line",
+      type: "line",
+      source: "crow",
+      layout: { "line-cap": "round" },
+      paint: { "line-color": "#e03c31", "line-width": 2.5, "line-dasharray": [2, 2] },
+    });
     // Getting around: the city centre the drive goes to, and the nearest hospital, station and mall.
     m.addSource("essentials", { type: "geojson", data: EMPTY });
     m.addLayer({
@@ -1648,9 +1667,12 @@ export async function initMapApp(): Promise<void> {
   let routeKey = "";
   let walkText = { key: "", text: "" };
   const minutes = (sec: number) => `${Math.max(1, Math.round(sec / 60))} min`;
-  function setRoute(r: Route | null) {
+  function setRoute(r: Route | null, crow?: [[number, number], [number, number]]) {
     (map?.getSource("route") as GeoJSONSource | undefined)?.setData(
       r ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: r.line } } : EMPTY,
+    );
+    (map?.getSource("crow") as GeoJSONSource | undefined)?.setData(
+      crow ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: crow } } : EMPTY,
     );
   }
   function showWalk(from: [number, number], to: [number, number]) {
@@ -1668,9 +1690,9 @@ export async function initMapApp(): Promise<void> {
         key: k,
         text: r
           ? `${metres(r.metres)} on foot along the streets, about ${minutes(r.seconds)}`
-          : "No street route found here, so the distance is a straight line.",
+          : "No street route found here, so the distance is a straight line (dashed red on the map).",
       };
-      setRoute(r);
+      setRoute(r, r ? undefined : [from, to]);
       const note = $("mx-walk");
       if (note) note.textContent = walkText.text;
     };
@@ -1814,52 +1836,61 @@ export async function initMapApp(): Promise<void> {
     const titles = el("div", "mx-head-text");
     const h = el("h2", "mx-title", spotName(i));
     h.tabIndex = -1;
-    titles.append(
-      h,
-      el(
-        "p",
-        "mx-sub",
-        i.data
-          ? `${i.data.name} police precinct${i.data.muni ? ` · ${i.data.muni}` : ""}`
-          : i.failed.has("data")
-            ? "Outside every mapped police precinct"
-            : "Finding the police precinct…",
-      ),
-    );
+    // The precinct and municipality name the panel's groups, so the head holds only the place.
+    titles.append(h);
     head.append(titles, panelControls());
     v.append(head);
 
-    // Level 1: one KPI per topic, every topic the data has, none picked for the reader. Each opens
-    // its topic, one level deeper; a topic with no figure here is left out.
-    const grid = el("ul", "mx-kpis");
-    grid.setAttribute("aria-label", "This spot at a glance");
-    for (const t of TOPICS) {
-      const k = t.kpi(i);
-      if (k === null) continue;
-      const li = el("li");
-      const b = el(
-        "button",
-        `mx-kpi${k?.tone ? ` tone-${k.tone}` : ""}${k === undefined ? " is-loading" : ""}`,
-      );
-      b.type = "button";
-      const head = el("span", "mx-kpi-head");
-      head.append(icon(t.key), el("span", "mx-kpi-title", t.title));
-      b.append(
-        head,
-        el("span", `mx-kpi-value${k && k.value.length > 9 ? " is-word" : ""}`, k?.value ?? "…"),
-        el("span", "mx-kpi-context", k?.context ?? "Reading…"),
-      );
-      b.addEventListener("click", () => go({ ...current, view: "topic", topic: t.key }));
-      li.append(b);
-      grid.append(li);
+    // Level 1: the spot's properties, one row each, every topic the data has, none picked for the
+    // reader. Rows are grouped by the ground a figure covers, smallest first, so it is plain which
+    // figures are about this exact spot and which about its precinct, ward or municipality. Each
+    // row opens its topic, one level deeper; a topic with no figure here is left out.
+    const list = el("div", "mx-props");
+    list.setAttribute("aria-label", "This spot's properties");
+    for (const g of PROP_GROUPS) {
+      const rows: HTMLElement[] = [];
+      for (const key of g.keys) {
+        const t = TOPICS.find((x) => x.key === key);
+        if (!t) continue;
+        const k = t.kpi(i);
+        if (k === null) continue;
+        const li = el("li");
+        const b = el(
+          "button",
+          `mx-prop${k?.tone ? ` tone-${k.tone}` : ""}${k === undefined ? " is-loading" : ""}`,
+        );
+        b.type = "button";
+        const text = el("span", "mx-prop-text");
+        text.append(
+          el("span", "mx-prop-title", t.title),
+          el("span", "mx-prop-context", k?.context ?? "Reading…"),
+        );
+        b.append(icon(t.key), text, el("span", "mx-prop-value", k?.value ?? "…"));
+        b.addEventListener("click", () => go({ ...current, view: "topic", topic: t.key }));
+        li.append(b);
+        rows.push(li);
+      }
+      if (!rows.length) continue;
+      const sec = el("section", "mx-prop-group");
+      const name =
+        g.key === "precinct" && i.data
+          ? `${i.data.name} police precinct`
+          : g.key === "muni" && i.data?.muni
+            ? i.data.muni
+            : g.label;
+      sec.append(el("h3", "mx-prop-head", name));
+      const ul = el("ul");
+      ul.append(...rows);
+      sec.append(ul);
+      list.append(sec);
     }
-    v.append(grid);
+    v.append(list);
 
     // Two actions, as chips: compare, share.
     const actions = el("div", "mx-actions");
     const cmp = el("button", "mx-chip");
     cmp.type = "button";
-    cmp.append(svgIcon("M4 6h7v12H4zM13 6h7v12h-7z"), document.createTextNode("Compare with another spot"));
+    cmp.append(svgIcon("M4 6h7v12H4zM13 6h7v12h-7z"), document.createTextNode("Compare"));
     cmp.addEventListener("click", startPicking);
     const copy = el("button", "mx-chip");
     copy.type = "button";
@@ -1879,18 +1910,13 @@ export async function initMapApp(): Promise<void> {
       }
     });
     actions.append(cmp, copy);
-    v.append(actions);
-
-    const foot = el("p", "mx-foot small");
     if (i.data) {
-      const a = el("a", undefined, `Full ${i.data.name} profile`);
-      a.href = areaUrl(i.data.id);
-      foot.append(a, document.createTextNode(" · "));
+      const prof = el("a", "mx-chip");
+      prof.href = areaUrl(i.data.id);
+      prof.append(svgIcon("M6 4h9l3 3v13H6zM9 11h6M9 15h6"), document.createTextNode("Full profile"));
+      actions.append(prof);
     }
-    const src = el("a", undefined, "About the data");
-    src.href = url("about/");
-    foot.append(src);
-    v.append(foot);
+    v.append(actions);
   }
 
   /** A small stroked icon for a chip. */
@@ -1939,7 +1965,13 @@ export async function initMapApp(): Promise<void> {
     return svg;
   }
 
-  function backBar(v: HTMLElement, title: string, backTo: () => void, backLabel: string, caveat?: string) {
+  function backBar(
+    v: HTMLElement,
+    title: string,
+    backTo: () => void,
+    backLabel: string,
+    info?: HTMLElement[],
+  ) {
     const bar = el("div", "mx-dhead");
     bar.dataset["peek"] = "";
     const back = el("button", "mx-back");
@@ -1950,13 +1982,15 @@ export async function initMapApp(): Promise<void> {
     const h = el("h2", "mx-dtitle", title);
     h.tabIndex = -1;
     bar.append(back, h);
+    // The i button holds what the figures can't tell you and how we know them, folded away.
     let note: HTMLElement | null = null;
-    if (caveat) {
+    if (info?.length) {
       const ib = el("button", "mx-info", "i");
       ib.type = "button";
-      ib.setAttribute("aria-label", "What these figures can't tell you");
+      ib.setAttribute("aria-label", "How we know, and what these figures can't tell you");
       ib.setAttribute("aria-expanded", "false");
-      note = el("p", "mx-caveat small", caveat);
+      note = el("div", "mx-caveat small");
+      note.append(...info);
       note.hidden = true;
       ib.addEventListener("click", () => {
         note!.hidden = !note!.hidden;
@@ -2000,25 +2034,26 @@ export async function initMapApp(): Promise<void> {
     v.append(ul);
   }
 
-  function how(v: HTMLElement, t: Topic, i: SpotInfo) {
-    const d = el("details", "mx-how");
-    d.append(el("summary", undefined, "How we know"));
-    d.append(el("p", "small", t.how));
+  /** What goes behind a topic's i button: its caveat, then how we know. */
+  function howInfo(t: Topic, i: SpotInfo): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    if (t.caveat) out.push(el("p", undefined, t.caveat));
+    out.push(el("p", "mx-how-head", "How we know"), el("p", undefined, t.how));
     if (i.data) {
-      const a = el("a", "small", `Every figure for the ${i.data.name} area`);
+      const a = el("a", undefined, `Every figure for the ${i.data.name} area`);
       a.href = areaUrl(i.data.id);
       const p = el("p");
       p.append(a);
-      d.append(p);
+      out.push(p);
     }
-    v.append(d);
+    return out;
   }
 
   /* level 3: one topic, with the map switched to it */
   function topicView(v: HTMLElement, i: SpotInfo, key: string) {
     const t = TOPICS.find((x) => x.key === key);
     if (!t) return;
-    backBar(v, t.title, backToSpot, "Back to everything here", t.caveat);
+    backBar(v, t.title, backToSpot, "Back to everything here", howInfo(t, i));
     const ans = t.answer(i);
     v.append(el("p", "mx-answer", ans ?? "Reading…"));
     const d = i.data;
@@ -2121,7 +2156,6 @@ export async function initMapApp(): Promise<void> {
       figs(v, d.council.nums);
     }
     if (key === "ward") wardDetail(v, i);
-    how(v, t, i);
   }
 
   function aroundDetail(v: HTMLElement, i: SpotInfo) {
