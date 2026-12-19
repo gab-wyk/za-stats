@@ -490,6 +490,15 @@ export function buildStyle(p: Palette): StyleSpecification {
       paint: { ...labelText, "text-color": p.text2 },
     },
   ];
+  // The copy's basemap stops at the edge of its South Africa extract: open sea beyond it comes
+  // from a small Natural Earth ocean file, drawn under the basemap's own water.
+  if (REVIEW_COPY)
+    layers.splice(layers.findIndex((l) => l.id === "water"), 0, {
+      id: "rc-ocean",
+      type: "fill",
+      source: "rcocean",
+      paint: { "fill-color": p.water },
+    });
   return {
     version: 8,
     glyphs: REVIEW_COPY ? reviewMap.glyphs : GLYPHS,
@@ -509,6 +518,7 @@ export function buildStyle(p: Palette): StyleSpecification {
         attribution:
           'Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen, AWS</a>',
       },
+      ...(REVIEW_COPY ? { rcocean: { type: "geojson", data: reviewMap.ocean() } } : {}),
     },
     layers,
   };
