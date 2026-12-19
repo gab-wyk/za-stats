@@ -493,12 +493,16 @@ export function buildStyle(p: Palette): StyleSpecification {
   // The copy's basemap stops at the edge of its South Africa extract: open sea beyond it comes
   // from a small Natural Earth ocean file, drawn under the basemap's own water.
   if (REVIEW_COPY)
-    layers.splice(layers.findIndex((l) => l.id === "water"), 0, {
-      id: "rc-ocean",
-      type: "fill",
-      source: "rcocean",
-      paint: { "fill-color": p.water },
-    });
+    layers.splice(
+      layers.findIndex((l) => l.id === "water"),
+      0,
+      {
+        id: "rc-ocean",
+        type: "fill",
+        source: "rcocean",
+        paint: { "fill-color": p.water },
+      },
+    );
   return {
     version: 8,
     glyphs: REVIEW_COPY ? reviewMap.glyphs : GLYPHS,
