@@ -107,7 +107,11 @@ function classify(p) {
   }
   if (top === "station") return null; // old addresses that redirect to area pages
   if (top === "geo") {
-    if (p === "geo/areas.json" || /^geo\/[\w-]+\.geojson$/.test(p)) return "pack";
+    if (
+      ["geo/areas.json", "geo/browse.json", "geo/hubs.json"].includes(p) ||
+      /^geo\/[\w-]+\.geojson$/.test(p)
+    )
+      return "pack";
     const id = m?.[1] ?? m?.[2];
     if (!keepArea.has(id)) return null;
     return p.endsWith(".svg") ? "file" : "pack";

@@ -11,6 +11,7 @@ import Logo from "../components/Logo.astro";
 import { getIndex, getMeta, getPilots, inlineJson } from "../lib/data";
 import { num } from "../lib/format";
 import { url } from "../lib/paths";
+import "../styles/map.css";
 import "../styles/mapapp.css";
 
 const meta = getMeta();
@@ -131,9 +132,12 @@ const exampleHref = (e: (typeof examples)[number]) =>
         <p class="mx-menu-tag">What is around any spot in South Africa, from official public data.</p>
         <a href={url("")}>Start again</a>
         <a href={url("about/")}>About the data</a>
-        <a href={url("rankings/")}>All areas, by city</a>
-        <a href={url("map/")}>National map</a>
-        <a href={url("corrections/")}>Corrections</a>
+        <a href={url("?all=1")} data-open="browse">
+          All areas, by city and province
+        </a>
+        <a href={url("?layer=compare")} data-open="compare-layer">
+          Compare areas on the map
+        </a>
       </nav>
       <ul id="mx-results" class="mx-results results" aria-label="Search results"></ul>
       <p id="mx-status" class="mx-status small" role="status" aria-live="polite"></p>
@@ -183,6 +187,9 @@ const exampleHref = (e: (typeof examples)[number]) =>
         <div class="mx-view" data-v="topic" hidden></div>
         <div class="mx-view" data-v="poi" hidden></div>
         <div class="mx-view" data-v="compare" hidden></div>
+        <div class="mx-view" data-v="browse" hidden></div>
+        <div class="mx-view" data-v="group" hidden></div>
+        <div class="mx-view" data-v="profile" hidden></div>
       </div>
     </section>
 

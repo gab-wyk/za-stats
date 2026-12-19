@@ -19,7 +19,6 @@ const PAGES = [
   ["analysis", "analysis/"],
   ["licences", "licences/"],
   ["about", "about/"],
-  ["corrections", "corrections/"],
 ];
 const WIDTHS = [360, 768, 1280, 1800];
 
