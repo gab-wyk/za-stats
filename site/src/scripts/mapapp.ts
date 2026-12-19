@@ -25,6 +25,7 @@ import { lookupGrid, type GridResult } from "../lib/live/grid";
 import { lookupWards, partyLabel, type WardLookup } from "../lib/live/wards";
 import {
   addLightLayers,
+  addRaster,
   addSvgImage,
   lightView,
   loadAreas,
@@ -87,6 +88,9 @@ interface SpotInfo {
   spot: Spot;
   areaId: string | null;
   areaGeom: GeoJSON.Geometry | null;
+  /** The police area's night-light percentile (0-100, within 5 km) and people per km², from the area list. */
+  areaLights: number | null;
+  areaDensity: number | null;
   data: SpotData | null;
   places: PlacesSummary | null;
   grid: GridResult | null;
@@ -108,13 +112,30 @@ const POLICE = "#b7801a";
 /** Below this zoom (with no spot picked) a tap picks a province instead of a spot. */
 const PROVINCE_ZOOM = 6.3;
 /** The map's pointer: a pin in its 500 m ring, in the mark's colours, so it says what a tap does. */
-const PICK_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">' +
-    '<circle cx="18" cy="22" r="11" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="3.5"/>' +
-    '<circle cx="18" cy="22" r="11" fill="none" stroke="#007749" stroke-width="1.6" stroke-dasharray="3 2.4"/>' +
-    '<path d="M18 22c-1.2-3-5-5.6-5-9.6a5 5 0 0 1 10 0c0 4-3.8 6.6-5 9.6z" fill="#1a1a17" stroke="#fff" stroke-width="1.4"/>' +
-    '<circle cx="18" cy="12.6" r="1.9" fill="#FFB81C"/></svg>',
-)}") 18 22, crosshair`;
+/**
+ * The map's cursor says both things the map does: the pin in its ring picks a spot (a click), the
+ * four arrows round it pan (a drag). While dragging, only the arrows are left.
+ */
+const arrows = (c: string, w: number) =>
+  `<g fill="${c}" stroke="#fff" stroke-width="${w}" stroke-linejoin="round">` +
+  '<path d="M22 3l4 5h-8z"/><path d="M22 43l4-5h-8z"/><path d="M1.5 24l5-4v8z"/><path d="M42.5 24l-5-4v8z"/></g>';
+const cursorUrl = (svg: string, fallback: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(svg)}") 22 24, ${fallback}`;
+const PICK_CURSOR = cursorUrl(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">' +
+    arrows("#1a1a17", 1.4) +
+    '<circle cx="22" cy="24" r="9.5" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="3.5"/>' +
+    '<circle cx="22" cy="24" r="9.5" fill="none" stroke="#007749" stroke-width="1.6" stroke-dasharray="3 2.4"/>' +
+    '<path d="M22 24c-1.2-3-5-5.6-5-9.6a5 5 0 0 1 10 0c0 4-3.8 6.6-5 9.6z" fill="#1a1a17" stroke="#fff" stroke-width="1.4"/>' +
+    '<circle cx="22" cy="14.6" r="1.9" fill="#FFB81C"/></svg>',
+  "crosshair",
+);
+const MOVE_CURSOR = cursorUrl(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">' +
+    arrows("#1a1a17", 1.6) +
+    '<circle cx="22" cy="24" r="4" fill="#007749" stroke="#fff" stroke-width="2"/></svg>',
+  "grabbing",
+);
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /* ------------------------------------------------------------------ small DOM helpers */
@@ -506,18 +527,36 @@ export async function initMapApp(): Promise<void> {
       map.touchZoomRotate.disableRotation();
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       map.getCanvas().style.cursor = PICK_CURSOR;
+      map.on("dragstart", () => (map!.getCanvas().style.cursor = MOVE_CURSOR));
+      map.on("dragend", () => (map!.getCanvas().style.cursor = PICK_CURSOR));
       await new Promise<void>((r) => (map!.loaded() ? r() : map!.once("load", () => r())));
       addLayers(map);
       wireMap(map, ml);
-      void addLights(map);
+      void addLayerPanel(map);
       root!.classList.toggle("mx-country", countryScale());
       if (debugMap) (window as unknown as { zaMap: MlMap }).zaMap = map;
       padMap();
+      if (current.view === "start") fitCountry(0);
     } catch (err) {
       console.warn("Map failed", err);
       box.classList.add("mx-map-failed");
       box.textContent = "The map didn't load. Search still works.";
     }
+  }
+
+  /** The whole country, centred in the part of the map the panel leaves free. */
+  const SA_BOUNDS: [[number, number], [number, number]] = [
+    [16.45, -34.84],
+    [32.9, -22.12],
+  ];
+  function fitCountry(duration: number) {
+    if (!map) return;
+    padMap();
+    const p = map.getPadding();
+    map.fitBounds(SA_BOUNDS, {
+      duration,
+      padding: { top: p.top ?? 0, bottom: p.bottom ?? 0, left: p.left ?? 0, right: p.right ?? 0 },
+    });
   }
 
   /* ---- provinces: the way in at country scale ---- */
@@ -545,34 +584,278 @@ export async function initMapApp(): Promise<void> {
     });
   }
 
-  /** Lights at night (SUPR-NTL), as a layer the reader switches on from the map's corner. */
-  async function addLights(m: MlMap) {
-    const meta = await loadRasterMeta("ntl");
-    const btn = $<HTMLButtonElement>("mx-lights");
-    if (!meta || !btn) return;
-    addLightLayers(m, meta);
-    btn.hidden = false;
-    btn.addEventListener("click", () => {
-      const on = btn.getAttribute("aria-pressed") !== "true";
-      btn.setAttribute("aria-pressed", String(on));
-      lightView(m, on);
-      m.setPaintProperty("outside-wash", "fill-color", on ? "#070b18" : palette().paper);
-      m.setLayoutProperty("focus-dim", "visibility", on ? "none" : "visible");
+  /* ---- layers: every layer on the map, listed and switchable from one panel ---- */
+  interface LayerDef {
+    key: string;
+    label: string;
+    note: string;
+    group: "data" | "base";
+    /** The map layers it covers (looked up when switched, so basemap layers can be matched by name). */
+    ids: (m: MlMap) => string[];
+    on: boolean;
+    /** Rasters that colour the whole map: only one at a time. */
+    raster?: boolean;
+    swatch: string;
+  }
+  let layerPanel: { refresh: () => void } | null = null;
+  const styleIds = (m: MlMap, test: (id: string, type: string) => boolean) =>
+    m
+      .getStyle()
+      .layers.filter((l) => test(l.id, l.type))
+      .map((l) => l.id);
+  const OUR_SYMBOLS = new Set(["place-cluster-count", "place-icons", "place-labels"]);
+  const LAYERS: LayerDef[] = [
+    {
+      key: "places",
+      label: "Places near the spot",
+      note: "Shops, schools, clinics and more within 500 m, by kind",
+      group: "data",
+      ids: () => ["place-clusters", "place-cluster-count", "place-icons", "place-labels", "selected-ring"],
+      on: true,
+      swatch: `conic-gradient(${FAMILIES.map((f, n) => `${f.colour} ${(n * 100) / FAMILIES.length}% ${((n + 1) * 100) / FAMILIES.length}%`).join(",")})`,
+    },
+    {
+      key: "circle",
+      label: `${RADIUS} m circle`,
+      note: "The walk-around area the counts cover; the rest of the map fades",
+      group: "data",
+      ids: () => ["buffer-line", "focus-dim"],
+      on: true,
+      swatch: "radial-gradient(circle, #fff 45%, #1a1a17 47% 60%, transparent 62%)",
+    },
+    {
+      key: "police",
+      label: "Police area",
+      note: "Where the crime figures are counted (SAPS precinct)",
+      group: "data",
+      ids: () => ["police-line", "police-fill"],
+      on: true,
+      swatch: `repeating-linear-gradient(90deg, ${POLICE} 0 5px, transparent 5px 8px) center / 100% 3px no-repeat`,
+    },
+    {
+      key: "provinces",
+      label: "Provinces and borders",
+      note: "Official outlines (Municipal Demarcation Board)",
+      group: "data",
+      ids: () => ["prov-line", "country-line", "prov-fill"],
+      on: true,
+      swatch: "linear-gradient(#5b5248, #5b5248) center / 100% 2px no-repeat",
+    },
+    {
+      key: "people",
+      label: "People per km²",
+      note: "Where people live, on a 100 m grid (WorldPop 2026)",
+      group: "data",
+      ids: () => ["pop"],
+      on: false,
+      raster: true,
+      swatch: "linear-gradient(90deg, #c7e9b4, #41b6c4, #225ea8, #081d58)",
+    },
+    {
+      key: "lights",
+      label: "Lights at night",
+      note: "Light seen from space: where activity is after dark (SUPR-NTL)",
+      group: "data",
+      ids: () => ["night-veil", "ntl"],
+      on: false,
+      raster: true,
+      swatch: "linear-gradient(90deg, #3c3c8c, #a046aa, #f57d32, #fffce1)",
+    },
+    {
+      key: "relief",
+      label: "Hills and valleys",
+      note: "Shaded relief",
+      group: "base",
+      ids: (m) => styleIds(m, (_, t) => t === "hillshade"),
+      on: true,
+      swatch: "linear-gradient(135deg, #fff, #b8b0a0)",
+    },
+    {
+      key: "buildings",
+      label: "Buildings",
+      note: "Footprints, at street zoom",
+      group: "base",
+      ids: (m) => styleIds(m, (id) => /^building/.test(id)),
+      on: true,
+      swatch: "linear-gradient(#d9d2c5, #d9d2c5) center / 70% 70% no-repeat",
+    },
+    {
+      key: "roads",
+      label: "Roads and rail",
+      note: "",
+      group: "base",
+      ids: (m) => styleIds(m, (id) => /^road-|^rail$|^bridge|^tunnel/.test(id)),
+      on: true,
+      swatch:
+        "linear-gradient(#fff, #fff) center / 100% 4px no-repeat, linear-gradient(#cfc7b8, #cfc7b8) center / 100% 6px no-repeat",
+    },
+    {
+      key: "names",
+      label: "Place and street names",
+      note: "",
+      group: "base",
+      ids: (m) => styleIds(m, (id, t) => t === "symbol" && !OUR_SYMBOLS.has(id)),
+      on: true,
+      swatch: "#fff",
+    },
+  ];
+  const layerDef = (k: string) => LAYERS.find((l) => l.key === k)!;
+
+  /** The basemap's label colours, kept so the night view can swap them and give them back. */
+  const savedText = new Map<string, [unknown, unknown]>();
+  /** Night view: a dark map, light names, borders in pale lines, so the lights are what you see. */
+  function nightStyle(m: MlMap, on: boolean) {
+    lightView(m, on);
+    m.setPaintProperty("outside-wash", "fill-color", on ? "#070b18" : palette().paper);
+    m.setPaintProperty("outside-wash", "fill-opacity", on ? 0.75 : 0.86);
+    m.setPaintProperty("prov-line", "line-color", on ? "#c9c2b5" : "#5b5248");
+    m.setPaintProperty("country-line", "line-color", on ? "#e6e0d4" : "#3d3833");
+    for (const id of styleIds(m, (id, t) => t === "symbol" && !OUR_SYMBOLS.has(id))) {
+      if (!savedText.has(id))
+        savedText.set(id, [m.getPaintProperty(id, "text-color"), m.getPaintProperty(id, "text-halo-color")]);
+      const [c, h] = savedText.get(id)!;
+      m.setPaintProperty(id, "text-color", (on ? "#e9e4d8" : c) as never);
+      m.setPaintProperty(id, "text-halo-color", (on ? "rgba(7,11,24,.85)" : h) as never);
+    }
+  }
+
+  function applyLayers(m: MlMap) {
+    for (const d of LAYERS) {
+      if (d.key === "lights") continue;
+      for (const id of d.ids(m))
+        if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", d.on ? "visible" : "none");
+    }
+    const lights = layerDef("lights");
+    if (m.getLayer("ntl")) nightStyle(m, lights.on);
+    // The fade beyond the circle would grey the lights out; it goes while they are on.
+    if (m.getLayer("focus-dim"))
+      m.setLayoutProperty(
+        "focus-dim",
+        "visibility",
+        layerDef("circle").on && !lights.on ? "visible" : "none",
+      );
+  }
+
+  /** A colour bar for a raster, from its own colour stops, with words at the ends. */
+  function legendBar(stops: number[][], words: string[]): HTMLElement {
+    const box = el("div", "mx-legend");
+    const bar = el("div", "mx-legend-bar");
+    bar.style.background = `linear-gradient(90deg, ${stops
+      .map(
+        ([t, r, g, b, a]) =>
+          `rgba(${r},${g},${b},${Math.max(0.35, (a ?? 255) / 255).toFixed(2)}) ${(t! * 100).toFixed(0)}%`,
+      )
+      .join(", ")})`;
+    const ends = el("div", "mx-legend-words");
+    for (const w of words) ends.append(el("span", undefined, w));
+    box.append(bar, ends);
+    return box;
+  }
+
+  async function addLayerPanel(m: MlMap) {
+    const wrap = $("mx-layers-wrap");
+    const btn = $<HTMLButtonElement>("mx-layers-btn");
+    const card = $("mx-layers");
+    const list = $("mx-layer-list");
+    if (!wrap || !btn || !card || !list) return;
+    const [ntl, pop] = await Promise.all([loadRasterMeta("ntl"), loadRasterMeta("pop")]);
+    if (pop) addRaster(m, "pop", pop, "Population: WorldPop 2026 (CC BY 4.0)", 0.8);
+    if (ntl) addLightLayers(m, ntl);
+    const shown = LAYERS.filter((d) => (d.key === "people" ? pop : d.key === "lights" ? ntl : true));
+
+    const render = () => {
+      list.replaceChildren();
+      for (const group of ["data", "base"] as const) {
+        const sec = el("div", "mx-layer-group");
+        sec.append(el("p", "mx-layer-cap", group === "data" ? "Data" : "Base map"));
+        const ul = el("ul");
+        for (const d of shown.filter((x) => x.group === group)) {
+          const li = el("li");
+          const id = `mx-layer-${d.key}`;
+          const input = el("input");
+          input.type = "checkbox";
+          input.id = id;
+          input.checked = d.on;
+          const label = el("label");
+          label.htmlFor = id;
+          const sw = el("span", "mx-layer-swatch");
+          sw.style.background = d.swatch;
+          const text = el("span", "mx-layer-text");
+          text.append(el("span", "mx-layer-name", d.label));
+          if (d.note) text.append(el("span", "mx-layer-note", d.note));
+          label.append(sw, text);
+          li.append(input, label);
+          if (d.on && d.key === "lights" && ntl) {
+            li.append(legendBar(ntl.stops, ["Dark", "Town", "City centre"]));
+            const a = (current.a ? info.get(keyOf(current.a)) : undefined)?.areaLights;
+            if (a != null)
+              li.append(
+                el(
+                  "p",
+                  "mx-legend-read",
+                  `Around your spot, nights are brighter than in ${a}% of police areas.`,
+                ),
+              );
+          }
+          if (d.on && d.key === "people" && pop) {
+            li.append(legendBar(pop.stops, ["10", "1,000", "20,000+ per km²"]));
+            const dn = (current.a ? info.get(keyOf(current.a)) : undefined)?.areaDensity;
+            if (dn != null)
+              li.append(
+                el("p", "mx-legend-read", `Your spot's police area: about ${num(dn, 0)} people per km².`),
+              );
+          }
+          input.addEventListener("change", () => {
+            d.on = input.checked;
+            if (d.raster && d.on) for (const o of LAYERS) if (o.raster && o !== d) o.on = false;
+            applyLayers(m);
+            render();
+            document.getElementById(id)?.focus();
+          });
+          ul.append(li);
+        }
+        sec.append(ul);
+        list.append(sec);
+      }
+    };
+    layerPanel = { refresh: render };
+    render();
+    applyLayers(m);
+    wrap.hidden = false;
+    const setOpen = (open: boolean) => {
+      card.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    };
+    btn.addEventListener("click", () => setOpen(Boolean(card.hidden)));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !card.hidden) {
+        setOpen(false);
+        btn.focus();
+      }
     });
+    m.on("mousedown", () => setOpen(false));
+    m.on("touchstart", () => setOpen(false));
+  }
+
+  /** One of our own GeoJSON files, fetched here and not by the map's worker, so the review copy's packed files serve it too. */
+  function geo(m: MlMap, source: string, file: string) {
+    fetch(new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/${file}`, location.origin).href)
+      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
+      .then((fc) => fc && (m.getSource(source) as GeoJSONSource).setData(fc))
+      .catch(() => undefined);
   }
 
   function addLayers(m: MlMap) {
-    // Outside South Africa (and Lesotho, Eswatini): washed out to the paper colour, labels too.
-    // Under the basemap's labels, so names on the coast and the border are never cut in half.
-    const firstLabel = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
+    // Borders come from one source only: the official ward outlines (Municipal Demarcation Board),
+    // dissolved into provinces and the country (pipeline/scripts/borders.py). The basemap's own
+    // OpenStreetMap borders are hidden so two slightly different lines never sit side by side.
+    for (const id of ["border-province", "border-country"]) {
+      if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", "none");
+    }
+    // Outside South Africa (and Lesotho): washed out to the paper colour. Under the basemap's water,
+    // so the sea and the coast stay exactly as the basemap draws them; only the land border shows.
     m.addSource("outside", { type: "geojson", data: EMPTY });
-    // Fetched here, not by the map's worker, so the review copy's packed files serve it too.
-    fetch(
-      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/outside-sa.geojson`, location.origin).href,
-    )
-      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
-      .then((fc) => fc && (m.getSource("outside") as GeoJSONSource).setData(fc))
-      .catch(() => undefined);
+    geo(m, "outside", "outside-sa.geojson");
     m.addLayer(
       {
         id: "outside-wash",
@@ -580,7 +863,7 @@ export async function initMapApp(): Promise<void> {
         source: "outside",
         paint: { "fill-color": palette().paper, "fill-opacity": 0.86 },
       },
-      firstLabel,
+      ["rc-ocean", "water"].find((id) => m.getLayer(id)),
     );
     // With a spot picked, the map beyond its circle (or its police area, for crime) dims a little.
     m.addSource("focus", { type: "geojson", data: EMPTY });
@@ -590,8 +873,9 @@ export async function initMapApp(): Promise<void> {
       source: "focus",
       paint: { "fill-color": "#fbfaf6", "fill-opacity": 0.5 },
     });
-    // Provinces: outlined at country scale; the one under the pointer lights up, a tap flies to it.
+    // Provinces: the one under the pointer lights up at country scale, and a tap flies to it.
     m.addSource("provinces", { type: "geojson", data: EMPTY });
+    geo(m, "provinces", "provinces.geojson");
     m.addLayer({
       id: "prov-fill",
       type: "fill",
@@ -602,22 +886,32 @@ export async function initMapApp(): Promise<void> {
         "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0],
       },
     });
+    // The lines: province borders and the land border, with no coastline (the basemap draws that).
+    m.addSource("borders", { type: "geojson", data: EMPTY });
+    geo(m, "borders", "borders.geojson");
     m.addLayer({
       id: "prov-line",
       type: "line",
-      source: "provinces",
+      source: "borders",
+      filter: ["==", ["get", "kind"], "province"],
+      layout: { "line-join": "round" },
       paint: {
         "line-color": "#5b5248",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 7, 1.6],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.7, 8, 0.25, 10, 0],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 8, 1.6, 12, 2],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.75, 9, 0.45],
       },
     });
-    fetch(
-      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/provinces.geojson`, location.origin).href,
-    )
-      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
-      .then((fc) => fc && (m.getSource("provinces") as GeoJSONSource).setData(fc))
-      .catch(() => undefined);
+    m.addLayer({
+      id: "country-line",
+      type: "line",
+      source: "borders",
+      filter: ["==", ["get", "kind"], "country"],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": "#3d3833",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.2, 8, 2, 12, 2.6],
+      },
+    });
     m.addSource("police", { type: "geojson", data: EMPTY });
     m.addLayer({
       id: "police-fill",
@@ -858,6 +1152,8 @@ export async function initMapApp(): Promise<void> {
       spot: { ...s },
       areaId: null,
       areaGeom: null,
+      areaLights: null,
+      areaDensity: null,
       data: null,
       places: null,
       grid: null,
@@ -872,7 +1168,11 @@ export async function initMapApp(): Promise<void> {
         if (!inside) throw new Error("outside");
         i.areaId = inside.properties.id;
         i.areaGeom = (inside.geometry as GeoJSON.Geometry | undefined) ?? null;
+        const ap = inside.properties as { lights?: number; density?: number };
+        i.areaLights = typeof ap.lights === "number" && ap.lights >= 0 ? ap.lights : null;
+        i.areaDensity = typeof ap.density === "number" && ap.density >= 0 ? ap.density : null;
         done();
+        layerPanel?.refresh();
         const r = await fetch(url(`spot/${encodeURIComponent(i.areaId)}.json`));
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         i.data = (await r.json()) as SpotData;
@@ -1019,13 +1319,7 @@ export async function initMapApp(): Promise<void> {
     if (!move) return;
     padMap();
     if (s.view === "start") {
-      map.fitBounds(
-        [
-          [16.3, -35.0],
-          [33.0, -22.0],
-        ],
-        { duration: 600 },
-      );
+      fitCountry(600);
       return;
     }
     if (crime && a?.areaGeom) {
@@ -1467,6 +1761,8 @@ export async function initMapApp(): Promise<void> {
     const ul = el("ul", "mx-fams");
     for (const f of FAMILIES) {
       const list = counts.get(f.key) ?? [];
+      // A group with nothing in it here isn't listed at all.
+      if (!list.length) continue;
       const li = el("li");
       const b = el("button", "mx-fam");
       b.type = "button";
@@ -1474,7 +1770,6 @@ export async function initMapApp(): Promise<void> {
       const ico = el("span", "mx-fam-ico");
       ico.innerHTML = markerSvg(f.glyph, f.colour, 30); // our own SVG, no data in it
       b.append(ico, el("span", "mx-fam-label", f.label), el("b", "mx-fam-n", num(list.length)));
-      b.disabled = !list.length;
       b.addEventListener("click", () => {
         familyFilter = familyFilter === f.key ? null : f.key;
         drawView(current, false);
