@@ -90,3 +90,44 @@ export async function readOsmPlaces(centre: LonLat, radiusM: number, signal?: Ab
   }
   return out;
 }
+
+export type Essential = "hospital" | "station" | "mall";
+export interface EssentialPlace {
+  kind: Essential;
+  name: string;
+  at: LonLat;
+  /** Straight-line metres from the spot. */
+  distanceM: number;
+}
+const ESSENTIAL_KIND: Record<string, Essential> = { Hospital: "hospital", Station: "station", Mall: "mall" };
+
+/**
+ * The nearest hospital, train station and shopping centre to the spot itself, from the same
+ * OpenStreetMap places file, searching ever wider boxes until each is found (or 15 km is reached).
+ */
+export async function nearestEssentials(centre: LonLat, signal?: AbortSignal): Promise<EssentialPlace[]> {
+  const found = new Map<Essential, EssentialPlace>();
+  const url = placesUrl();
+  const metres = (p: LonLat) => {
+    const x = (p.lon - centre.lon) * Math.cos((centre.lat * Math.PI) / 180) * 111_320;
+    const y = (p.lat - centre.lat) * 111_320;
+    return Math.hypot(x, y);
+  };
+  for (const r of [2000, 6000, 15000]) {
+    const opts = signal ? { rect: boxAround(centre, r), signal } : { rect: boxAround(centre, r) };
+    for await (const f of deserialize(url, opts)) {
+      const g = f.geometry as { type: string; coordinates: number[] } | null;
+      const props = (f.properties ?? {}) as Record<string, unknown>;
+      const kind = ESSENTIAL_KIND[String(props["kind"] ?? "")];
+      if (!kind || g?.type !== "Point") continue;
+      const at = { lon: g.coordinates[0]!, lat: g.coordinates[1]! };
+      const d = metres(at);
+      if (d > r) continue;
+      const have = found.get(kind);
+      if (!have || d < have.distanceM)
+        found.set(kind, { kind, name: String(props["name"] ?? ""), at, distanceM: d });
+    }
+    if (found.size === 3) break;
+  }
+  return [...found.values()].sort((a, b) => a.distanceM - b.distanceM);
+}
