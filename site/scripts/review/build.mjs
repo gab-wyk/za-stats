@@ -216,7 +216,8 @@ if (left.length)
   );
 
 // --- offline basemap, relief, fonts ---
-for (const f of ["basemap.pmtiles", "terrain.pmtiles"]) packed.push([`rc/${f}`, join(ASSETS, f)]);
+for (const f of ["basemap.pmtiles", "terrain.pmtiles", "ocean.json"])
+  packed.push([`rc/${f}`, join(ASSETS, f)]);
 for (const f of walk(join(ASSETS, "fonts")))
   if (f.endsWith(".pbf"))
     packed.push([`rc/fonts/${relative(join(ASSETS, "fonts"), f).split("\\").join("/")}`, f]);

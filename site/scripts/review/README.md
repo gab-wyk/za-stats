@@ -18,5 +18,6 @@ Steps:
    `review-copy-assets` is missing or stale, and download its files.
 2. `python3 scripts/review/trim.py <area ids> 11` trims the basemap (edit its paths).
 3. Relief: terrarium tiles z0-8 for South Africa as `terrain.pmtiles`.
-4. `node scripts/review/build.mjs --assets <dir> --out <dir>`, then upload the output folder to the
+4. `python3 scripts/review/ocean.py <ne_10m_ocean.geojson> <basemap.pmtiles> ocean.json` makes the open sea beyond the extract (put it beside the basemap).
+5. `node scripts/review/build.mjs --assets <dir> --out <dir>`, then upload the output folder to the
    artifact in batches of at most 64 MiB.

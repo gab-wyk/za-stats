@@ -13,6 +13,8 @@ export const reviewMap = {
   vector: () => ({ tiles: ["zrtiles://{z}/{x}/{y}"], minzoom: 0, maxzoom: 14 }),
   terrain: () => `pmtiles://${url("rc/terrain.pmtiles")}`,
   glyphs: "zrglyph://{fontstack}/{range}.pbf",
+  /** Natural Earth sea outside the basemap's extract (scripts/review/ocean.py). */
+  ocean: () => url("rc/ocean.json"),
 };
 
 let registered = false;
