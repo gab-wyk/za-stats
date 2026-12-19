@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#1a1a17"/><g fill="#fbfaf6"><rect x="5" y="20" width="3.4" height="7"/><rect x="10.2" y="16" width="3.4" height="11"/><rect x="15.4" y="12" width="3.4" height="15"/><rect x="25.8" y="5" width="3.4" height="22" opacity=".35"/></g><rect x="20.6" y="8" width="3.4" height="19" fill="#d9a03a"/></svg>
+<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#007749" stroke-width="6" stroke-dasharray="12.62 56.49" stroke-dashoffset="-0.00" transform="rotate(-90 16 16)"></circle>
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#FFB81C" stroke-width="6" stroke-dasharray="12.62 56.49" stroke-dashoffset="-13.82" transform="rotate(-90 16 16)"></circle>
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#E03C31" stroke-width="6" stroke-dasharray="12.62 56.49" stroke-dashoffset="-27.65" transform="rotate(-90 16 16)"></circle>
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#001489" stroke-width="6" stroke-dasharray="12.62 56.49" stroke-dashoffset="-41.47" transform="rotate(-90 16 16)"></circle>
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#1a1a17" stroke-width="6" stroke-dasharray="12.62 56.49" stroke-dashoffset="-55.29" transform="rotate(-90 16 16)"></circle>
+  <circle cx="16" cy="16" r="3.4" fill="#1a1a17"></circle>
+</svg>

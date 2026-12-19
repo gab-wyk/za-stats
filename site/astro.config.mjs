@@ -21,6 +21,9 @@ const outside = [
   "https://s3.amazonaws.com",
   // Overture Maps PMTiles, read live by components/LiveNearby.astro.
   "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com",
+  // Live routes from a picked spot (walking to a place, driving to the nearest job centre):
+  // FOSSGIS's public OSRM servers on OpenStreetMap roads, src/scripts/routing.ts.
+  "https://routing.openstreetmap.de",
   ...(countHost ? [countHost] : []),
 ];
 
