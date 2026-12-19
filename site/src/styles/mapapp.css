@@ -1178,13 +1178,41 @@ body.app-home {
   overflow: hidden;
 }
 
-/* the start line follows the scale: provinces first, then spots */
-.mx-when-country {
+/* the start line follows the scale: provinces, then districts and metros, then spots */
+.mx-when-country,
+.mx-when-district {
   display: none;
 }
-.mx-country .mx-when-country {
+.mx-country .mx-when-country,
+.mx-district .mx-when-district {
   display: inline;
 }
-.mx-country .mx-when-near {
+.mx-country .mx-when-near,
+.mx-district .mx-when-near {
   display: none;
+}
+/* the name of the province or district under the pointer */
+.mx-region-tip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(26, 26, 23, 0.2);
+}
+.mx-region-tip[hidden] {
+  display: none;
+}
+/* the walk to a place, along the streets */
+.mx-walk {
+  margin: 0.15rem 0 0.4rem;
+  font-weight: 600;
+  color: #007749;
 }

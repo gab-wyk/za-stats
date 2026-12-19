@@ -36,6 +36,7 @@ import {
 import { buildStyle, FONT_BOLD } from "./mapstyle";
 import { circle, pinElement } from "./spotmap";
 import { initSearch } from "./search";
+import { driveToHub, walkTo, type Hub, type Route } from "./routing";
 
 type ML = typeof import("maplibre-gl");
 
@@ -91,6 +92,10 @@ interface SpotInfo {
   /** The police area's night-light percentile (0-100, within 5 km) and people per km², from the area list. */
   areaLights: number | null;
   areaDensity: number | null;
+  /** The municipality's code (e.g. CPT, MP325), from the area list. */
+  areaMuni: string | null;
+  /** The drive from this spot to the nearest job centre, routed live. */
+  drive: (Route & { hub: Hub }) | null;
   data: SpotData | null;
   places: PlacesSummary | null;
   grid: GridResult | null;
@@ -111,6 +116,8 @@ const RADIUS = 500;
 const POLICE = "#b7801a";
 /** Below this zoom (with no spot picked) a tap picks a province instead of a spot. */
 const PROVINCE_ZOOM = 6.3;
+/** Below this (until the reader flies somewhere), a tap picks a district municipality or metro. */
+const DISTRICT_ZOOM = 8;
 /** The map's pointer: a pin in its 500 m ring, in the mark's colours, so it says what a tap does. */
 /**
  * The map's cursor says both things the map does: the pin in its ring picks a spot (a click), the
@@ -218,6 +225,19 @@ const isDbeSchool = (p: NearbyPlace) =>
 const schoolsNear = (i: SpotInfo) => (i.places?.all ?? []).filter(isDbeSchool);
 const latestWard = (i: SpotInfo) => i.wards?.results.find((r) => r.ward)?.ward ?? null;
 
+/** What each topic's figures cover, so the map can show and fit that: spot = the 500 m circle. */
+const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route"> = {
+  around: "spot",
+  schools: "spot",
+  people: "spot",
+  crime: "police",
+  living: "route",
+  services: "police",
+  environment: "police",
+  ward: "ward",
+  council: "muni",
+};
+
 const TOPICS: Topic[] = [
   {
     key: "around",
@@ -280,12 +300,16 @@ const TOPICS: Topic[] = [
         ? travelNums(i)
             .slice(0, 2)
             .map((f) =>
-              /^Drive/.test(f.label) ? `${f.value} ${lower(shortLabel(f.label))}` : `${f.label} ${f.value}`,
+              i.drive && f.label.includes("from this spot")
+                ? `${f.value} by road to ${i.drive.hub.name}`
+                : /^Drive/.test(f.label)
+                  ? `${f.value} ${lower(shortLabel(f.label))}`
+                  : `${f.label} ${f.value}`,
             )
             .join(" · ") || "No figures here"
         : null,
     lead: (i) => travelNums(i).find((f) => f.at !== undefined) ?? null,
-    how: "Drive times on OpenStreetMap roads without traffic, and straight-line distances to the nearest hospital, station and shopping centre on OpenStreetMap.",
+    how: "The drive is routed live from this spot on OpenStreetMap roads (OSRM, run by FOSSGIS), to the quickest of the three nearest city centres, at speed limits without traffic; rush hour is often 1.5 to 2 times longer. Hospital, station and shopping centre are straight-line distances from the area's main centre.",
   },
   {
     key: "services",
@@ -324,8 +348,21 @@ const TOPICS: Topic[] = [
 ];
 
 /** Getting around: the area's key figures without the head count, which People covers. */
+/** The drive from the spot itself, routed live, in the same shape as the area's figures. */
+function driveFig(i: SpotInfo): Fig | null {
+  if (!i.drive) return null;
+  return {
+    value: `${Math.max(1, Math.round(i.drive.seconds / 60))} min`,
+    label: `Drive to ${i.drive.hub.name} from this spot (${num(i.drive.metres / 1000, 1)} km), no traffic`,
+  };
+}
 function travelNums(i: SpotInfo): Fig[] {
-  return (i.data?.living.nums ?? []).filter((f) => !/^Residents/.test(f.label));
+  const live = driveFig(i);
+  // The area's own drive time is from its main centre: the live one from the spot replaces it.
+  const area = (i.data?.living.nums ?? []).filter(
+    (f) => !/^Residents/.test(f.label) && !(live && /^Drive to /.test(f.label)),
+  );
+  return live ? [live, ...area] : area;
 }
 
 function firstSentence(s: string): string {
@@ -533,7 +570,7 @@ export async function initMapApp(): Promise<void> {
       addLayers(map);
       wireMap(map, ml);
       void addLayerPanel(map);
-      root!.classList.toggle("mx-country", countryScale());
+      showLevel();
       if (debugMap) (window as unknown as { zaMap: MlMap }).zaMap = map;
       padMap();
       if (current.view === "start") fitCountry(0);
@@ -551,22 +588,31 @@ export async function initMapApp(): Promise<void> {
   ];
   function fitCountry(duration: number) {
     if (!map) return;
+    // The map's own padding (set by padMap) keeps the panel's side clear; fitBounds adds this to it.
     padMap();
-    const p = map.getPadding();
-    map.fitBounds(SA_BOUNDS, {
-      duration,
-      padding: { top: p.top ?? 0, bottom: p.bottom ?? 0, left: p.left ?? 0, right: p.right ?? 0 },
-    });
+    map.fitBounds(SA_BOUNDS, { duration, padding: 8 });
   }
 
-  /* ---- provinces: the way in at country scale ---- */
-  /** Zoomed out to most of the country, before a spot is picked. */
-  function countryScale(): boolean {
-    return Boolean(map) && map!.getZoom() < provinceCap && current.view === "start";
-  }
-  /** After flying to a province, taps pick spots there, until the reader zooms back out. */
+  /* ---- the way in: province, then district or metro, then a spot ---- */
+  /**
+   * Before a spot is picked, a tap zoomed far out picks a province and flies there; zoomed to a
+   * province it picks a district municipality or metro; zoomed to one of those it picks a spot.
+   * The levels follow the zoom: each fly moves the limits to where the reader now is.
+   */
   let provinceCap = PROVINCE_ZOOM;
-  function flyToProvince(bbox: unknown) {
+  let districtCap = DISTRICT_ZOOM;
+  type Level = "province" | "district";
+  function regionLevel(): Level | null {
+    if (!map || current.view !== "start") return null;
+    const z = map.getZoom();
+    return z < provinceCap ? "province" : z < districtCap ? "district" : null;
+  }
+  function showLevel() {
+    const l = regionLevel();
+    root!.classList.toggle("mx-country", l === "province");
+    root!.classList.toggle("mx-district", l === "district");
+  }
+  function flyToRegion(bbox: unknown, level: Level) {
     const b = typeof bbox === "string" ? (JSON.parse(bbox) as number[]) : (bbox as number[]);
     if (!map || !Array.isArray(b) || b.length !== 4) return;
     map.fitBounds(
@@ -577,9 +623,16 @@ export async function initMapApp(): Promise<void> {
       { padding: 30, duration: 1200 },
     );
     map.once("moveend", () => {
-      provinceCap = Math.min(PROVINCE_ZOOM, map!.getZoom() - 0.6);
-      map!.removeFeatureState({ source: "provinces" });
-      root!.classList.toggle("mx-country", countryScale());
+      const z = map!.getZoom();
+      if (level === "province") {
+        provinceCap = Math.min(PROVINCE_ZOOM, z - 0.6);
+        districtCap = Math.max(z + 1.2, DISTRICT_ZOOM);
+      } else {
+        provinceCap = Math.min(provinceCap, z - 1.6);
+        districtCap = z - 0.6;
+      }
+      for (const src of ["provinces", "districts"]) map!.removeFeatureState({ source: src });
+      showLevel();
       map!.getCanvas().style.cursor = PICK_CURSOR;
     });
   }
@@ -625,19 +678,19 @@ export async function initMapApp(): Promise<void> {
     },
     {
       key: "police",
-      label: "Police area",
-      note: "Where the crime figures are counted (SAPS precinct)",
+      label: "Area a figure covers",
+      note: "The police area (SAPS precinct), or the ward or municipality of the open figure",
       group: "data",
-      ids: () => ["police-line", "police-fill"],
+      ids: () => ["police-line", "police-fill", "scope-line"],
       on: true,
       swatch: `repeating-linear-gradient(90deg, ${POLICE} 0 5px, transparent 5px 8px) center / 100% 3px no-repeat`,
     },
     {
       key: "provinces",
-      label: "Provinces and borders",
+      label: "Provinces, districts and borders",
       note: "Official outlines (Municipal Demarcation Board)",
       group: "data",
-      ids: () => ["prov-line", "country-line", "prov-fill"],
+      ids: () => ["prov-line", "dist-line", "country-line", "prov-fill", "dist-fill"],
       on: true,
       swatch: "linear-gradient(#5b5248, #5b5248) center / 100% 2px no-repeat",
     },
@@ -709,6 +762,7 @@ export async function initMapApp(): Promise<void> {
     m.setPaintProperty("outside-wash", "fill-color", on ? "#070b18" : palette().paper);
     m.setPaintProperty("outside-wash", "fill-opacity", on ? 0.75 : 0.86);
     m.setPaintProperty("prov-line", "line-color", on ? "#c9c2b5" : "#5b5248");
+    m.setPaintProperty("dist-line", "line-color", on ? "#a8a196" : "#5b5248");
     m.setPaintProperty("country-line", "line-color", on ? "#e6e0d4" : "#3d3833");
     for (const id of styleIds(m, (id, t) => t === "symbol" && !OUR_SYMBOLS.has(id))) {
       if (!savedText.has(id))
@@ -845,6 +899,30 @@ export async function initMapApp(): Promise<void> {
       .catch(() => undefined);
   }
 
+  /** The job centres the drive goes to (pipeline: zastats.commute.HUBS). */
+  let hubsP: Promise<Hub[]> | null = null;
+  function loadHubs(): Promise<Hub[]> {
+    hubsP ??= fetch(
+      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/hubs.json`, location.origin).href,
+    )
+      .then((r) => (r.ok ? (r.json() as Promise<Hub[]>) : []))
+      .catch(() => []);
+    return hubsP;
+  }
+
+  /** Municipal outlines, only fetched when a council figure is opened. */
+  let munisP: Promise<GeoJSON.Feature[]> | null = null;
+  function loadMunis(): Promise<GeoJSON.Feature[]> {
+    munisP ??= fetch(
+      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/municipalities.geojson`, location.origin)
+        .href,
+    )
+      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : EMPTY))
+      .then((fc) => fc.features)
+      .catch(() => []);
+    return munisP;
+  }
+
   function addLayers(m: MlMap) {
     // Borders come from one source only: the official ward outlines (Municipal Demarcation Board),
     // dissolved into provinces and the country (pipeline/scripts/borders.py). The basemap's own
@@ -886,6 +964,19 @@ export async function initMapApp(): Promise<void> {
         "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0],
       },
     });
+    // Districts and metros: the level between province and spot.
+    m.addSource("districts", { type: "geojson", data: EMPTY });
+    geo(m, "districts", "districts.geojson");
+    m.addLayer({
+      id: "dist-fill",
+      type: "fill",
+      source: "districts",
+      minzoom: 4.5,
+      paint: {
+        "fill-color": POLICE,
+        "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0],
+      },
+    });
     // The lines: province borders and the land border, with no coastline (the basemap draws that).
     m.addSource("borders", { type: "geojson", data: EMPTY });
     geo(m, "borders", "borders.geojson");
@@ -899,6 +990,20 @@ export async function initMapApp(): Promise<void> {
         "line-color": "#5b5248",
         "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 8, 1.6, 12, 2],
         "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.75, 9, 0.45],
+      },
+    });
+    m.addLayer({
+      id: "dist-line",
+      type: "line",
+      source: "borders",
+      minzoom: 5.5,
+      filter: ["==", ["get", "kind"], "district"],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": "#5b5248",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 10, 1.1],
+        "line-dasharray": [3, 2],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 5.5, 0, 6.5, 0.55, 11, 0.35],
       },
     });
     m.addLayer({
@@ -924,6 +1029,15 @@ export async function initMapApp(): Promise<void> {
       type: "line",
       source: "police",
       paint: { "line-color": POLICE, "line-width": 2, "line-dasharray": [2.5, 1.5], "line-opacity": 0.9 },
+    });
+    // The ward or municipality a figure covers, outlined when that figure is open.
+    m.addSource("scope", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "scope-line",
+      type: "line",
+      source: "scope",
+      layout: { "line-join": "round" },
+      paint: { "line-color": "#001489", "line-width": 2.5, "line-dasharray": [3, 1.5], "line-opacity": 0.85 },
     });
     m.addSource("buffer", { type: "geojson", data: EMPTY });
     m.addLayer({
@@ -976,6 +1090,22 @@ export async function initMapApp(): Promise<void> {
         "text-allow-overlap": true,
       },
       paint: { "text-color": "#ffffff" },
+    });
+    // The walk from the pin to the place picked, along the streets.
+    m.addSource("route", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "route-casing",
+      type: "line",
+      source: "route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#ffffff", "line-width": 7 },
+    });
+    m.addLayer({
+      id: "route-line",
+      type: "line",
+      source: "route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#007749", "line-width": 4 },
     });
     m.addSource("selected", { type: "geojson", data: EMPTY });
     m.addLayer({
@@ -1036,11 +1166,15 @@ export async function initMapApp(): Promise<void> {
     });
     m.on("click", (e) => {
       if (m.queryRenderedFeatures(e.point, { layers: ["place-icons", "place-clusters"] }).length) return;
-      // At country scale a 500 m circle means nothing: a tap picks the province and flies to it.
-      if (countryScale()) {
-        const prov = m.queryRenderedFeatures(e.point, { layers: ["prov-fill"] })[0];
-        if (prov) {
-          flyToProvince(prov.properties?.["bbox"]);
+      // Zoomed far out a 500 m circle means nothing: a tap picks the province or district and flies there.
+      const level = regionLevel();
+      if (level) {
+        const r = m.queryRenderedFeatures(e.point, {
+          layers: [level === "province" ? "prov-fill" : "dist-fill"],
+        })[0];
+        if (r) {
+          hideTip();
+          flyToRegion(r.properties?.["bbox"], level);
           return;
         }
       }
@@ -1048,31 +1182,54 @@ export async function initMapApp(): Promise<void> {
       if (!inSouthAfrica(p)) return;
       pick({ ...p, label: null });
     });
-    // Province under the pointer, at country scale only.
-    let hovered: string | number | undefined;
+    // The province or district under the pointer lights up, with its name beside the pointer.
+    const tip = $("mx-region-tip");
+    const hideTip = () => {
+      if (tip) tip.hidden = true;
+    };
+    let hovered: { source: string; id: string | number } | undefined;
     const unhover = () => {
-      if (hovered !== undefined) m.setFeatureState({ source: "provinces", id: hovered }, { hover: false });
+      if (hovered) m.setFeatureState(hovered, { hover: false });
       hovered = undefined;
+      hideTip();
     };
     m.on("mousemove", (e) => {
-      if (!countryScale()) return unhover();
-      const f = m.queryRenderedFeatures(e.point, { layers: ["prov-fill"] })[0];
-      if (f?.id === hovered) return;
+      const level = regionLevel();
+      if (!level) return unhover();
+      const source = level === "province" ? "provinces" : "districts";
+      const f = m.queryRenderedFeatures(e.point, {
+        layers: [level === "province" ? "prov-fill" : "dist-fill"],
+      })[0];
+      if (f?.id !== undefined && hovered?.id === f.id && hovered.source === source) {
+        if (tip) tip.style.transform = `translate(${e.point.x + 16}px, ${e.point.y + 12}px)`;
+        return;
+      }
       unhover();
       if (f?.id !== undefined) {
-        hovered = f.id;
-        m.setFeatureState({ source: "provinces", id: hovered }, { hover: true });
+        hovered = { source, id: f.id };
+        m.setFeatureState(hovered, { hover: true });
+        if (tip) {
+          tip.textContent = String(f.properties?.["name"] ?? "");
+          tip.style.transform = `translate(${e.point.x + 16}px, ${e.point.y + 12}px)`;
+          tip.hidden = false;
+        }
       }
       m.getCanvas().style.cursor = f ? "pointer" : PICK_CURSOR;
     });
     m.on("mouseout", unhover);
+    m.on("movestart", hideTip);
     m.on("zoomend", () => {
-      if (m.getZoom() < provinceCap - 1.2) provinceCap = PROVINCE_ZOOM;
-      if (!countryScale()) {
+      const z = m.getZoom();
+      // Zooming well back out brings the levels back.
+      if (z < provinceCap - 1.2) {
+        provinceCap = PROVINCE_ZOOM;
+        districtCap = DISTRICT_ZOOM;
+      } else if (z < districtCap - 1.6) districtCap = Math.max(DISTRICT_ZOOM, provinceCap + 1.5);
+      if (!regionLevel()) {
         unhover();
         if (m.getCanvas().style.cursor === "pointer") m.getCanvas().style.cursor = PICK_CURSOR;
       }
-      root!.classList.toggle("mx-country", countryScale());
+      showLevel();
     });
     void lib;
   }
@@ -1154,6 +1311,8 @@ export async function initMapApp(): Promise<void> {
       areaGeom: null,
       areaLights: null,
       areaDensity: null,
+      areaMuni: null,
+      drive: null,
       data: null,
       places: null,
       grid: null,
@@ -1168,7 +1327,8 @@ export async function initMapApp(): Promise<void> {
         if (!inside) throw new Error("outside");
         i.areaId = inside.properties.id;
         i.areaGeom = (inside.geometry as GeoJSON.Geometry | undefined) ?? null;
-        const ap = inside.properties as { lights?: number; density?: number };
+        const ap = inside.properties as { lights?: number; density?: number; muni?: string };
+        i.areaMuni = typeof ap.muni === "string" && ap.muni ? ap.muni : null;
         i.areaLights = typeof ap.lights === "number" && ap.lights >= 0 ? ap.lights : null;
         i.areaDensity = typeof ap.density === "number" && ap.density >= 0 ? ap.density : null;
         done();
@@ -1182,6 +1342,17 @@ export async function initMapApp(): Promise<void> {
         i.failed.add("data");
       })
       .finally(done);
+    void loadHubs()
+      .then((hubs) => driveToHub([s.lon, s.lat], hubs))
+      .then((r) => {
+        i.drive = r;
+        if (!r) i.failed.add("drive");
+      })
+      .catch(() => i.failed.add("drive"))
+      .finally(() => {
+        done();
+        if (current.view === "topic" && current.topic === "living") void drawMap(current, true);
+      });
     void readOsmPlaces(s, RADIUS)
       .then((list) => (i.places = summarisePlaces(list, s, RADIUS)))
       .catch(() => i.failed.add("places"))
@@ -1230,23 +1401,46 @@ export async function initMapApp(): Promise<void> {
       features: spots.map((x) => circle(x, RADIUS)),
     });
     // The police area: outlined always, shaded when the crime topic is open.
-    const a = infos[0];
     const policeGeoms = infos.map((x) => x.areaGeom).filter((g): g is GeoJSON.Geometry => Boolean(g));
     (map.getSource("police") as GeoJSONSource).setData({
       type: "FeatureCollection",
       features: policeGeoms.map((g) => ({ type: "Feature", properties: {}, geometry: g })),
     });
-    const crime = s.view === "topic" && s.topic === "crime";
-    // Dim everything but the circles (the police area, for crime): the inside stays bright.
-    const holes: GeoJSON.Position[][] = crime
-      ? policeGeoms.flatMap((g) =>
-          g.type === "Polygon"
-            ? [g.coordinates[0]!]
-            : g.type === "MultiPolygon"
-              ? g.coordinates.map((p) => p[0]!)
-              : [],
-        )
-      : spots.map((x) => (circle(x, RADIUS).geometry as GeoJSON.Polygon).coordinates[0]!);
+    // The map follows the level a figure is about: the circle for the spot itself, the police area
+    // for figures counted per precinct, the ward for election results, the municipality for council.
+    const scope = s.view === "topic" ? (TOPIC_SCOPE[s.topic ?? ""] ?? "spot") : "spot";
+    let scopeGeoms: GeoJSON.Geometry[] = [];
+    if (scope === "police") scopeGeoms = policeGeoms;
+    if (scope === "ward")
+      scopeGeoms = infos
+        .map((x) => latestWard(x)?.geometry as GeoJSON.Geometry | undefined)
+        .filter((g): g is GeoJSON.Geometry => Boolean(g));
+    if (scope === "muni") {
+      const munis = await loadMunis();
+      scopeGeoms = infos
+        .map((x) => munis.find((f) => f.properties?.["code"] === x.areaMuni)?.geometry)
+        .filter((g): g is GeoJSON.Geometry => Boolean(g));
+    }
+    (map.getSource("scope") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features:
+        scope === "ward" || scope === "muni"
+          ? scopeGeoms.map((g) => ({ type: "Feature", properties: {}, geometry: g }))
+          : [],
+    });
+    const outerRings = (g: GeoJSON.Geometry) =>
+      g.type === "Polygon"
+        ? [g.coordinates[0]!]
+        : g.type === "MultiPolygon"
+          ? g.coordinates.map((p) => p[0]!)
+          : [];
+    // Dim everything but the circles (or the area the figures cover): the inside stays bright.
+    const holes: GeoJSON.Position[][] =
+      scope === "route"
+        ? []
+        : scope !== "spot" && scopeGeoms.length
+          ? scopeGeoms.flatMap(outerRings)
+          : spots.map((x) => (circle(x, RADIUS).geometry as GeoJSON.Polygon).coordinates[0]!);
     (map.getSource("focus") as GeoJSONSource).setData(
       holes.length && s.view !== "start"
         ? {
@@ -1269,8 +1463,8 @@ export async function initMapApp(): Promise<void> {
           }
         : EMPTY,
     );
-    map.setPaintProperty("police-fill", "fill-opacity", crime ? 0.06 : 0);
-    map.setPaintProperty("police-line", "line-width", crime ? 3 : 2);
+    map.setPaintProperty("police-fill", "fill-opacity", scope === "police" ? 0.06 : 0);
+    map.setPaintProperty("police-line", "line-width", scope === "police" ? 3 : 2);
     // Places: every family, or the topic's family, or the family the reader picked.
     const sel0 = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
     const fam: Family | null =
@@ -1316,14 +1510,19 @@ export async function initMapApp(): Promise<void> {
           }
         : EMPTY,
     );
+    if (sel && s.a) showWalk([s.a.lon, s.a.lat], [sel.at.lon, sel.at.lat]);
+    else if (scope === "route") showDrive(infos[0]);
+    else clearRoute();
     if (!move) return;
     padMap();
     if (s.view === "start") {
       fitCountry(600);
       return;
     }
-    if (crime && a?.areaGeom) {
-      fitGeom(a.areaGeom);
+    if (scope === "route" && infos[0]?.drive) {
+      fitGeom({ type: "Polygon", coordinates: [infos[0].drive.line] });
+    } else if (scope !== "spot" && scopeGeoms.length) {
+      fitGeom({ type: "GeometryCollection", geometries: scopeGeoms });
     } else if (sel && s.a) {
       // The place and the pin together, close enough that the place stands on its own.
       map.fitBounds(
@@ -1346,10 +1545,64 @@ export async function initMapApp(): Promise<void> {
       );
     }
   }
+  /** The route on the map: the walk to the open place, or the drive to the nearest job centre. */
+  let routeKey = "";
+  let walkText = { key: "", text: "" };
+  const minutes = (sec: number) => `${Math.max(1, Math.round(sec / 60))} min`;
+  function setRoute(r: Route | null) {
+    (map?.getSource("route") as GeoJSONSource | undefined)?.setData(
+      r ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: r.line } } : EMPTY,
+    );
+  }
+  function showWalk(from: [number, number], to: [number, number]) {
+    if (!map) return;
+    const k = `walk:${from}>${to}`;
+    if (k === routeKey) return;
+    routeKey = k;
+    setRoute(null);
+    map.setPaintProperty("route-line", "line-color", "#007749");
+    const run = async () => {
+      if (routeKey !== k || !map) return;
+      const r = await walkTo(map, from, to);
+      if (routeKey !== k) return;
+      walkText = {
+        key: k,
+        text: r
+          ? `${metres(r.metres)} on foot along the streets, about ${minutes(r.seconds)}`
+          : "No street route found here, so the distance is a straight line.",
+      };
+      setRoute(r);
+      const note = $("mx-walk");
+      if (note) note.textContent = walkText.text;
+    };
+    // The map's own streets are the fallback, so wait until they have loaded.
+    map.once("idle", () => void run());
+  }
+  function showDrive(i: SpotInfo | undefined) {
+    if (!map) return;
+    const k = `drive:${i ? keyOf(i.spot) : ""}:${i?.drive ? "y" : "n"}`;
+    if (k === routeKey) return;
+    routeKey = k;
+    map.setPaintProperty("route-line", "line-color", "#001489");
+    setRoute(i?.drive ?? null);
+  }
+  function clearRoute() {
+    if (!routeKey) return;
+    routeKey = "";
+    setRoute(null);
+  }
+
   function fitGeom(g: GeoJSON.Geometry) {
     if (!map) return;
-    const pts: number[][] =
-      g.type === "Polygon" ? g.coordinates.flat() : g.type === "MultiPolygon" ? g.coordinates.flat(2) : [];
+    const flat = (x: GeoJSON.Geometry): number[][] =>
+      x.type === "Polygon"
+        ? x.coordinates.flat()
+        : x.type === "MultiPolygon"
+          ? x.coordinates.flat(2)
+          : x.type === "GeometryCollection"
+            ? x.geometries.flatMap(flat)
+            : [];
+    const pts = flat(g);
     if (!pts.length) return;
     const xs = pts.map((q) => q[0]!);
     const ys = pts.map((q) => q[1]!);
@@ -1390,7 +1643,7 @@ export async function initMapApp(): Promise<void> {
     if (s.view !== "topic" || s.topic !== "around") familyFilter = s.view === "poi" ? familyFilter : null;
     if (s.view !== "poi") poiIndex = null;
     root!.dataset["view"] = s.view;
-    root!.classList.toggle("mx-country", countryScale());
+    showLevel();
     drawView(s, true);
     const moved =
       prev.view !== s.view ||
@@ -1891,8 +2144,16 @@ export async function initMapApp(): Promise<void> {
     const ico = el("span", "mx-fam-ico");
     ico.innerHTML = markerSvg(glyphFor(p.group, p.category), f.colour, 30);
     row.append(ico, el("span", undefined, `${p.category} · ${metres(p.distanceM)} from the pin`));
+    const wk = current.a ? `walk:${[current.a.lon, current.a.lat]}>${[p.at.lon, p.at.lat]}` : "";
+    const walk = el(
+      "p",
+      "mx-walk",
+      walkText.key === wk ? walkText.text : "Finding the walk along the streets…",
+    );
+    walk.id = "mx-walk";
     v.append(
       row,
+      walk,
       el(
         "p",
         "small muted",
@@ -1977,7 +2238,9 @@ export async function initMapApp(): Promise<void> {
     const byLabel = (part: string, list: (i: SpotInfo) => Fig[]) => (i: SpotInfo) =>
       i.data ? (list(i).find((f) => f.label.includes(part))?.value ?? "–") : null;
     // Each area drives to its own nearest centre, so name it: "6 min to Cape Town CBD".
-    row("Drive to its nearest city centre", (i) => {
+    row("Drive to the nearest city centre", (i) => {
+      // Routed live from each spot, so two spots in one area get their own times.
+      if (i.drive) return `${Math.max(1, Math.round(i.drive.seconds / 60))} min to ${i.drive.hub.name}`;
       if (!i.data) return null;
       const f = i.data.living.nums.find((n) => /^Drive to /.test(n.label));
       if (!f) return "–";

@@ -11,6 +11,7 @@ Writes, into site/public/geo/:
   provinces.geojson  province polygons (hover and tap at country scale), with name, slug, bbox
   borders.geojson    the lines drawn: province borders and the land border (no coastline,
                      so the basemap's own coast is the only one)
+  municipalities.geojson  municipal outlines, by code (for the council figures, which cover one)
   outside-sa.geojson everything outside South Africa, washed out on the map (drawn under the
                      basemap's water, so its coastal edge never shows)
 
@@ -42,6 +43,31 @@ PROVINCES = {
     8: ("Mpumalanga", "mpumalanga", 6),
     9: ("Limpopo", "limpopo", 5),
 }
+# District municipalities and metros (Municipal Demarcation Board codes). A local municipality's
+# code carries its district: EC154 is in DC15, WC011 in DC1.
+DISTRICTS = {
+    "DC1": "West Coast", "DC2": "Cape Winelands", "DC3": "Overberg", "DC4": "Garden Route",
+    "DC5": "Central Karoo", "DC6": "Namakwa", "DC7": "Pixley ka Seme", "DC8": "ZF Mgcawu",
+    "DC9": "Frances Baard", "DC10": "Sarah Baartman", "DC12": "Amathole", "DC13": "Chris Hani",
+    "DC14": "Joe Gqabi", "DC15": "OR Tambo", "DC16": "Xhariep", "DC18": "Lejweleputswa",
+    "DC19": "Thabo Mofutsanyana", "DC20": "Fezile Dabi", "DC21": "Ugu", "DC22": "uMgungundlovu",
+    "DC23": "uThukela", "DC24": "Umzinyathi", "DC25": "Amajuba", "DC26": "Zululand",
+    "DC27": "Umkhanyakude", "DC28": "King Cetshwayo", "DC29": "iLembe", "DC30": "Gert Sibande",
+    "DC31": "Nkangala", "DC32": "Ehlanzeni", "DC33": "Mopani", "DC34": "Vhembe", "DC35": "Capricorn",
+    "DC36": "Waterberg", "DC37": "Bojanala Platinum", "DC38": "Ngaka Modiri Molema",
+    "DC39": "Dr Ruth Segomotsi Mompati", "DC40": "Dr Kenneth Kaunda", "DC42": "Sedibeng",
+    "DC43": "Harry Gwala", "DC44": "Alfred Nzo", "DC45": "John Taolo Gaetsewe", "DC47": "Sekhukhune",
+    "DC48": "West Rand",
+    "CPT": "City of Cape Town", "BUF": "Buffalo City", "NMA": "Nelson Mandela Bay", "MAN": "Mangaung",
+    "ETH": "eThekwini", "JHB": "City of Johannesburg", "TSH": "City of Tshwane", "EKU": "Ekurhuleni",
+}
+
+
+def district_of(muni: str) -> str:
+    digits = "".join(c for c in muni if c.isdigit())
+    return f"DC{int(digits[:2])}" if len(digits) == 3 else muni
+
+
 # Where the coastline meets the land border: the Orange River mouth and Kosi Bay.
 COAST_ENDS = (Point(16.45, -28.63), Point(32.89, -26.86))
 CAPE_POINT = Point(18.47, -34.36)
@@ -81,8 +107,15 @@ def land_border(sa: Polygon) -> list[LineString]:
 def main(path: str) -> None:
     wards = json.loads(Path(path).read_text())["features"]
     by_prov: dict[int, list] = defaultdict(list)
+    by_muni: dict[str, list] = defaultdict(list)
+    by_dist: dict[str, list] = defaultdict(list)
     for f in wards:
-        by_prov[int(str(f["properties"]["ward_id"])[0])].append(shape(f["geometry"]).buffer(0))
+        g = shape(f["geometry"]).buffer(0)
+        by_prov[int(str(f["properties"]["ward_id"])[0])].append(g)
+        code = str(f["properties"].get("municipality", "")).split(" - ")[0].strip()
+        if code:
+            by_muni[code].append(g)
+            by_dist[district_of(code)].append(g)
 
     dissolved = {k: unary_union([p.buffer(SNAP) for p in v]).buffer(-SNAP) for k, v in by_prov.items()}
     sa = unary_union(list(dissolved.values())).buffer(SNAP).buffer(-SNAP)
@@ -104,24 +137,28 @@ def main(path: str) -> None:
             }
         )
 
-    # Province borders: each province's edge where it is not on the country's outline. A shared
-    # border comes from both sides; keep it once, from the province with the lower id.
+    # Inner borders: each shape's edge where it is not on the country's outline (or on a border
+    # already drawn). A shared border comes from both sides; it is kept once.
+    def inner_edges(shapes, done, kind):
+        parts = []
+        for g in shapes:
+            edge = mainland(g).exterior.difference(done)
+            parts += [x for x in getattr(edge, "geoms", [edge]) if isinstance(x, LineString) and not x.is_empty]
+            done = done.union(edge.buffer(SNAP * 3))
+        merged = linemerge(parts)
+        out = [
+            {"type": "Feature", "properties": {"kind": kind}, "geometry": rnd(mapping(x.simplify(LINE_TOL)))}
+            for x in getattr(merged, "geoms", [merged])
+            if x.length > 0.01
+        ]
+        return out, done
+
     coast = sa_main.exterior.buffer(SNAP * 3)
-    done = None
-    parts = []
-    for k in sorted(dissolved, key=lambda k: PROVINCES[k][2]):
-        edge = mainland(dissolved[k]).exterior.difference(coast)
-        if done is not None:
-            edge = edge.difference(done)
-        parts += [g for g in getattr(edge, "geoms", [edge]) if isinstance(g, LineString)]
-        d = edge.buffer(SNAP * 3)
-        done = d if done is None else done.union(d)
-    merged = linemerge(parts)
-    lines = [
-        {"type": "Feature", "properties": {"kind": "province"}, "geometry": rnd(mapping(g.simplify(LINE_TOL)))}
-        for g in getattr(merged, "geoms", [merged])
-        if g.length > 0.01
-    ]
+    order = sorted(dissolved, key=lambda k: PROVINCES[k][2])
+    lines, done = inner_edges([dissolved[k] for k in order], coast, "province")
+    dists = {k: unary_union([p.buffer(SNAP) for p in v]).buffer(-SNAP) for k, v in by_dist.items()}
+    dlines, _ = inner_edges([dists[k] for k in sorted(dists)], done, "district")
+    lines += dlines
     lines += [
         {"type": "Feature", "properties": {"kind": "country"}, "geometry": rnd(mapping(g))}
         for g in land_border(sa_line)
@@ -135,7 +172,37 @@ def main(path: str) -> None:
         p.write_text(json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")))
         print(f"{name}: {p.stat().st_size // 1024} KB, {len(features)} features")
 
+    munis = []
+    for code, gs in sorted(by_muni.items()):
+        u = unary_union([p.buffer(SNAP) for p in gs]).buffer(-SNAP)
+        keep = [Polygon(p.exterior) for p in polys(u) if p.area > 1e-5]
+        m = unary_union(keep).simplify(0.004, preserve_topology=True)
+        m = MultiPolygon([orient(p) for p in polys(m)]) if isinstance(m, MultiPolygon) else orient(m)
+        munis.append({"type": "Feature", "properties": {"code": code}, "geometry": rnd(mapping(m), 3)})
+
+    dfills = []
+    for n, (code, g) in enumerate(sorted(dists.items()), start=1):
+        keep = [Polygon(p.exterior) for p in polys(g) if p.area > 1e-4 and p.intersects(sa_main)]
+        d = unary_union(keep).simplify(FILL_TOL, preserve_topology=True)
+        d = MultiPolygon([orient(p) for p in polys(d)]) if isinstance(d, MultiPolygon) else orient(d)
+        metro = not code.startswith("DC")
+        dfills.append(
+            {
+                "type": "Feature",
+                "id": n,
+                "properties": {
+                    "code": code,
+                    "name": DISTRICTS.get(code, code),
+                    "kind": "metro" if metro else "district",
+                    "bbox": [round(x, 3) for x in d.bounds],
+                },
+                "geometry": rnd(mapping(d), 3),
+            }
+        )
+
     write("provinces.geojson", fills)
+    write("districts.geojson", dfills)
+    write("municipalities.geojson", munis)
     write("borders.geojson", lines)
     write("outside-sa.geojson", [{"type": "Feature", "properties": {}, "geometry": rnd(mapping(outside))}])
 

@@ -49,6 +49,7 @@ const exampleHref = (e: (typeof examples)[number]) =>
       aria-label="Map of South Africa: tap anywhere to pick a spot"
     ></div>
 
+    <div class="mx-region-tip" id="mx-region-tip" aria-hidden="true" hidden></div>
     <div class="mx-layers-wrap" id="mx-layers-wrap" hidden>
       <button
         type="button"
@@ -163,6 +164,7 @@ const exampleHref = (e: (typeof examples)[number]) =>
             <h1 class="mx-start-h">Pick a spot to see what’s around it</h1>
             <p class="mx-start-p">
               <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
+              <span class="mx-when-district">Tap a district or metro to zoom in, then tap any spot. </span>
               <span class="mx-when-near">Tap any spot on the map, or search. </span>
               You get nearby places, schools and services, and the area’s recorded crime.
             </p>

@@ -70,6 +70,8 @@ export interface WardResult {
   /** Local elections only: who won the ward councillor seat, and their share of the ward ballot. */
   winner: string | null;
   winnerPct: number | null;
+  /** The ward's outline, for the map. */
+  geometry?: Geometry;
 }
 
 type Ring = number[][];
@@ -184,7 +186,10 @@ async function lookupOne(
   const opts = signal ? { rect, signal } : { rect };
   for await (const f of deserialize(url, opts)) {
     if (contains(f.geometry as Geometry, lon, lat)) {
-      return toResult(election, (f.properties ?? {}) as Record<string, unknown>);
+      return {
+        ...toResult(election, (f.properties ?? {}) as Record<string, unknown>),
+        geometry: f.geometry as Geometry,
+      };
     }
   }
   return null;
