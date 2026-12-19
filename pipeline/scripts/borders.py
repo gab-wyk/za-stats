@@ -165,7 +165,10 @@ def main(path: str) -> None:
     ]
 
     outside = box(0, -50, 50, -10).difference(sa_line)
-    outside = MultiPolygon([orient(p) for p in polys(outside)]) if isinstance(outside, MultiPolygon) else orient(outside)
+    if isinstance(outside, MultiPolygon):
+        outside = MultiPolygon([orient(p) for p in polys(outside)])
+    else:
+        outside = orient(outside)
 
     def write(name: str, features) -> None:
         p = OUT / name
