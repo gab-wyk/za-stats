@@ -1,19 +1,28 @@
 path,title,visits
 /za-stats,"za-stats: recorded crime, schools and services for any area in South Africa",6
-/za-stats/area/sea-point,"Sea Point: crime, schools and services, from public data | za-stats",2
+/za-stats/area/sea-point,"Sea Point: crime, schools and services, from public data | za-stats",3
+/za-stats/rankings,"South African areas ranked, 2025/26 | za-stats",3
 /za-stats/area/sea-point/report,Sea Point area report | za-stats,2
 /za-stats/map,Map of South Africa's areas | za-stats,2
-/za-stats/rankings,"South African areas ranked, 2025/26 | za-stats",2
 /za-stats/rankings/east-london,"East London (Buffalo City) areas ranked: violent crime, schools and amenities, 2025/26 | za-stats",2
+/za-stats/about,Sources and methods | za-stats,1
+/za-stats/area/atlantis,"Atlantis: crime, schools and services, from public data | za-stats",1
+/za-stats/area/belhar,"Belhar: crime, schools and services, from public data | za-stats",1
 /za-stats/area/cambridge,"Cambridge: crime, schools and services, from public data | za-stats",1
 /za-stats/area/claremont,"Claremont: crime, schools and services, from public data | za-stats",1
 /za-stats/area/claremont/report,Claremont: printable summary | za-stats,1
+/za-stats/area/diepkloof,"Diepkloof: crime, schools and services, from public data | za-stats",1
 /za-stats/area/durban-north,"Durban North: crime, schools and services, from public data | za-stats",1
+/za-stats/area/garies,"Garies: crime, schools and services, from public data | za-stats",1
 /za-stats/area/kleinmond,"Kleinmond: crime, schools and services, from public data | za-stats",1
 /za-stats/area/knysna,"Knysna: crime, schools and services, from public data | za-stats",1
 /za-stats/area/lansdowne,"Lansdowne: crime, schools and services, from public data | za-stats",1
+/za-stats/area/orlando,"Orlando: crime, schools and services, from public data | za-stats",1
 /za-stats/area/reitz,"Reitz: crime, schools and services, from public data | za-stats",1
+/za-stats/area/stellenbosch,"Stellenbosch: crime, schools and services, from public data | za-stats",1
+/za-stats/area/verulam,"Verulam: crime, schools and services, from public data | za-stats",1
 /za-stats/compare,Compare areas | za-stats,1
+/za-stats/corrections,Corrections | za-stats,1
 /za-stats/finder,Filter areas by figures | za-stats,1
 /za-stats/place/?label=Regent+Road%2C+Sea+Point&lat=-33.9175&lon=18.387,Facts at a spot | za-stats,1
 /za-stats/place/?label=Your+location&lat=-33.95694&lon=18.48754,Facts at a spot | za-stats,1
@@ -33,3 +42,4 @@ path,title,visits
 /za-stats/place/?lat=-34.03522&lon=23.04883,A dropped pin: facts at this spot | za-stats,1
 /za-stats/place/?lat=-34.03659&lon=23.0498,A dropped pin: facts at this spot | za-stats,1
 /za-stats/place/?lat=-34.03745&lon=18.66101,Facts at a spot | za-stats,1
+/za-stats/province/western-cape,Western Cape: every area | za-stats,1

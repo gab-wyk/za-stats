@@ -1,13 +1,13 @@
 {
   "site": "https://gab-wyk.goatcounter.com",
-  "updated_utc": "2026-12-19T10:37:35Z",
+  "updated_utc": "2026-12-19T15:47:56Z",
   "time_zone": "Africa/Johannesburg",
   "today": "2026-12-19",
   "visits": {
-    "today": 3,
-    "last_7_days": 44,
-    "last_30_days": 44,
-    "since_counting_began": 44
+    "today": 15,
+    "last_7_days": 56,
+    "last_30_days": 56,
+    "since_counting_began": 56
   },
   "counting_began": "2026-12-17",
   "top_pages_30d": [
@@ -19,7 +19,12 @@
     {
       "path": "/za-stats/area/sea-point",
       "title": "Sea Point: crime, schools and services, from public data | za-stats",
-      "visits": 2
+      "visits": 3
+    },
+    {
+      "path": "/za-stats/rankings",
+      "title": "South African areas ranked, 2025/26 | za-stats",
+      "visits": 3
     },
     {
       "path": "/za-stats/area/sea-point/report",
@@ -32,33 +37,28 @@
       "visits": 2
     },
     {
-      "path": "/za-stats/rankings",
-      "title": "South African areas ranked, 2025/26 | za-stats",
-      "visits": 2
-    },
-    {
       "path": "/za-stats/rankings/east-london",
       "title": "East London (Buffalo City) areas ranked: violent crime, schools and amenities, 2025/26 | za-stats",
       "visits": 2
     },
     {
+      "path": "/za-stats/about",
+      "title": "Sources and methods | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/area/atlantis",
+      "title": "Atlantis: crime, schools and services, from public data | za-stats",
+      "visits": 1
+    },
+    {
+      "path": "/za-stats/area/belhar",
+      "title": "Belhar: crime, schools and services, from public data | za-stats",
+      "visits": 1
+    },
+    {
       "path": "/za-stats/area/cambridge",
       "title": "Cambridge: crime, schools and services, from public data | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/area/claremont",
-      "title": "Claremont: crime, schools and services, from public data | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/area/claremont/report",
-      "title": "Claremont: printable summary | za-stats",
-      "visits": 1
-    },
-    {
-      "path": "/za-stats/area/durban-north",
-      "title": "Durban North: crime, schools and services, from public data | za-stats",
       "visits": 1
     }
   ]
