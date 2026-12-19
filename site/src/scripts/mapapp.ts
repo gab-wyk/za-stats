@@ -511,7 +511,6 @@ export async function initMapApp(): Promise<void> {
       wireMap(map, ml);
       void addLights(map);
       root!.classList.toggle("mx-country", countryScale());
-      map.on("idle", paintBuildings);
       if (debugMap) (window as unknown as { zaMap: MlMap }).zaMap = map;
       padMap();
     } catch (err) {
@@ -544,42 +543,6 @@ export async function initMapApp(): Promise<void> {
       root!.classList.toggle("mx-country", countryScale());
       map!.getCanvas().style.cursor = PICK_CURSOR;
     });
-  }
-
-  /* ---- the building under each place ---- */
-  let bldgPlaces: GeoJSON.Feature[] = [];
-  let bldgTimer: number | undefined;
-  function paintBuildings() {
-    window.clearTimeout(bldgTimer);
-    bldgTimer = window.setTimeout(() => {
-      if (!map || !map.getSource("place-bldg")) return;
-      const out: GeoJSON.Feature[] = [];
-      if (map.getZoom() >= 14.5 && bldgPlaces.length) {
-        const blds = map.querySourceFeatures("omt", { sourceLayer: "building" });
-        const boxes = blds.map((b) => ({ b, box: bboxOf(b.geometry) }));
-        const seen = new Set<string>();
-        for (const pf of bldgPlaces) {
-          const [x, y] = (pf.geometry as GeoJSON.Point).coordinates as [number, number];
-          for (const { b, box } of boxes) {
-            if (!box || x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
-            if (!inPolygon(x, y, b.geometry)) continue;
-            const key = `${box.join(",")}`;
-            if (seen.has(key)) break;
-            seen.add(key);
-            out.push({
-              type: "Feature",
-              properties: {
-                colour:
-                  FAMILIES.find((f) => f.key === (pf.properties!["family"] as Family))?.colour ?? "#555",
-              },
-              geometry: b.geometry,
-            });
-            break;
-          }
-        }
-      }
-      (map.getSource("place-bldg") as GeoJSONSource).setData({ type: "FeatureCollection", features: out });
-    }, 120);
   }
 
   /** Lights at night (SUPR-NTL), as a layer the reader switches on from the map's corner. */
@@ -681,26 +644,6 @@ export async function initMapApp(): Promise<void> {
       source: "buffer",
       paint: { "line-color": "#1a1a17", "line-width": 1.8 },
     });
-    // The building each place is in, filled in its family's colour (street zoom, where the
-    // basemap has buildings): the place reads as the building, the icon only marks it.
-    m.addSource("place-bldg", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "place-bldg",
-      type: "fill",
-      source: "place-bldg",
-      minzoom: 15,
-      paint: {
-        "fill-color": ["get", "colour"],
-        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0.5, 17, 0.7],
-      },
-    });
-    m.addLayer({
-      id: "place-bldg-line",
-      type: "line",
-      source: "place-bldg",
-      minzoom: 15,
-      paint: { "line-color": "#1a1a17", "line-width": 1, "line-opacity": 0.5 },
-    });
     m.addSource("places", {
       type: "geojson",
       data: EMPTY,
@@ -759,7 +702,7 @@ export async function initMapApp(): Promise<void> {
       filter: ["!", ["has", "point_count"]],
       layout: {
         "icon-image": ["get", "icon"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 15, 0.9, 16.5, 0.8, 18, 0.72],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 15, 0.9, 17, 1],
         "icon-allow-overlap": true,
       },
     });
@@ -1063,8 +1006,6 @@ export async function initMapApp(): Promise<void> {
       [...needed].map(([id, svg]) => (map!.hasImage(id) ? null : addSvgImage(map!, id, svg, 30))),
     );
     (map.getSource("places") as GeoJSONSource).setData({ type: "FeatureCollection", features: feats });
-    bldgPlaces = feats;
-    paintBuildings();
     const sel = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
     (map.getSource("selected") as GeoJSONSource).setData(
       sel
@@ -1829,41 +1770,6 @@ export async function initMapApp(): Promise<void> {
   render(first);
   // Keep the head of the sheet in view once its size is known (fonts, first figures).
   new ResizeObserver(() => setSnap(snap, false)).observe(views.start);
-}
-
-/** [minX, minY, maxX, maxY] of a polygon geometry, or null. */
-function bboxOf(g: GeoJSON.Geometry): [number, number, number, number] | null {
-  const rings =
-    g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : null;
-  if (!rings) return null;
-  let a = Infinity,
-    b = Infinity,
-    c = -Infinity,
-    d = -Infinity;
-  for (const r of rings)
-    for (const [x, y] of r) {
-      if (x! < a) a = x!;
-      if (y! < b) b = y!;
-      if (x! > c) c = x!;
-      if (y! > d) d = y!;
-    }
-  return [a, b, c, d];
-}
-
-/** Whether a point is inside a polygon (even-odd rule over every ring). */
-function inPolygon(x: number, y: number, g: GeoJSON.Geometry): boolean {
-  const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
-  for (const rings of polys) {
-    let inside = false;
-    for (const r of rings)
-      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-        const [xi, yi] = r[i]!;
-        const [xj, yj] = r[j]!;
-        if (yi! > y !== yj! > y && x < ((xj! - xi!) * (y - yi!)) / (yj! - yi!) + xi!) inside = !inside;
-      }
-    if (inside) return true;
-  }
-  return false;
 }
 
 /** Twice the signed area of a ring (positive: anticlockwise, with north up). */
