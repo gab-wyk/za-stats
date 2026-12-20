@@ -370,12 +370,15 @@ test("compare shows the ratings side by side, with residents and rates per resid
   await expect(page.locator("#out")).not.toContainText(/National rank|Overall crime level/);
 });
 
-test("the map page has a measure picker and a key; the home page links to it", async ({ page }) => {
+test("the map page has a measure picker and a key; the home map offers the same as a layer", async ({
+  page,
+}) => {
   await page.goto("./");
   await expect(page.locator(".zmap-explore")).toHaveCount(0);
-  // The home page's other links sit in the menu under the logo.
+  // The national map lives on the home map as the "Compare areas" layer, opened from the menu.
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.locator('#mx-menu a[href$="/map/"]')).toBeVisible();
+  await expect(page.locator('#mx-menu a[data-open="compare-layer"]')).toBeVisible();
+  await expect(page.locator('#mx-menu a[data-open="browse"]')).toBeVisible();
   await page.goto("./map/");
   const pick = page.getByLabel("Colour areas by");
   await expect(pick).toHaveValue("rate");
