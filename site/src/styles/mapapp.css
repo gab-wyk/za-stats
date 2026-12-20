@@ -1310,6 +1310,72 @@ body.app-home {
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--rule);
 }
-.mx-ess-row {
+.mx-ess-row[aria-pressed="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+/* all areas: a filter field and the list of precincts */
+.mx-filter {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.mx-areas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.mx-areas li {
+  border-bottom: 1px solid var(--rule);
+}
+.mx-areas li[hidden] {
+  display: none;
+}
+.mx-area {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mx-area-text {
+  display: flex;
+  flex-direction: column;
+}
+.mx-area-name {
+  font-weight: 600;
+}
+.mx-area-sub {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.mx-area:hover .mx-area-name,
+.mx-area:focus-visible .mx-area-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* compare areas: the measure picker and its key, inside the layers card */
+.mx-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.25rem 1.9rem;
+}
+.mx-compare-pick {
+  min-height: 2.25rem;
+  font: inherit;
+  font-size: 0.85rem;
+}
+div.mx-fact {
   cursor: default;
 }

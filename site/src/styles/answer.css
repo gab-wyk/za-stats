@@ -1027,34 +1027,6 @@ main .faq h2 {
   border-top: 2px dashed var(--ink, #1c1c1a);
   flex: none;
 }
-.corrections {
-  list-style: none;
-  padding: 0;
-  margin: 1.5rem 0;
-}
-.corrections > li {
-  border-top: 1px solid var(--rule-soft, #e5e2d9);
-  padding: 1rem 0;
-}
-.corrections h2 {
-  font-size: 1.15rem;
-  margin: 0.15rem 0 0.5rem;
-}
-.corrections p {
-  margin: 0;
-}
-.corrections dl {
-  display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: 0.35rem 0.75rem;
-  margin: 0;
-}
-.corrections dt {
-  font-weight: 600;
-}
-.corrections dd {
-  margin: 0;
-}
 .cant-tell {
   margin: 1rem 0 0;
   border-left: 3px solid var(--rule, #1c1c1a);
