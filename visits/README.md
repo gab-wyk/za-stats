@@ -1,27 +1,22 @@
 # za-stats visits
 
 Updated every hour from [GoatCounter](https://gab-wyk.goatcounter.com) by `.github/workflows/visits.yml`.
-Last update: 2026-12-20 16:20 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
+Last update: 2026-12-20 21:15 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
 
 A visit is one person opening one page, counted once per 8-hour session. No cookies, no IP addresses,
 and nothing here identifies anyone. Browsers that block trackers are not counted, so treat these as a floor.
 
 | | Visits |
 |---|---:|
-| Today (2026-12-20) | 0 |
-| Last 7 days | 56 |
-| Last 30 days | 56 |
-| Since counting began (2026-12-17) | 56 |
+| Today (2026-12-20) | 1 |
+| Last 7 days | 57 |
+| Last 30 days | 57 |
+| Since counting began (2026-12-17) | 57 |
 
 ## Last 24 hours
 
 | Hour | Visits |
 |---|---|
-| 2026-12-19 17:00 | 0 |
-| 2026-12-19 18:00 | 0 |
-| 2026-12-19 19:00 | 0 |
-| 2026-12-19 20:00 | 0 |
-| 2026-12-19 21:00 | 0 |
 | 2026-12-19 22:00 | 0 |
 | 2026-12-19 23:00 | 0 |
 | 2026-12-20 00:00 | 0 |
@@ -41,12 +36,17 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 | 2026-12-20 14:00 | 0 |
 | 2026-12-20 15:00 | 0 |
 | 2026-12-20 16:00 | 0 |
+| 2026-12-20 17:00 | 0 |
+| 2026-12-20 18:00 | 1 |
+| 2026-12-20 19:00 | 0 |
+| 2026-12-20 20:00 | 0 |
+| 2026-12-20 21:00 | 0 |
 
 ## Top pages, last 30 days
 
 | Page | Visits |
 |---|---|
-| /za-stats | 6 |
+| /za-stats | 7 |
 | /za-stats/area/sea-point | 3 |
 | /za-stats/rankings | 3 |
 | /za-stats/area/sea-point/report | 2 |
@@ -71,7 +71,7 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 
 | Referrer | Visits |
 |---|---|
-| gab-wyk.github.io/za-stats | 20 |
+| gab-wyk.github.io/za-stats | 21 |
 | gab-wyk.github.io/za-stats/place | 11 |
 | (direct or unknown) | 7 |
 | gab-wyk.github.io/za-stats/area/sea-point | 4 |
@@ -89,6 +89,6 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 
 | Country | Visits |
 |---|---|
-| South Africa | 56 |
+| South Africa | 57 |
 
 Raw data: `hourly.csv`, `daily.csv`, `pages-30d.csv`, `referrers-30d.csv`, `countries-30d.csv`, `summary.json`.
