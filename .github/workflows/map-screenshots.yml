@@ -43,15 +43,12 @@ jobs:
         run: |
           npx astro preview --port 4321 &
           for i in $(seq 30); do curl -sf http://localhost:4321/za-stats/ >/dev/null && break; sleep 2; done
-          node scripts/flow-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/map-first
-          node scripts/map-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/maps
-          node scripts/topic-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/topics
-          node scripts/page-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/pages
+          node scripts/linkedin-shots.mjs http://localhost:4321/za-stats/ ../docs/screenshots/linkedin
       - name: Commit pictures
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/maps docs/screenshots/topics docs/screenshots/map-first docs/screenshots/pages
+          git add docs/screenshots/linkedin
           git diff --cached --quiet || git commit -m "docs: map screenshots"
           git push
