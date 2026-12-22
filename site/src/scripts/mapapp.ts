@@ -2663,7 +2663,8 @@ export async function initMapApp(): Promise<void> {
           const fill = el("span", r.ratio >= 1 ? "up" : "down");
           fill.style.left = `${Math.min(50, pos)}%`;
           fill.style.width = `${Math.abs(pos - 50)}%`;
-          bar.append(el("span", "mx-ratio-mid"), fill);
+          // Too few cases for a multiple means no bar either.
+          bar.append(el("span", "mx-ratio-mid"), ...(r.few ? [] : [fill]));
           bar.setAttribute("aria-hidden", "true");
           li.append(
             el("span", "mx-ratio-label", r.label),
