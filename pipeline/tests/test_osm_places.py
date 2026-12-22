@@ -19,10 +19,34 @@ from zastats import osm_places
         ({"amenity": "place_of_worship", "building": "church"}, ("worship", "Place of worship")),
         ({"railway": "station"}, ("transport", "Station")),
         ({"amenity": "bench"}, None),
+        ({"shop": "yes"}, ("shops", "Shop")),
+        ({"office": "yes"}, ("other", "Business")),
+        ({"shop": "no"}, None),
+        ({"shop": "doityourself"}, ("shops", "DIY and hardware")),
+        ({"amenity": "hospital", "name": "Orlando Clinic"}, ("health", "Clinic")),
     ],
 )
 def test_classify(tags, want):
     assert osm_places.classify(tags) == want
+
+
+@pytest.mark.parametrize(
+    ("name", "want"),
+    [
+        ("Chris Hani Baragwanath Hospital", "Hospital"),
+        ("Mediclinic Sandton", "Hospital"),
+        ("Netcare Olivedale Clinic", "Hospital"),
+        ("Life Flora Clinic", "Hospital"),
+        ("Orlando Clinic", "Clinic"),
+        ("Itsoseng Community Health Centre", "Clinic"),
+        ("PathCare MediClinic Cape Town", "Health service"),
+        ("Mamelodi Pharmacy", "Health service"),
+        ("SPCA BOOYSENS", "Veterinary"),
+        ("", "Hospital"),
+    ],
+)
+def test_hospital_kind(name, want):
+    assert osm_places.hospital_kind(name) == want
 
 
 def test_norm_drops_police_words():

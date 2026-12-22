@@ -41,6 +41,8 @@ export const FEW_MURDERS_KF = `${FEW_CASES_NOTE[0]!.toUpperCase()}${FEW_CASES_NO
 
 /** One bar of the area page's ratio chart (components/charts/RatioBars.astro). */
 export interface RatioBarRow {
+  /** The SAPS category it is. */
+  key: string;
   label: string;
   ratio: number;
   count: number | null;
@@ -257,7 +259,7 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: driveTime(commute.min),
-            label: `Drive to ${commute.hub}, no traffic`,
+            label: `Drive to ${commute.hub} from the main centre of the area, no traffic`,
             dist: "commute" as DistKey,
             v: commute.min,
           },
@@ -392,7 +394,7 @@ export function areaTopics(s: Station) {
         const v = r?.eb ?? r?.rate ?? null;
         const count = cat(k)?.count ?? r?.count ?? null;
         return r && v !== null && r.national
-          ? { label: short(k), ratio: v / r.national, count, few: fewMurders(k, count) }
+          ? { key: k, label: short(k), ratio: v / r.national, count, few: fewMurders(k, count) }
           : null;
       }).filter((r): r is RatioBarRow => r !== null)
     : [];

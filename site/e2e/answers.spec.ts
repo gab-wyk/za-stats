@@ -1,0 +1,113 @@
+/**
+ * Right and clear answers: every line of a spot says what it measures, a figure never changes between
+ * two screens, and a spot is read without scrolling.
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+/** A stand-in for the routing server: straight lines at 50 km/h, so times differ by spot and centre. */
+test.beforeEach(async ({ page }) => {
+  await page.route(/openfreemap|nominatim|elevation-tiles-prod/, (r) => r.abort());
+  await page.route(/routing\.openstreetmap/, (route) => {
+    const [x1, y1, x2, y2] = /driving\/([-\d.]+),([-\d.]+);([-\d.]+),([-\d.]+)/
+      .exec(route.request().url())!
+      .slice(1)
+      .map(Number) as [number, number, number, number];
+    const km = Math.hypot((x1 - x2) * 92, (y1 - y2) * 111);
+    return route.fulfill({
+      json: {
+        code: "Ok",
+        routes: [
+          {
+            distance: km * 1000,
+            duration: km * 72,
+            geometry: {
+              coordinates: [
+                [x1, y1],
+                [x2, y2],
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+});
+
+const spot = (page: Page) => page.locator('.mx-view[data-v="spot"]');
+const line = (page: Page, label: string | RegExp) => spot(page).locator(".mx-fact", { hasText: label });
+const value = async (page: Page, label: string | RegExp) =>
+  (await line(page, label).locator(".mx-fact-value").innerText()).trim();
+const ready = async (page: Page) => {
+  await expect(line(page, "Violent crime")).toBeVisible({ timeout: 15_000 });
+  await expect(spot(page).locator(".is-loading")).toHaveCount(0, { timeout: 15_000 });
+};
+
+test("crime is three lines, each with its own figure, and every line says what it measures", async ({
+  page,
+}) => {
+  await page.goto("area/sea-point/");
+  await ready(page);
+  expect(await value(page, "Violent crime")).toBe("Below SA rate");
+  expect(await value(page, "Theft from cars")).toMatch(/^\d+× SA rate$/);
+  expect(await value(page, "Home burglary")).toMatch(/^[\d,]+× SA rate$/);
+  const subs = await spot(page).locator(".mx-fact-sub").allInnerTexts();
+  expect(subs).toHaveLength(await spot(page).locator(".mx-fact").count());
+  for (const s of subs) expect(s.trim().length).toBeGreaterThan(5);
+});
+
+test("water leads with homes that went without, not with the quality score", async ({ page }) => {
+  await page.goto("area/moroka/");
+  await ready(page);
+  const water = line(page, "Homes without water");
+  await expect(water.locator(".mx-fact-value")).toHaveText(/^\d+ in 100$/);
+  await expect(water.locator(".mx-fact-sub")).toHaveText(/^Johannesburg in a year; quality \d+%$/);
+});
+
+test("the drive is the same on the spot, its topic, the full profile and the comparison", async ({
+  page,
+}) => {
+  await page.goto("area/sea-point/");
+  await ready(page);
+  const min = await value(page, "Drive to Cape Town CBD");
+  await line(page, "Drive to").click();
+  await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(`${min} drive`);
+  await page.goto("area/sea-point/?t=profile");
+  const profile = page.locator('.mx-view[data-v="profile"]');
+  await expect(profile).toContainText("Drive to Cape Town CBD from this spot");
+  const times = (await profile.innerText()).match(/\b\d+ min\b/g) ?? [];
+  expect(new Set(times)).toEqual(new Set([min]));
+
+  await page.goto("compare/?ids=sea-point,claremont");
+  const cmp = page.locator('.mx-view[data-v="compare"]');
+  const row = cmp.locator("tr", { hasText: "Drive to Cape Town CBD" });
+  await expect(row.locator("td")).toHaveText([min, /^\d+ min$/], { timeout: 15_000 });
+  // Both spots are timed to both centres, never each to its own on one row.
+  await expect(cmp.locator("tr", { hasText: "Drive to Claremont" }).locator("td")).toHaveText([
+    /^\d+ min$/,
+    /^\d+ min$/,
+  ]);
+  await expect(cmp).not.toContainText(/better/i);
+});
+
+test("Johannesburg lists the precincts its residents live in, with both ratings named", async ({ page }) => {
+  await page.goto("./?g=johannesburg");
+  const list = page.locator('.mx-view[data-v="group"]');
+  for (const name of ["Ivory Park", "Rabie Ridge", "Orange Farm"])
+    await expect(list.locator(".mx-area-name", { hasText: name })).toHaveCount(1);
+  const alex = list.locator(".mx-area", { hasText: "Alexandra" });
+  await expect(alex).toContainText("Violent crime:");
+  await expect(alex).toContainText("Break-ins and car crime:");
+});
+
+for (const [w, h] of [
+  [1280, 720],
+  [360, 740],
+] as const)
+  for (const id of ["sea-point", "moroka", "devon", "middelburg-mpumalang"])
+    test(`${id} is read without scrolling at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(`area/${id}/`);
+      await ready(page);
+      const over = await page.locator("#mx-scroll").evaluate((e) => e.scrollHeight - e.clientHeight);
+      expect(over).toBeLessThanOrEqual(1);
+    });

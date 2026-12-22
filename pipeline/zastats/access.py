@@ -28,6 +28,8 @@ from typing import Any
 
 import pandas as pd
 
+from .osm_places import hospital_kind
+
 KINDS = ("rail", "hospital", "mall", "university", "airport", "beach", "coast")
 LABELS = {
     "rail": "Passenger train station",
@@ -83,7 +85,10 @@ def classify(tags: dict[str, str]) -> str | None:
             return "rail"
         return None
     if tags.get("amenity") == "hospital":
-        return "hospital"
+        # Clinics, laboratories and care homes are often tagged as hospitals too, and one without a name
+        # can't be told apart (nor is it in the places file the spot panel reads).
+        name = tags.get("name", "").strip()
+        return "hospital" if name and hospital_kind(name) == "Hospital" else None
     if tags.get("shop") == "mall":
         return "mall"
     if tags.get("amenity") in ("university", "college"):

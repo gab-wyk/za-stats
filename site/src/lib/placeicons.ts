@@ -100,7 +100,7 @@ export function glyphFor(group: PlaceGroup, category: string): Glyph {
     case "stay":
       return "lodging";
     case "transport":
-      return /train|rail/.test(c) ? "train" : "bus";
+      return /train|rail|^station$/.test(c) ? "train" : "bus";
     default:
       return "other";
   }

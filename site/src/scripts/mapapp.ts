@@ -42,6 +42,7 @@ import { addNightGlow, GLOW_LEGEND } from "./nightglow";
 import { circle, pinElement } from "./spotmap";
 import { initSearch, type SearchBox } from "./search";
 import { findArea } from "./searchdata";
+import { distanceM } from "../lib/live/geo";
 import { driveToHub, osrmRoute, walkTo, type Hub, type Route } from "./routing";
 
 type ML = typeof import("maplibre-gl");
@@ -75,7 +76,7 @@ interface SpotData {
   crime: {
     lede: string;
     nums: Fig[];
-    ratios: { label: string; ratio: number; count: number | null; few: boolean }[];
+    ratios: { key: string; label: string; ratio: number; count: number | null; few: boolean }[];
     to: string;
     year: string;
   };
@@ -83,6 +84,8 @@ interface SpotData {
   living: { lede: string; nums: Fig[] };
   services: { lede: string; nums: Fig[] };
   environment: { lede: string; nums: Fig[] };
+  water: { cuts: number | null; where: string | null; quality: number | null; qualityYear: number | null };
+  air: number | null;
   council: { lede: string; nums: Fig[]; muni: string };
   updated: string;
 }
@@ -197,17 +200,9 @@ interface Topic {
   caveat?: string;
 }
 
-/** All recorded crime of the types SAPS reports, per resident, against the SA rate: no type picked. */
-function crimeRatio(i: SpotInfo): number | null {
-  const r = (i.data?.crime as { ratios?: { ratio: number; count: number }[] } | undefined)?.ratios ?? [];
-  const counted = r.filter((x) => x.ratio > 0 && x.count > 0);
-  if (!counted.length) return null;
-  const cases = counted.reduce((a, x) => a + x.count, 0);
-  const expected = counted.reduce((a, x) => a + x.count / x.ratio, 0);
-  return cases / expected;
-}
-
 const tile = (i: SpotInfo, key: string) => i.data?.tiles.find((t) => t.key === key) ?? null;
+/** A rating inside a sentence: "No SAPS figures" keeps its capitals. */
+const lowerWord = (s: string | null) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : "no figure");
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** A school from the Department of Basic Education list (colleges and the like come from OpenStreetMap). */
 const isDbeSchool = (p: NearbyPlace) =>
@@ -217,45 +212,115 @@ const latestWard = (i: SpotInfo) => i.wards?.results.find((r) => r.ward)?.ward ?
 
 interface Fact {
   label: string;
+  /** What the figure measures, where and when: one short line under the label. */
+  sub: string;
   value: string;
 }
+
+/** Fewer cases than this make a rate that jumps about from year to year: the count is shown alone. */
+const MIN_CASES = 10;
+
+/** One crime against the SA rate per resident, or its count where there are too few to compare. */
+function crimeFact(d: SpotData, key: string, label: string, note: (cases: string) => string): Fact | null {
+  const r = d.crime.ratios.find((x) => x.key === key);
+  if (!r) return null;
+  const cases = r.count === null ? "" : `${num(r.count)} ${r.count === 1 ? "case" : "cases"}`;
+  if (r.count !== null && r.count < MIN_CASES)
+    return { label, sub: `In ${d.crime.year}, too few to compare`, value: cases };
+  return {
+    label,
+    sub: cases ? note(cases) : `Per resident, ${d.crime.year}`,
+    value: `${num(r.ratio, r.ratio < 10 ? 1 : 0)}× SA rate`,
+  };
+}
+
+const minutes = (seconds: number) => {
+  const m = Math.max(1, Math.round(seconds / 60));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+};
+
 /** One line of the spot panel: what it is, and its figure. null = nothing here, undefined = reading. */
-function factOf(key: string, i: SpotInfo): Fact | null | undefined {
+function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
   const d = i.data;
   const noData = i.failed.has("data") ? null : undefined;
   switch (key) {
-    case "crime": {
+    case "violent": {
       if (!d) return noData;
-      const r = crimeRatio(i);
-      return r === null
-        ? null
-        : { label: `Crime, ${d.name} precinct`, value: `${num(r, r < 10 ? 1 : 0)}× SA rate` };
+      const t = tile(i, "violent");
+      return t
+        ? {
+            label: "Violent crime",
+            sub: `${d.name} police precinct`,
+            value: t.word.replace("the SA rate", "SA rate"),
+          }
+        : null;
     }
+    case "cars":
+      return d
+        ? crimeFact(d, "theft-from-motor-vehicle", "Theft from cars", (n) => `${n}; visitors’ cars count too`)
+        : noData;
+    case "burglary":
+      return d
+        ? crimeFact(d, "burglary-residential", "Home burglary", (n) => `${n}, rate per resident`)
+        : noData;
     case "living": {
       if (i.drive)
         return {
           label: `Drive to ${i.drive.hub.name}`,
-          value: `${Math.max(1, Math.round(i.drive.seconds / 60))} min`,
+          sub: `${num(i.drive.metres / 1000, 1)} km from this spot, no traffic`,
+          value: minutes(i.drive.seconds),
         };
+      if (!i.failed.has("drive")) return undefined;
       if (!d) return noData;
-      const f = travelNums(i).find((n) => /^Drive to /.test(n.label));
-      return f ? { label: shortLabel(f.label), value: f.value } : null;
+      const f = areaDrive(i);
+      return f
+        ? {
+            label: `Drive to ${f.hub}`,
+            sub: "From the precinct’s centre, no traffic",
+            value: f.value,
+          }
+        : null;
     }
     case "schools":
       if (!i.places) return i.failed.has("places") ? null : undefined;
-      return { label: `Schools within ${RADIUS} m`, value: num(schoolsNear(i).length) };
+      return {
+        label: "Schools",
+        sub: `Within ${RADIUS} m of this spot`,
+        value: num(schoolsNear(i).length),
+      };
     case "people": {
       if (i.failed.has("grid")) return null;
       const p = i.grid?.people;
       if (!p) return undefined;
-      return { label: "People per km²", value: num(Math.round(p.perKm2 / 10) * 10) };
+      return {
+        label: "People living here",
+        sub: `Within ${RADIUS} m, an estimate`,
+        value: `About ${num(Math.round(p.people / 10) * 10)}`,
+      };
     }
-    case "services":
-    case "environment": {
+    case "services": {
       if (!d) return noData;
-      const f = (key === "services" ? d.services : d.environment).nums[0];
-      return f ? { label: plainLabel(f.label), value: f.value } : null;
+      const w = d.water;
+      const quality = w.quality === null ? "" : `quality ${num(w.quality, 0)}%`;
+      if (w.cuts !== null)
+        return {
+          label: "Homes without water 2+ days",
+          sub: [`${(w.where ?? "").replace(/^City of /, "")} in a year`, quality].filter(Boolean).join("; "),
+          value: `${num(w.cuts, 0)} in 100`,
+        };
+      return w.quality === null
+        ? null
+        : { label: "Tap water quality", sub: "Government Blue Drop audit", value: `${num(w.quality, 0)}%` };
     }
+    case "environment":
+      if (!d) return noData;
+      return d.air === null
+        ? null
+        : {
+            label: "Fine dust in the air",
+            sub: "SA limit is 20, WHO’s is 5",
+            value: `${num(d.air, 1)} µg/m³`,
+          };
     case "ward": {
       if (i.failed.has("wards")) return null;
       if (!i.wards) return undefined;
@@ -264,23 +329,31 @@ function factOf(key: string, i: SpotInfo): Fact | null | undefined {
       if (!w || !top) return null;
       const no = String(w.wardId).slice(-3).replace(/^0+/, "");
       return {
-        label: `Ward ${no}, ${w.election.year}: ${partyLabel(partyName(top.party))}`,
+        label: `Ward ${no} vote`,
+        sub: `${partyLabel(partyName(top.party))}, ${w.election.year} election`,
         value: `${num(top.share * 100, 0)}%`,
       };
     }
     case "council": {
       if (!d) return noData;
       const t = tile(i, "gov");
-      if (t) return { label: `Audit, ${d.muni ?? "council"}`, value: t.word.replace(/ audit$/, "") };
-      const f = d.council.nums[0];
-      return f ? { label: plainLabel(f.label), value: f.value } : null;
+      return t
+        ? {
+            label: "Council audit",
+            sub: (t.note ?? d.muni ?? "").replace(", audit ", ", "),
+            value: t.word.replace(/ audit$/, ""),
+          }
+        : null;
     }
     case "around":
       if (i.failed.has("places")) return null;
       if (!i.places) return undefined;
-      return { label: `Places within ${RADIUS} m`, value: num(i.places.total) };
+      return {
+        label: "Shops and other places",
+        sub: `Within ${RADIUS} m, on OpenStreetMap`,
+        value: num(i.places.total),
+      };
   }
-  return null;
 }
 
 /** What each topic's figures cover, so the map can show and fit that: spot = the 500 m circle. */
@@ -308,27 +381,21 @@ const METRO_SLUG: Record<string, string> = {
   MAN: "bloemfontein",
 };
 
-/** The spot panel's facts, in the order people ask about a place. */
-const FACT_ORDER = [
-  "crime",
-  "living",
-  "schools",
-  "people",
-  "services",
-  "environment",
-  "ward",
-  "council",
-  "around",
+/** The spot panel's lines, in the order people ask about a place, and the topic each one opens. */
+const FACTS = [
+  ["violent", "crime", "Violent crime"],
+  ["cars", "crime", "Theft from cars"],
+  ["burglary", "crime", "Home burglary"],
+  ["living", "living", "Drive to the nearest business centre"],
+  ["schools", "schools", "Schools"],
+  ["people", "people", "People living here"],
+  ["services", "services", "Tap water"],
+  ["environment", "environment", "Fine dust in the air"],
+  ["ward", "ward", "Ward vote"],
+  ["council", "council", "Council audit"],
+  ["around", "around", "Shops and other places"],
 ] as const;
-
-/** A figure's label without its authority and year, in plain words. */
-const plainLabel = (label: string) =>
-  label
-    .replace(/^[^:]{3,60}: /, "")
-    .replace(/, \d{4}(\/\d{2})?( audit)?$/, "")
-    .replace(/^Blue Drop drinking-water quality score$/, "Drinking water quality")
-    .replace(/^Green Drop sewage treatment score$/, "Sewage treatment")
-    .replace(/^PM2\.5 µg\/m³ \(WHO guideline 5\)$/, "Fine dust, PM2.5 µg/m³");
+type FactKey = (typeof FACTS)[number][0];
 
 const TOPICS: Topic[] = [
   {
@@ -401,7 +468,7 @@ const TOPICS: Topic[] = [
             .join(" · ") || "No figures here"
         : null,
     lead: (i) => travelNums(i).find((f) => f.at !== undefined) ?? null,
-    how: "The drive is routed live from this spot on OpenStreetMap roads (OSRM, run by FOSSGIS), to the quickest of the three nearest city centres, at speed limits without traffic; rush hour is often 1.5 to 2 times longer. Hospital, station and shopping centre are straight-line distances from the area's main centre.",
+    how: "The drive is routed live from this spot on OpenStreetMap roads (OSRM, run by FOSSGIS), to the quickest of the three nearest business centres, at speed limits without traffic; rush hour is often 1.5 to 2 times longer. Hospital, station and shopping centre are straight-line distances from the area's main centre.",
   },
   {
     key: "services",
@@ -415,7 +482,7 @@ const TOPICS: Topic[] = [
     title: "Air, flood and climate",
     answer: (i) => (i.data ? firstSentence(i.data.environment.lede) || "No figures here" : null),
     lead: (i) => i.data?.environment.nums[0] ?? null,
-    how: "Fine dust (PM2.5) from the Copernicus atmosphere service, flood zones from a global flood model, and long-term climate averages.",
+    how: "Fine dust (PM2.5) from satellite estimates (Washington University), flood zones from a global flood model, and long-term climate averages.",
   },
   {
     key: "council",
@@ -444,7 +511,7 @@ const TOPICS: Topic[] = [
 function driveFig(i: SpotInfo): Fig | null {
   if (!i.drive) return null;
   return {
-    value: `${Math.max(1, Math.round(i.drive.seconds / 60))} min`,
+    value: minutes(i.drive.seconds),
     label: `Drive to ${i.drive.hub.name} from this spot (${num(i.drive.metres / 1000, 1)} km), no traffic`,
   };
 }
@@ -457,12 +524,27 @@ function travelNums(i: SpotInfo): Fig[] {
   return live ? [live, ...area] : area;
 }
 
+/** A fact's label with what it measures under it. */
+function factText(label: string, sub: string): HTMLElement {
+  const t = el("span", "mx-fact-text");
+  t.append(el("span", "mx-fact-label", label), el("span", "mx-fact-sub", sub));
+  return t;
+}
+/** The precinct's own drive time, from its main centre: only for when a live route can't be had. */
+function areaDrive(i: SpotInfo): { hub: string; value: string } | null {
+  const f = i.data?.living.nums.find((n) => /^Drive to /.test(n.label));
+  const hub = f && /^Drive to (.+?) from the main centre/.exec(f.label)?.[1];
+  return f && hub ? { hub, value: f.value } : null;
+}
+
 function firstSentence(s: string): string {
   const m = /^(.+?[.!?])(\s|$)/.exec(s.trim());
   return (m?.[1] ?? s).replace(/\.$/, "");
 }
 function shortLabel(label: string): string {
-  return label.replace(/, no traffic$/, "").replace(/^Home internet, average speed test$/, "home internet");
+  return label
+    .replace(/ from the main centre of the area, no traffic$/, "")
+    .replace(/^Home internet, average speed test$/, "home internet");
 }
 
 /* ------------------------------------------------------------------ the app */
@@ -1287,7 +1369,7 @@ export async function initMapApp(): Promise<void> {
       layout: { "line-cap": "round" },
       paint: { "line-color": "#e03c31", "line-width": 2.5, "line-dasharray": [2, 2] },
     });
-    // Getting around: the city centre the drive goes to, and the nearest hospital, station and mall.
+    // Getting around: the business centre the drive goes to, and the nearest hospital, station and mall.
     m.addSource("essentials", { type: "geojson", data: EMPTY });
     m.addLayer({
       id: "essential-dots",
@@ -1850,7 +1932,7 @@ export async function initMapApp(): Promise<void> {
   }
   /** The route on the map: the walk to the open place, or the drive to the nearest job centre. */
   let routeKey = "";
-  /** Which Getting around place the map routes to: -1 the city centre, else an essential's index. */
+  /** Which Getting around place the map routes to: -1 the business centre, else an essential's index. */
   let essPick = { key: "", i: -1 };
   let essText = { key: "", text: "" };
   const essPickFor = (i: SpotInfo) =>
@@ -2080,7 +2162,7 @@ export async function initMapApp(): Promise<void> {
     const head = el("header", "mx-head");
     head.dataset["peek"] = "";
     const titles = el("div", "mx-head-text");
-    const h = el("h2", "mx-title", spotName(i));
+    const h = el("h2", spotName(i).length > 18 ? "mx-title is-long" : "mx-title", spotName(i));
     h.tabIndex = -1;
     // The precinct and municipality name the panel's groups, so the head holds only the place.
     titles.append(h);
@@ -2093,19 +2175,17 @@ export async function initMapApp(): Promise<void> {
     // covers when it is more than this spot.
     const list = el("ul", "mx-facts");
     list.setAttribute("aria-label", "Facts about this spot");
-    for (const key of FACT_ORDER) {
-      const t = TOPICS.find((x) => x.key === key);
-      if (!t) continue;
+    for (const [key, topic, name] of FACTS) {
       const f = factOf(key, i);
       if (f === null) continue;
       const li = el("li");
       const b = el("button", `mx-fact${f === undefined ? " is-loading" : ""}`);
       b.type = "button";
       b.append(
-        el("span", "mx-fact-label", f?.label ?? t.title),
+        factText(f?.label ?? name, f?.sub ?? "Reading…"),
         el("span", "mx-fact-value", f?.value ?? "…"),
       );
-      b.addEventListener("click", () => go({ ...current, view: "topic", topic: t.key }));
+      b.addEventListener("click", () => go({ ...current, view: "topic", topic }));
       li.append(b);
       list.append(li);
     }
@@ -2232,11 +2312,7 @@ export async function initMapApp(): Promise<void> {
       find.setAttribute("aria-label", find.placeholder);
       v.append(find);
       v.append(
-        el(
-          "p",
-          "small muted",
-          "Violent crime and break-ins per resident, against the SA rate. Tap an area to open it.",
-        ),
+        el("p", "small muted", "Recorded crime per resident, against the SA rate. Tap an area to open it."),
       );
       const ul = el("ul", "mx-areas");
       for (const x of rows) {
@@ -2247,7 +2323,12 @@ export async function initMapApp(): Promise<void> {
         const text = el("span", "mx-area-text");
         text.append(
           el("span", "mx-area-name", x.a.n),
-          el("span", "mx-area-sub", [x.a.v, x.a.p].filter(Boolean).join(" · ") || x.a.d),
+          ...(x.a.v || x.a.p
+            ? [
+                el("span", "mx-area-sub", `Violent crime: ${lowerWord(x.a.v)}`),
+                el("span", "mx-area-sub", `Break-ins and car crime: ${lowerWord(x.a.p)}`),
+              ]
+            : [el("span", "mx-area-sub", x.a.d)]),
         );
         btn.append(text);
         btn.addEventListener("click", () => void openArea(x.id));
@@ -2315,7 +2396,14 @@ export async function initMapApp(): Promise<void> {
       v.append(ul);
     }
     section("Schools", d.schools.word, d.schools.nums);
-    section("Getting around", d.living.lede, d.living.nums);
+    // The live drive from the spot stands in for the precinct's own, so the profile and the spot agree.
+    section(
+      "Getting around",
+      i.drive
+        ? d.living.lede.replace(/[^.]* by car from the main centre of the area[^.]*\.\s*/, "")
+        : d.living.lede,
+      [...d.living.nums.filter((f) => /^Residents/.test(f.label)), ...travelNums(i)],
+    );
     section("Water, sewage and services", d.services.lede, d.services.nums);
     section("Air, flood and climate", d.environment.lede, d.environment.nums);
     section(`Council${d.council.muni ? `: ${d.council.muni}` : ""}`, d.council.lede, d.council.nums);
@@ -2651,8 +2739,8 @@ export async function initMapApp(): Promise<void> {
           -1,
           "#001489",
           i.drive.hub.name,
-          `City centre · ${num(i.drive.metres / 1000, 1)} km by road`,
-          `${Math.max(1, Math.round(i.drive.seconds / 60))} min drive`,
+          `Business centre · ${num(i.drive.metres / 1000, 1)} km by road`,
+          `${minutes(i.drive.seconds)} drive`,
         );
       const COLOUR = { hospital: "#c62828", station: "#57534e", mall: "#7b4fa0" };
       (i.essentials ?? []).forEach((e, idx) =>
@@ -2674,7 +2762,7 @@ export async function initMapApp(): Promise<void> {
             el(
               "p",
               "small muted",
-              "The drive to the nearest city centre is routed live on the site; it couldn't be reached just now.",
+              "The drive to the nearest business centre is routed live on the site; it couldn't be reached just now.",
             ),
           );
       }
@@ -2874,6 +2962,30 @@ export async function initMapApp(): Promise<void> {
     if (!wide.matches) setSnap("half");
   });
 
+  /** Drives for the comparison, by spot and centre: seconds, null when there is no route. */
+  const drives = new Map<string, number | null>();
+  const driveKey = (i: SpotInfo, h: Hub) => `${keyOf(i.spot)}>${h.name}`;
+  function driveTo(i: SpotInfo, h: Hub): number | null | undefined {
+    if (i.drive?.hub.name === h.name) return i.drive.seconds;
+    const k = driveKey(i, h);
+    if (!drives.has(k) && !routing.has(k)) {
+      routing.add(k);
+      void osrmRoute("car", [i.spot.lon, i.spot.lat], [h.lon, h.lat]).then((r) => {
+        drives.set(k, r?.seconds ?? null);
+        routing.delete(k);
+        if (current.view === "compare") drawView(current, false);
+      });
+    }
+    return drives.get(k);
+  }
+  const routing = new Set<string>();
+  /** The centres both spots are timed to: the nearest of each, unless they are in different cities. */
+  function compareHubs(a: SpotInfo, b: SpotInfo): Hub[] {
+    if (!a.drive || !b.drive) return [];
+    if (a.drive.hub.name === b.drive.hub.name) return [a.drive.hub];
+    return distanceM(a.spot, b.spot) > 100_000 ? [] : [a.drive.hub, b.drive.hub];
+  }
+
   function compareView(v: HTMLElement, a: SpotInfo, b: SpotInfo) {
     backBar(v, "Two spots side by side", backToSpot, "Close the comparison");
     const table = el("table", "mx-cmp");
@@ -2891,63 +3003,49 @@ export async function initMapApp(): Promise<void> {
     }
     thead.append(hr);
     const tbody = el("tbody");
-    const row = (
-      label: string,
-      f: (i: SpotInfo) => string | null,
-      better?: (i: SpotInfo) => number | null,
-    ) => {
+    // The same lines as each spot's own panel, so a figure never changes between the two.
+    const row = (label: string, f: (i: SpotInfo) => string | null) => {
+      const [ta, tb] = [f(a), f(b)];
+      // A measure neither spot has says nothing: leave the row out.
+      if (ta === "–" && tb === "–") return;
       const tr = el("tr");
       const th = el("th", undefined, label);
       th.scope = "row";
-      tr.append(th);
-      const ta = f(a);
-      const tb = f(b);
-      // A measure neither spot has says nothing: leave the row out.
-      if ((ta === "–" || ta === "No figure") && (tb === "–" || tb === "No figure")) return;
-      const va = better?.(a) ?? null;
-      const vb = better?.(b) ?? null;
-      for (const [i, mine, other] of [
-        [a, va, vb],
-        [b, vb, va],
-      ] as const) {
-        const td = el(
-          "td",
-          mine !== null && other !== null && mine > other ? "is-better" : "",
-          (i === a ? ta : tb) ?? "…",
-        );
-        tr.append(td);
-      }
+      tr.append(th, el("td", undefined, ta ?? "…"), el("td", undefined, tb ?? "…"));
       tbody.append(tr);
     };
-    const tw = (key: string) => (i: SpotInfo) =>
-      tile(i, key)?.word ?? (i.failed.has("data") ? "No figure" : null);
-    const lvl = (key: string) => (i: SpotInfo) => tile(i, key)?.level ?? null;
-    row("Police area", (i) => i.data?.name ?? (i.failed.has("data") ? "None" : null));
-    row("Violent crime", tw("violent"), lvl("violent"));
-    row("Break-ins and car crime", tw("property"), lvl("property"));
-    row(`Places within ${RADIUS} m`, (i) => (i.places ? num(i.places.total) : null));
-    row(`Schools within ${RADIUS} m`, (i) => (i.places ? num(schoolsNear(i).length) : null));
-    row(`People within ${RADIUS} m`, (i) =>
-      i.grid?.people ? num(Math.round(i.grid.people.people / 10) * 10) : null,
+    const fact =
+      (key: FactKey, show: (f: Fact) => string = (f) => f.value) =>
+      (i: SpotInfo) => {
+        const f = factOf(key, i);
+        return f === undefined ? null : f === null ? "–" : show(f);
+      };
+    row("Police precinct", (i) => i.data?.name ?? (i.failed.has("data") ? "–" : null));
+    row("Violent crime", fact("violent"));
+    row("Theft from cars", fact("cars"));
+    row("Home burglary", fact("burglary"));
+    // Both spots to the same place, routed live; each to its own nearest only when that can't be had.
+    const hubs = compareHubs(a, b);
+    if (hubs.length)
+      for (const h of hubs)
+        row(`Drive to ${h.name}`, (i) => {
+          const t = driveTo(i, h);
+          return t === undefined ? null : t === null ? "–" : minutes(t);
+        });
+    else
+      row(
+        "Drive to the nearest business centre",
+        fact("living", (f) => `${f.value}, ${f.label.slice(9)}`),
+      );
+    row(`Schools within ${RADIUS}\u00a0m`, fact("schools"));
+    row(`People within ${RADIUS}\u00a0m`, fact("people"));
+    row(`Shops and other places within ${RADIUS}\u00a0m`, fact("around"));
+    row("Matric results in the precinct", (i) =>
+      i.data ? (tile(i, "schools")?.word ?? "–") : i.failed.has("data") ? "–" : null,
     );
-    row("Area schools", tw("schools"));
-    const byLabel = (part: string, list: (i: SpotInfo) => Fig[]) => (i: SpotInfo) =>
-      i.data ? (list(i).find((f) => f.label.includes(part))?.value ?? "–") : null;
-    // Each area drives to its own nearest centre, so name it: "6 min to Cape Town CBD".
-    row("Drive to the nearest city centre", (i) => {
-      // Routed live from each spot, so two spots in one area get their own times.
-      if (i.drive) return `${Math.max(1, Math.round(i.drive.seconds / 60))} min to ${i.drive.hub.name}`;
-      if (!i.data) return null;
-      const f = i.data.living.nums.find((n) => /^Drive to /.test(n.label));
-      if (!f) return "–";
-      const hub = f.label.replace(/^Drive to /, "").replace(/, no traffic$/, "");
-      return `${f.value} to ${hub}`;
-    });
-    row(
-      "Fine dust (PM2.5)",
-      byLabel("PM2.5", (i) => i.data!.environment.nums),
-    );
-    row("Council", tw("gov"));
+    row("Homes without water 2+ days in a year, whole city or province", fact("services"));
+    row("Fine dust in the air (SA limit 20)", fact("environment"));
+    row("Council audit", fact("council"));
     table.append(thead, tbody);
     const wrap = el("div", "mx-cmp-wrap");
     wrap.append(table);
@@ -2956,7 +3054,7 @@ export async function initMapApp(): Promise<void> {
       el(
         "p",
         "small muted",
-        "Bold marks the better rating where the two differ. Crime is for each spot's whole police precinct.",
+        "Crime is for each spot's whole police precinct, per resident. Drives are without traffic.",
       ),
     );
     const again = el("button", "btn", "Pick a different second spot");

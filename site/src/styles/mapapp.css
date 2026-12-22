@@ -889,9 +889,6 @@ body.app-map {
   font-weight: 400;
   color: var(--ink-2);
 }
-.mx-cmp td.is-better {
-  font-weight: 700;
-}
 .mx-cmp thead th {
   text-transform: none;
   letter-spacing: 0;
@@ -1252,6 +1249,30 @@ body.app-map {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The spot's own lines: the label, and under it what the figure measures. */
+.mx-fact-text {
+  flex: 1;
+  min-width: 0;
+}
+.mx-fact-text .mx-fact-label,
+.mx-fact-sub {
+  display: block;
+  line-height: 1.3;
+}
+.mx-fact-text .mx-fact-label {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.mx-fact-sub {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+.mx-view[data-v="spot"] .mx-fact {
+  align-items: center;
+  min-height: 2.55rem;
+  padding: 0.1rem 0;
+}
 .mx-fact-value {
   flex: none;
   max-width: 50%;
@@ -1270,13 +1291,17 @@ body.app-map {
 .mx-fact.is-loading .mx-fact-value {
   color: var(--soft);
 }
+.mx-title.is-long {
+  font-size: 1.25rem;
+}
 /* the spot's actions: plain links, not buttons in pills */
 .mx-view[data-v="spot"] .mx-actions {
   flex-wrap: wrap;
+  margin-top: 0;
   gap: 0.25rem 1.25rem;
 }
 .mx-view[data-v="spot"] .mx-chip {
-  min-height: 2.25rem;
+  min-height: 2rem;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1353,6 +1378,7 @@ body.app-map {
   font-weight: 600;
 }
 .mx-area-sub {
+  display: block;
   font-size: 0.82rem;
   color: var(--ink-2);
 }

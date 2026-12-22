@@ -5,6 +5,7 @@ import { glanceTiles } from "../../lib/glance";
 import { getScorecard } from "../../lib/scores";
 import { areaTopics, type KeyNum } from "../../lib/topics";
 import { monthLabel } from "../../lib/format";
+import { residentsWhere } from "../../lib/living";
 
 /**
  * Everything the map's panel shows for the police area a spot falls in, one small file per area
@@ -36,6 +37,18 @@ function fig(k: KeyNum) {
   return out;
 }
 
+/** Tap water: how many homes went without for two days or more, and the council's quality score. */
+function water(s: ReturnType<typeof getStation>) {
+  const r = s.municipality?.residents;
+  const wq = s.municipality?.water_quality;
+  return {
+    cuts: r?.water_cut_48h ?? null,
+    where: r ? residentsWhere(r).replace(/^the /, "") : null,
+    quality: wq?.blue ?? null,
+    qualityYear: getMeta().area?.water_quality?.blue_year ?? null,
+  };
+}
+
 export const GET: APIRoute = ({ params }) => {
   const id = params["id"] as string;
   const s = getStation(id);
@@ -61,7 +74,13 @@ export const GET: APIRoute = ({ params }) => {
     crime: {
       lede: t.safetyLede,
       nums: t.safetyNums.map(fig),
-      ratios: t.ratioRows.map((r) => ({ label: r.label, ratio: r.ratio, count: r.count, few: r.few })),
+      ratios: t.ratioRows.map((r) => ({
+        key: r.key,
+        label: r.label,
+        ratio: r.ratio,
+        count: r.count,
+        few: r.few,
+      })),
       to: t.dataTo,
       year: meta.latest_year,
     },
@@ -69,6 +88,9 @@ export const GET: APIRoute = ({ params }) => {
     living: { lede: t.livingLede, nums: t.livingNums.map(fig) },
     services: { lede: t.svcLede, nums: t.svcNums.map(fig) },
     environment: { lede: t.envLede, nums: t.envNums.map(fig) },
+    // The panel's own lines for water and air: the figures, with the ground and the year they cover.
+    water: water(s),
+    air: s.living?.air?.pm25 ?? null,
     council: { lede: t.councilLede, nums: t.councilNums.map(fig), muni: t.muniName },
     updated: meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year,
   };

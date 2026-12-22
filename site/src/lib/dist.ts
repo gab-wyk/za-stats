@@ -97,7 +97,7 @@ export const DIST = {
   residents: { unit: "residents", get: (s) => s.area?.population, better: null, log: true },
   density: { unit: "people per km²", get: (s) => s.area?.density, better: null, log: true },
   commute: {
-    unit: "minutes' drive to the nearest city centre",
+    unit: "minutes' drive to the nearest business centre",
     get: (s) => s.living?.commute?.min,
     better: "low",
     log: true,
@@ -165,7 +165,7 @@ export const DIST = {
     of: "water authorities",
   },
   "water-cuts": {
-    unit: "% of homes with 2-day water cuts",
+    unit: "% of homes without water for 2 days or more",
     get: (s) => s.municipality?.residents?.water_cut_48h,
     better: "low",
     by: (s) => s.municipality?.residents?.name,

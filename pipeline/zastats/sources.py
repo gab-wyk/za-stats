@@ -114,7 +114,12 @@ REGISTRY: tuple[Source, ...] = (
         step="areas",
         workflow="area-data.yml",
         refresh="yearly",
-        outputs=(C + "areas.csv", C + "areas.geojson", C + "area_population.csv"),
+        outputs=(
+            C + "areas.csv",
+            C + "areas.geojson",
+            C + "area_population.csv",
+            C + "area_munis.csv",  # each precinct's municipality, from the people grid and ward outlines
+        ),
     ),
     # ---------------------------------------------------------------- people and land
     Source(

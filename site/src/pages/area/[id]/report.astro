@@ -93,7 +93,10 @@ const glance: PlacedFig[] = [
   ...(s.area?.density
     ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
     : []),
-  ...t.livingNums.filter((k) => !k.label.startsWith("Residents")).map(place),
+  // The whole report is about the area, so the drive needn't say where it starts.
+  ...t.livingNums
+    .filter((k) => !k.label.startsWith("Residents"))
+    .map((k) => place({ ...k, label: k.label.replace(" from the main centre of the area", "") })),
 ];
 
 // The same five ratings as the area page, then the crime trend (a category, so no meter).

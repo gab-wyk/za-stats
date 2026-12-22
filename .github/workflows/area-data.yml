@@ -54,6 +54,8 @@ jobs:
         run: python -m zastats osm-places
       - name: Precinct shapes
         run: python -m zastats areas
+      - name: The municipality most residents of each precinct live in
+        run: python -m zastats area-munis
       - name: Police station pins (OpenStreetMap, else inside the official precinct)
         id: station_points
         continue-on-error: true
@@ -185,6 +187,7 @@ jobs:
             data/canonical/stations.csv
             data/canonical/areas.geojson
             data/canonical/areas.csv
+            data/canonical/area_munis.csv
             data/canonical/area_population.csv
             data/canonical/amenities.csv
             data/canonical/amenity_points.parquet

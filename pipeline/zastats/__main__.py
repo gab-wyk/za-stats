@@ -9,6 +9,7 @@ nightlight-tiles  map tiles of SUPR-NTL light over South Africa
 population-tiles  map tiles of where people live (WorldPop 100 m)
 grid       people by age and land cover, as COGs the site range-reads (WorldPop, ESA WorldCover)
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
+area-munis  the municipality most of each precinct's residents live in (needs areas and grid)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
@@ -134,6 +135,13 @@ def cmd_areas(args: argparse.Namespace) -> int:
     from . import areas
 
     print(json.dumps(areas.run(args.out, args.raw, gpkg=args.gpkg), indent=2))
+    return 0
+
+
+def cmd_area_munis(args: argparse.Namespace) -> int:
+    from . import area_munis
+
+    print(json.dumps(area_munis.run(args.out), indent=2))
     return 0
 
 
@@ -285,6 +293,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.set_defaults(func=cmd_areas)
 
+    p = sub.add_parser("area-munis", help="municipality most residents of each precinct live in")
+    p.set_defaults(func=cmd_area_munis)
     p = sub.add_parser("amenities")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.add_argument("--reassign", action="store_true", help="re-count saved points against new areas, no download")

@@ -50,18 +50,27 @@ export function sewageLine(sq: SewageQuality | null | undefined): string {
 
 export function serviceLede(s: Station, _meta: AreaMeta | null): string {
   const r = s.municipality?.residents;
+  // Whether the taps run comes first: a good quality score says nothing about cuts.
   const parts = [
-    waterLine(s.municipality?.water_quality),
-    sewageLine(s.municipality?.sewage_quality),
     r?.water_cut_48h !== null && r?.water_cut_48h !== undefined
       ? `In ${residentsWhere(r)}, ${n0(r.water_cut_48h)} in 100 households had their water cut for two days or more in a year.`
       : "",
+    waterLine(s.municipality?.water_quality),
+    sewageLine(s.municipality?.sewage_quality),
   ];
   return parts.filter(Boolean).join(" ");
 }
 
 export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   const out: KeyNum[] = [];
+  const r = s.municipality?.residents;
+  if (r?.water_cut_48h !== null && r?.water_cut_48h !== undefined)
+    out.push({
+      value: `${n0(r.water_cut_48h)}%`,
+      label: `${residentsWhere(r).replace(/^the /, "")} (all of it): homes without water for 2+ days in a year`,
+      dist: "water-cuts",
+      v: r.water_cut_48h,
+    });
   const wq = s.municipality?.water_quality;
   if (wq?.blue !== null && wq?.blue !== undefined)
     out.push({
@@ -77,14 +86,6 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
       label: `${wsaShort(sq.wsa)}: Green Drop sewage treatment score, ${meta?.sewage_quality?.audit ?? ""} audit`,
       dist: "green",
       v: sq.green,
-    });
-  const r = s.municipality?.residents;
-  if (r?.water_cut_48h !== null && r?.water_cut_48h !== undefined)
-    out.push({
-      value: `${n0(r.water_cut_48h)}%`,
-      label: `${residentsWhere(r).replace(/^the /, "")} (all of it): homes with 2-day water cuts`,
-      dist: "water-cuts",
-      v: r.water_cut_48h,
     });
   const c = s.living?.clinics;
   if (c?.nearest_km !== null && c?.nearest_km !== undefined)
@@ -165,7 +166,7 @@ export function driveTime(min: number): string {
 export function commuteLine(l: Living | null | undefined): string {
   const c = l?.commute;
   if (!c?.hub) return "";
-  return `${c.hub} is about ${driveTime(c.min)} away by car on an empty road.`;
+  return `${c.hub} is about ${driveTime(c.min)} by car from the main centre of the area, on an empty road.`;
 }
 
 export function internetLine(l: Living | null | undefined, meta: AreaMeta | null): string {
