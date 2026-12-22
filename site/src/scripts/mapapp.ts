@@ -95,7 +95,7 @@ interface SpotData {
     to: string;
     year: string;
   };
-  schools: { nums: Fig[]; word: string | null };
+  schools: { nums: Fig[]; word: string | null; unplaced: boolean };
   living: { lede: string; nums: Fig[] };
   services: { lede: string; nums: Fig[] };
   environment: { lede: string; nums: Fig[] };
@@ -137,7 +137,7 @@ interface State {
   a: Spot | null;
   b: Spot | null;
   topic: string | null;
-  /** The metro or province open in the "All areas" panel. */
+  /** The metro or province open in the "All precincts" panel. */
   g?: string | null;
 }
 
@@ -188,26 +188,13 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const metres = (m: number) => (m >= 1000 ? `${num(m / 1000, 1)} km` : `${Math.round(m / 10) * 10} m`);
 const round5 = (x: number) => String(Math.round(x * 1e5) / 1e5);
 
-/** A strip that places a figure among all areas: worse on the left, better on the right. */
-function strip(f: Fig, mini = false): HTMLElement | null {
-  if (f.at === undefined) return null;
-  const s = el("span", `mx-strip${mini ? " mx-strip-mini" : ""} tone-${f.tone ?? "fair"}`);
-  s.setAttribute("aria-hidden", "true");
-  const dot = el("span", "mx-strip-dot");
-  dot.style.left = `${Math.max(3, Math.min(97, f.at))}%`;
-  s.append(el("span", "mx-strip-mid"), dot);
-  return s;
-}
-
 /* ------------------------------------------------------------------ topics */
 
 interface Topic {
   key: string;
   title: string;
-  /** The one-line answer in the list, or null while it is still being read. */
-  answer(i: SpotInfo): string | null;
-  /** The figure whose strip shows beside the answer. */
-  lead?(i: SpotInfo): Fig | null;
+  /** What to say while there is nothing to show: still reading, or why it can't be read. Null when there is. */
+  blank(i: SpotInfo): string | null;
   how: string;
   caveat?: string;
 }
@@ -215,7 +202,6 @@ interface Topic {
 const tile = (i: SpotInfo, key: string) => i.data?.tiles.find((t) => t.key === key) ?? null;
 /** A rating inside a sentence: "No SAPS figures" keeps its capitals. */
 const lowerWord = (s: string | null) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : "no figure");
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** A school from the Department of Basic Education list (colleges and the like come from OpenStreetMap). */
 const isDbeSchool = (p: NearbyPlace) =>
   p.group === "learning" && /^((Primary|Secondary|Combined) school|School)\b/.test(p.category);
@@ -232,11 +218,13 @@ interface Fact {
 /** Fewer cases than this make a rate that jumps about from year to year: the count is shown alone. */
 const MIN_CASES = 10;
 
+const casesText = (n: number) => `${num(n)} ${n === 1 ? "case" : "cases"}`;
+
 /** One crime against the SA rate per resident, or its count where there are too few to compare. */
 function crimeFact(d: SpotData, key: string, label: string, note: (cases: string) => string): Fact | null {
   const r = d.crime.ratios.find((x) => x.key === key);
   if (!r) return null;
-  const cases = r.count === null ? "" : `${num(r.count)} ${r.count === 1 ? "case" : "cases"}`;
+  const cases = r.count === null ? "" : casesText(r.count);
   if (r.count !== null && r.count < MIN_CASES)
     return { label, sub: `In ${d.crime.year}, too few to compare`, value: cases };
   return {
@@ -269,7 +257,7 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
     }
     case "cars":
       return d
-        ? crimeFact(d, "theft-from-motor-vehicle", "Theft from cars", (n) => `${n}; visitors’ cars count too`)
+        ? crimeFact(d, "theft-from-motor-vehicle", "Theft from cars", (n) => `${n}, visitors’ cars included`)
         : noData;
     case "burglary":
       return d
@@ -279,7 +267,7 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
       if (i.drive)
         return {
           label: `Drive to ${i.drive.hub.name}`,
-          sub: `${num(i.drive.metres / 1000, 1)} km from this spot, no traffic`,
+          sub: `${num(i.drive.metres / 1000, 1)} km from this spot, without traffic`,
           value: minutes(i.drive.seconds),
         };
       if (!i.failed.has("drive")) return undefined;
@@ -288,13 +276,15 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
       return f
         ? {
             label: `Drive to ${f.hub}`,
-            sub: "From the precinct’s centre, no traffic",
+            sub: "From the precinct’s centre, without traffic",
             value: f.value,
           }
         : null;
     }
     case "schools":
       if (!i.places) return i.failed.has("places") ? null : undefined;
+      if (d?.schools.unplaced && !schoolsNear(i).length)
+        return { label: "Schools", sub: `No locations published for ${d.province}`, value: "Not known" };
       return {
         label: "Schools",
         sub: `Within ${RADIUS} m of this spot`,
@@ -381,7 +371,7 @@ const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route">
   council: "muni",
 };
 
-/** The metros' codes on the district outlines, and their slugs in the "All areas" lists. */
+/** The metros' codes on the district outlines, and their slugs in the "All precincts" lists. */
 const METRO_SLUG: Record<string, string> = {
   CPT: "cape-town",
   JHB: "johannesburg",
@@ -409,122 +399,93 @@ const FACTS = [
 ] as const;
 type FactKey = (typeof FACTS)[number][0];
 
+const READING = "Reading…";
+/** Topics whose figures come with the precinct's own file. */
+const precinctBlank = (i: SpotInfo) =>
+  i.data ? null : i.failed.has("data") ? "This spot is not in a police precinct." : READING;
+
 const TOPICS: Topic[] = [
   {
     key: "around",
-    title: `Within ${RADIUS} m`,
-    answer: (i) => {
-      if (i.failed.has("places")) return "Couldn't read the places just now";
-      if (!i.places) return null;
-      const shop = i.places.all
-        .filter((p) => p.group === "groceries")
-        .sort((a, b) => a.distanceM - b.distanceM)[0];
-      return `${num(i.places.total)} places${shop ? ` · nearest grocery ${metres(shop.distanceM)}` : ""}`;
-    },
-    how: "Places mapped on OpenStreetMap, read for this spot when you open it; schools from the Department of Basic Education list. A place that isn't mapped isn't counted.",
+    title: "Shops and other places",
+    blank: (i) =>
+      i.failed.has("places") ? "The places couldn't be read just now." : i.places ? null : READING,
+    how: "Places come from OpenStreetMap, schools from the Department of Basic Education's list. A place nobody has mapped is not counted.",
   },
   {
     key: "crime",
     title: "Recorded crime",
-    answer: (i) => {
-      if (!i.data) return i.failed.has("data") ? "No police precinct here" : null;
-      const v = tile(i, "violent");
-      const p = tile(i, "property");
-      if (i.data.status === "no_data") return "SAPS publishes no figures for this police precinct";
-      return `Violent: ${lower(v?.word ?? "no figure")} · break-ins: ${lower(p?.word ?? "no figure")}`;
-    },
-    lead: (i) => i.data?.crime.nums[0] ?? null,
-    how: "SAPS crime statistics, per police precinct, divided by Census 2022 residents and compared with every other police precinct.",
+    blank: (i) =>
+      i.data?.status === "no_data"
+        ? "SAPS publishes no crime figures for this police precinct."
+        : precinctBlank(i),
+    how: "SAPS case counts, divided by the residents Census 2022 counted in the precinct.",
     caveat:
-      "SAPS publishes crime for each police precinct as a whole, never for a street or address. These figures are for the whole police precinct, not this spot alone, and count only what people reported.",
+      "SAPS publishes crime for a whole police precinct, never for a street or address. Only crimes reported to the police are counted.",
   },
   {
     key: "schools",
     title: "Schools",
-    answer: (i) => {
-      if (!i.places && !i.data) return null;
-      const n = schoolsNear(i).length;
-      const t = tile(i, "schools");
-      return `${n} within ${RADIUS} m${t ? ` · area: ${lower(t.word)}` : ""}`;
-    },
-    lead: (i) => i.data?.schools.nums.find((f) => f.at !== undefined) ?? null,
-    how: "The Department of Basic Education's list of schools, with matric results from its latest National Senior Certificate report.",
-    caveat:
-      "A pass rate says how many passed, not how well, and schools in the area may draw learners from far away.",
+    blank: (i) => (i.places || i.data ? null : READING),
+    how: "The Department of Basic Education's list of schools, and its latest matric results for each school.",
+    caveat: "Children often go to school outside the precinct they live in.",
   },
   {
     key: "people",
-    title: "People",
-    answer: (i) => {
-      if (i.failed.has("grid")) return "Couldn't read the population grid";
-      const p = i.grid?.people;
-      if (!p) return null;
-      return `About ${num(Math.round(p.people / 10) * 10)} within ${RADIUS} m · ${num(Math.round(p.perKm2 / 10) * 10)} per km²`;
-    },
-    how: "A population grid of about 250 m cells, summed inside the circle. Grids spread census counts over buildings, so treat a small circle as an estimate.",
+    title: "People living here",
+    blank: (i) =>
+      i.failed.has("grid")
+        ? "The population grid couldn't be read just now."
+        : i.grid?.people
+          ? null
+          : READING,
+    how: "WorldPop spreads the census count over buildings on a fine grid; the cells inside the circle are added up. For a circle this small, treat the result as an estimate.",
   },
   {
     key: "living",
     title: "Getting around",
-    answer: (i) =>
-      i.data
-        ? travelNums(i)
-            .slice(0, 2)
-            .map((f) =>
-              i.drive && f.label.includes("from this spot")
-                ? `${f.value} by road to ${i.drive.hub.name}`
-                : /^Drive/.test(f.label)
-                  ? `${f.value} ${lower(shortLabel(f.label))}`
-                  : `${f.label} ${f.value}`,
-            )
-            .join(" · ") || "No figures here"
-        : null,
-    lead: (i) => travelNums(i).find((f) => f.at !== undefined) ?? null,
-    how: "The drive is routed live from this spot on OpenStreetMap roads (OSRM, run by FOSSGIS), to the quickest of the three nearest business centres, at speed limits without traffic; rush hour is often 1.5 to 2 times longer. Hospital, station and shopping centre are straight-line distances from the area's main centre.",
+    blank: precinctBlank,
+    how: "The drive follows OpenStreetMap roads from this spot to the quickest of the three nearest business centres, at the speed limit. At rush hour it often takes 1,5 to 2 times as long. Other distances are straight lines.",
   },
   {
     key: "services",
-    title: "Water, sewage and services",
-    answer: (i) => (i.data ? firstSentence(i.data.services.lede) || "No figures here" : null),
-    lead: (i) => i.data?.services.nums[0] ?? null,
-    how: "Blue Drop and Green Drop reports (Department of Water and Sanitation), Census 2022 household services, and the General Household Survey.",
+    title: "Water and sewage",
+    blank: precinctBlank,
+    how: "Water cuts come from Stats SA's General Household Survey, which covers a whole metro or province. The scores are the Department of Water and Sanitation's.",
   },
   {
     key: "environment",
     title: "Air, flood and climate",
-    answer: (i) => (i.data ? firstSentence(i.data.environment.lede) || "No figures here" : null),
-    lead: (i) => i.data?.environment.nums[0] ?? null,
-    how: "Fine dust (PM2.5) from satellite estimates (Washington University), flood zones from a global flood model, and long-term climate averages.",
+    blank: precinctBlank,
+    how: "Fine dust (PM2.5) is estimated from satellites by Washington University, flood zones by a global flood model. Climate figures are averages for 1981 to 2010. All are averages over the precinct.",
   },
   {
     key: "council",
     title: "Council",
-    answer: (i) => (i.data ? firstSentence(i.data.council.lede) : null),
-    lead: (i) => i.data?.council.nums[0] ?? null,
-    how: "Auditor-General municipal audit outcomes and National Treasury municipal finance data. These describe the whole municipality.",
+    blank: precinctBlank,
+    how: "Audit outcomes are the Auditor-General's, finances the National Treasury's. They describe the whole municipality.",
   },
   {
     key: "ward",
     title: "Ward and elections",
-    answer: (i) => {
-      if (i.failed.has("wards")) return "Couldn't read the ward results";
-      if (!i.wards) return null;
-      const w = latestWard(i);
-      if (!w) return "No ward found here";
-      const top = w.parties[0];
-      return `Ward ${String(w.wardId).slice(-3).replace(/^0+/, "")} · ${top ? `${partyLabel(partyName(top.party))} ${num(top.share * 100, 0)}%` : ""}`;
-    },
-    how: "Electoral Commission results per voting district, added up inside the ward under the pin.",
+    blank: (i) =>
+      i.failed.has("wards")
+        ? "The ward results couldn't be read just now."
+        : !i.wards
+          ? READING
+          : latestWard(i)
+            ? null
+            : "No ward was found at this spot.",
+    how: "Electoral Commission results for each voting district, added up for the ward this spot is in.",
   },
 ];
 
-/** Getting around: the area's key figures without the head count, which People covers. */
 /** The drive from the spot itself, routed live, in the same shape as the area's figures. */
 function driveFig(i: SpotInfo): Fig | null {
   if (!i.drive) return null;
   return {
     value: minutes(i.drive.seconds),
-    label: `Drive to ${i.drive.hub.name} from this spot (${num(i.drive.metres / 1000, 1)} km), no traffic`,
+    label: `Drive to ${i.drive.hub.name} from this spot (${num(i.drive.metres / 1000, 1)} km), without traffic`,
   };
 }
 function travelNums(i: SpotInfo): Fig[] {
@@ -545,18 +506,8 @@ function factText(label: string, sub: string): HTMLElement {
 /** The precinct's own drive time, from its main centre: only for when a live route can't be had. */
 function areaDrive(i: SpotInfo): { hub: string; value: string } | null {
   const f = i.data?.living.nums.find((n) => /^Drive to /.test(n.label));
-  const hub = f && /^Drive to (.+?) from the main centre/.exec(f.label)?.[1];
+  const hub = f && /^Drive to (.+?) from the precinct/.exec(f.label)?.[1];
   return f && hub ? { hub, value: f.value } : null;
-}
-
-function firstSentence(s: string): string {
-  const m = /^(.+?[.!?])(\s|$)/.exec(s.trim());
-  return (m?.[1] ?? s).replace(/\.$/, "");
-}
-function shortLabel(label: string): string {
-  return label
-    .replace(/ from the main centre of the area, no traffic$/, "")
-    .replace(/^Home internet, average speed test$/, "home internet");
 }
 
 /* ------------------------------------------------------------------ the app */
@@ -949,7 +900,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "places",
       label: "Places near the spot",
-      note: "Shops, schools, clinics and more within 500 m, by kind",
+      note: "Shops, schools, clinics and more within 500 m",
       group: "data",
       ids: () => ["place-clusters", "place-cluster-count", "place-icons", "place-labels", "selected-ring"],
       on: true,
@@ -958,7 +909,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "circle",
       label: `${RADIUS} m circle`,
-      note: "The walk-around area the counts cover; the rest of the map fades",
+      note: "What “within 500 m” covers",
       group: "data",
       ids: () => ["buffer-line", "focus-dim"],
       on: true,
@@ -966,8 +917,8 @@ export async function initMapApp(): Promise<void> {
     },
     {
       key: "police",
-      label: "Area a figure covers",
-      note: "The police precinct (SAPS), or the ward or municipality of the open figure",
+      label: "What the open figure covers",
+      note: "The outline of its police precinct, ward or municipality",
       group: "data",
       ids: () => ["police-line", "police-fill", "scope-line"],
       on: true,
@@ -976,7 +927,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "provinces",
       label: "Provinces, districts and borders",
-      note: "Official outlines (Municipal Demarcation Board)",
+      note: "From the Municipal Demarcation Board",
       group: "data",
       ids: () => ["prov-line", "dist-line", "country-line", "prov-fill", "dist-fill"],
       on: true,
@@ -985,7 +936,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "people",
       label: "People per km²",
-      note: "Where people live, on a 100 m grid (WorldPop 2026)",
+      note: "Where people live (WorldPop 2026)",
       group: "data",
       ids: () => ["pop"],
       on: false,
@@ -994,8 +945,8 @@ export async function initMapApp(): Promise<void> {
     },
     {
       key: "compare",
-      label: "Compare areas",
-      note: "Colour every police precinct in South Africa by one measure",
+      label: "Compare precincts",
+      note: "Every police precinct, coloured by one figure",
       group: "data",
       ids: () => ["compare-fill", "compare-line"],
       on: false,
@@ -1005,7 +956,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "lights",
       label: "Lights at night",
-      note: "Light seen from space: where activity is after dark (SUPR-NTL)",
+      note: "Seen from space (SUPR-NTL)",
       group: "data",
       ids: () => ["ntl"],
       on: false,
@@ -1106,18 +1057,18 @@ export async function initMapApp(): Promise<void> {
               el(
                 "p",
                 undefined,
-                `Around your spot, nights are brighter than in ${at.areaLights}% of police precincts.`,
+                `Around your spot, nights are brighter than in ${at.areaLights}% of precincts.`,
               ),
             );
         }
         if (on?.key === "people" && pop) {
-          keyCard.append(legendBar(pop.stops, ["10", "1,000", "20,000+ per km²"]));
+          keyCard.append(legendBar(pop.stops, ["10", "1 000", "20 000+ per km²"]));
           if (at?.areaDensity != null)
             keyCard.append(
               el(
                 "p",
                 undefined,
-                `Your spot's police precinct: about ${num(at.areaDensity, 0)} people per km².`,
+                `Average for this police precinct: ${num(at.areaDensity, 0)} people per km².`,
               ),
             );
         }
@@ -2193,7 +2144,7 @@ export async function initMapApp(): Promise<void> {
       s.view === "start" || s.view === "static"
         ? ""
         : s.view === "browse"
-          ? "All areas"
+          ? "All precincts"
           : s.view === "group"
             ? (views.group.querySelector("h2")?.textContent ?? "")
             : s.view === "compare" && s.a && s.b
@@ -2315,7 +2266,7 @@ export async function initMapApp(): Promise<void> {
   const toStart = () => go({ view: "start", a: null, b: null, topic: null });
 
   function browseView(v: HTMLElement) {
-    backBar(v, "All areas", () => (history.length > 1 ? history.back() : toStart()), "Back to the map");
+    backBar(v, "All precincts", () => (history.length > 1 ? history.back() : toStart()), "Back to the map");
     v.append(el("p", "mx-answer", "Pick a city or province to see every police precinct in it."));
     void loadBrowse().then((b) => {
       if (!b || current.view !== "browse") return;
@@ -2331,7 +2282,7 @@ export async function initMapApp(): Promise<void> {
           btn.type = "button";
           btn.append(
             el("span", "mx-fact-label", g.name),
-            el("span", "mx-fact-value", `${num(g.ids.length)} areas`),
+            el("span", "mx-fact-value", `${num(g.ids.length)} precincts`),
           );
           btn.addEventListener("click", () =>
             go({ view: "group", a: null, b: null, topic: null, g: g.slug }),
@@ -2351,10 +2302,15 @@ export async function initMapApp(): Promise<void> {
       if (current.view !== "group" || current.g !== slug) return;
       const g = b?.groups.find((x) => x.slug === slug);
       if (!b || !g) {
-        backBar(bar, "Not found", () => go({ view: "browse", a: null, b: null, topic: null }), "All areas");
+        backBar(
+          bar,
+          "Not found",
+          () => go({ view: "browse", a: null, b: null, topic: null }),
+          "All precincts",
+        );
         return;
       }
-      backBar(bar, g.name, () => go({ view: "browse", a: null, b: null, topic: null }), "All areas");
+      backBar(bar, g.name, () => go({ view: "browse", a: null, b: null, topic: null }), "All precincts");
       const rows = g.ids
         .map((id) => ({ id, a: b.areas[id] }))
         .filter((x): x is { id: string; a: Browse["areas"][string] } => Boolean(x.a))
@@ -2371,12 +2327,10 @@ export async function initMapApp(): Promise<void> {
       );
       const find = el("input", "field mx-filter");
       find.type = "search";
-      find.placeholder = `Find an area in ${g.name}`;
+      find.placeholder = `Find a precinct in ${g.name}`;
       find.setAttribute("aria-label", find.placeholder);
       v.append(find);
-      v.append(
-        el("p", "small muted", "Recorded crime per resident, against the SA rate. Tap an area to open it."),
-      );
+      v.append(el("p", "small muted", "Recorded crime per resident, against the SA rate."));
       const ul = el("ul", "mx-areas");
       for (const x of rows) {
         const li = el("li");
@@ -2386,10 +2340,10 @@ export async function initMapApp(): Promise<void> {
         const text = el("span", "mx-area-text");
         text.append(
           el("span", "mx-area-name", x.a.n),
-          ...(x.a.v || x.a.p
+          ...(x.a.v
             ? [
                 el("span", "mx-area-sub", `Violent crime: ${lowerWord(x.a.v)}`),
-                el("span", "mx-area-sub", `Break-ins and car crime: ${lowerWord(x.a.p)}`),
+                ...(x.a.p ? [el("span", "mx-area-sub", x.a.p)] : []),
               ]
             : [el("span", "mx-area-sub", x.a.d)]),
         );
@@ -2412,7 +2366,7 @@ export async function initMapApp(): Promise<void> {
     const d = i.data;
     backBar(v, d ? d.name : "Full profile", backToSpot, "Back to this spot");
     if (!d) {
-      v.append(el("p", "mx-answer", i.failed.has("data") ? "No police precinct here" : "Reading…"));
+      v.append(el("p", "mx-answer", precinctBlank(i) ?? READING));
       return;
     }
     v.append(
@@ -2422,31 +2376,24 @@ export async function initMapApp(): Promise<void> {
         `${d.name} police precinct, ${d.muni ? `${d.muni}, ` : ""}${d.province}${d.population ? ` · ${num(Math.round(d.population / 100) * 100)} residents (Census 2022)` : ""}`,
       ),
     );
-    if (d.tiles.length) {
-      const ul = el("ul", "mx-facts");
-      for (const t of d.tiles) {
-        const li = el("li");
-        const row = el("div", "mx-fact");
-        row.append(el("span", "mx-fact-label", t.label), el("span", "mx-fact-value", t.word));
-        li.append(row);
-        ul.append(li);
-      }
-      v.append(ul);
-    }
-    const section = (title: string, lede: string | null, list: Fig[]) => {
+    /** Crime, travel and the council open with a sentence; elsewhere the figures come first and the note after. */
+    const section = (title: string, lede: string | null, list: Fig[], noteAfter = false) => {
       if (!lede && !list.length) return;
       v.append(el("h3", undefined, title));
-      if (lede) v.append(el("p", "mx-lede", lede));
+      const text = lede ? [el("p", "mx-lede", lede)] : [];
+      if (!noteAfter) v.append(...text);
       figs(v, list);
+      if (noteAfter) v.append(...text);
     };
-    section(`Recorded crime, ${d.crime.year}`, d.crime.lede, d.crime.nums);
+    // The list below has every crime's count and rate, and the categories further down both years.
+    section(`Recorded crime, ${d.crime.year}`, d.crime.lede, d.crime.ratios.length ? [] : d.crime.nums);
     if (d.crime.ratios.length) {
       const ul = el("ul", "mx-facts");
       for (const r of d.crime.ratios) {
         const li = el("li");
         const row = el("div", "mx-fact");
         row.append(
-          el("span", "mx-fact-label", `${r.label}${r.count !== null ? `, ${num(r.count)} cases` : ""}`),
+          el("span", "mx-fact-label", `${r.label}${r.count !== null ? `, ${casesText(r.count)}` : ""}`),
           el(
             "span",
             "mx-fact-value",
@@ -2458,24 +2405,22 @@ export async function initMapApp(): Promise<void> {
       }
       v.append(ul);
     }
-    section("Schools", d.schools.word, d.schools.nums);
+    const notes = el("div");
+    v.append(notes);
+    section("Schools", d.schools.word, d.schools.nums, true);
     // The live drive from the spot stands in for the precinct's own, so the profile and the spot agree.
-    section(
-      "Getting around",
-      i.drive
-        ? d.living.lede.replace(/[^.]* by car from the main centre of the area[^.]*\.\s*/, "")
-        : d.living.lede,
-      [...d.living.nums.filter((f) => /^Residents/.test(f.label)), ...travelNums(i)],
-    );
-    section("Water, sewage and services", d.services.lede, d.services.nums);
-    section("Air, flood and climate", d.environment.lede, d.environment.nums);
+    section("Getting around", d.living.lede, travelNums(i));
+    section("Water and sewage", d.services.lede, d.services.nums, true);
+    section("Air, flood and climate", d.environment.lede, d.environment.nums, true);
     section(`Council${d.council.muni ? `: ${d.council.muni}` : ""}`, d.council.lede, d.council.nums);
     const more = el("div", "mx-more");
     v.append(more);
     void loadProfile(d.id).then((p) => {
-      if (p) profileMore(more, p);
+      if (!p) return;
+      for (const n of p.notes) notes.append(el("p", "mx-lede", n));
+      profileMore(more, p);
     });
-    const foot = el("p", "small muted", `Figures updated ${d.updated}. `);
+    const foot = el("p", "small muted", `Crime figures to ${d.updated}. `);
     const link = (text: string, page: string) => {
       const a = el("a", undefined, text);
       a.href = `${areaUrl(d.id)}${page}/`;
@@ -2528,7 +2473,6 @@ export async function initMapApp(): Promise<void> {
       d.append(el("summary", undefined, title), ...inside);
       v.append(d);
     };
-    for (const n of p.notes) v.append(el("p", "small muted", n));
     if (p.years.length) {
       fold(
         "Serious crime, year by year",
@@ -2544,7 +2488,7 @@ export async function initMapApp(): Promise<void> {
         ...p.categories.map((g) =>
           table(
             g.group,
-            ["Cases", p.previous, p.latest],
+            ["Crime", p.previous, p.latest],
             g.rows.map(([label, before, now]) => [label, num(before), num(now)]),
           ),
         ),
@@ -2554,7 +2498,7 @@ export async function initMapApp(): Promise<void> {
       fold(
         "Every school",
         table(
-          `Department of Basic Education list${p.schoolYear ? `. Matric pass rate, ${p.schoolYear}` : ""}`,
+          p.schoolYear ? `Learners, and matric pass rate in ${p.schoolYear}` : "Learners",
           ["School", "Learners", "Matric"],
           p.schools.map((x) => [
             `${x.name} (${x.what})`,
@@ -2567,7 +2511,7 @@ export async function initMapApp(): Promise<void> {
       fold(
         "What is mapped in the precinct",
         table(
-          "Places on OpenStreetMap; a low count can mean not mapped yet",
+          "From OpenStreetMap, where a low count can mean not mapped yet",
           [],
           p.mapped.map(([label, n]) => [label, num(n)]),
         ),
@@ -2576,7 +2520,7 @@ export async function initMapApp(): Promise<void> {
       fold(
         "How it voted",
         table(
-          "Wards that cover the precinct (IEC)",
+          "All the wards that cover the precinct",
           ["Election", "Turnout", "Leading party"],
           p.votes.map((x) => [x.election, `${num(x.turnout, 0)}%`, `${x.party}, ${num(x.share, 0)}%`]),
         ),
@@ -2674,18 +2618,8 @@ export async function initMapApp(): Promise<void> {
     for (const f of list) {
       const li = el("li");
       li.append(el("span", "mx-fig-value", f.value), el("span", "mx-fig-label", f.label));
-      const st = strip(f);
-      if (st) {
-        const row = el("span", "mx-fig-strip");
-        row.append(
-          el("span", "mx-end small", f.scale === "lowhigh" ? "Low" : "Worse"),
-          st,
-          el("span", "mx-end small", f.scale === "lowhigh" ? "High" : "Better"),
-        );
-        li.append(row);
-      }
-      if (f.standing) li.append(el("span", `mx-fig-standing small tone-${f.tone ?? "fair"}`, f.standing));
-      else if (f.note) li.append(el("span", "mx-fig-standing small", f.note));
+      const beside = f.standing ?? f.note;
+      if (beside) li.append(el("span", "mx-fig-standing small", beside));
       ul.append(li);
     }
     v.append(ul);
@@ -2712,15 +2646,15 @@ export async function initMapApp(): Promise<void> {
     const t = TOPICS.find((x) => x.key === key);
     if (!t) return;
     backBar(v, t.title, backToSpot, "Back to everything here", howInfo(t, i));
-    const ans = t.answer(i);
-    v.append(el("p", "mx-answer", ans ?? "Reading…"));
+    const blank = t.blank(i);
+    if (blank) v.append(el("p", "mx-answer", blank));
     const d = i.data;
     if (key === "around") aroundDetail(v, i);
     if (key === "crime" && d) {
       if (d.crime.lede) v.append(el("p", "mx-lede", d.crime.lede));
       figs(v, d.crime.nums);
       if (d.crime.ratios.length) {
-        v.append(el("h3", undefined, `Per resident, against South Africa (${d.crime.year})`));
+        v.append(el("h3", undefined, `Per resident, against the SA rate, ${d.crime.year}`));
         const ul = el("ul", "mx-ratios");
         for (const r of d.crime.ratios) {
           const li = el("li");
@@ -2737,19 +2671,12 @@ export async function initMapApp(): Promise<void> {
             el(
               "span",
               "mx-ratio-x",
-              r.few ? `${r.count ?? 0} cases` : `${num(r.ratio, r.ratio < 10 ? 1 : 0)}×`,
+              r.few ? casesText(r.count ?? 0) : `${num(r.ratio, r.ratio < 10 ? 1 : 0)}×`,
             ),
           );
           ul.append(li);
         }
-        v.append(
-          ul,
-          el(
-            "p",
-            "small muted",
-            "1× is the South African rate. Bars to the right are higher, to the left lower.",
-          ),
-        );
+        v.append(ul, el("p", "small muted", "1× is the SA rate."));
       }
     }
     if (key === "schools") schoolsDetail(v, i);
@@ -2801,31 +2728,31 @@ export async function initMapApp(): Promise<void> {
         v.append(note);
         if (!i.drive)
           v.append(
-            el(
-              "p",
-              "small muted",
-              "The drive to the nearest business centre is routed live on the site; it couldn't be reached just now.",
-            ),
+            el("p", "small muted", "The route to the nearest business centre couldn't be read just now."),
           );
       }
       if (d) {
         const rest = travelNums(i).filter((f) => !f.label.includes("from this spot"));
         if (rest.length) {
-          v.append(el("h3", undefined, `From the ${d.name} precinct's main centre`));
-          figs(v, rest);
+          v.append(el("h3", undefined, `From the centre of the ${d.name} precinct`));
+          figs(
+            v,
+            rest.map((f) => ({ ...f, label: f.label.replace(" from the precinct’s centre", "") })),
+          );
         }
       }
     }
     if (key === "services" && d) {
-      v.append(el("p", "mx-lede", d.services.lede));
       figs(v, d.services.nums);
+      if (d.services.lede) v.append(el("p", "mx-lede", d.services.lede));
     }
     if (key === "environment" && d) {
-      v.append(el("p", "mx-lede", d.environment.lede));
       figs(v, d.environment.nums);
+      if (d.environment.lede) v.append(el("p", "mx-lede", d.environment.lede));
     }
     if (key === "council" && d) {
-      v.append(el("p", "mx-lede", d.council.lede));
+      if (d.council.muni) v.append(el("h3", undefined, d.council.muni));
+      if (d.council.lede) v.append(el("p", "mx-lede", d.council.lede));
       figs(v, d.council.nums);
     }
     if (key === "ward") wardDetail(v, i);
@@ -2838,7 +2765,13 @@ export async function initMapApp(): Promise<void> {
       const f = FAMILY_OF[p.group] ?? "other";
       counts.set(f, [...(counts.get(f) ?? []), p]);
     }
-    v.append(el("p", "small muted", "Tap a group to show only those places on the map."));
+    v.append(
+      el(
+        "p",
+        "small muted",
+        `${num(i.places.total)} ${i.places.total === 1 ? "place" : "places"} within ${RADIUS} m. Tap a group to see only those on the map.`,
+      ),
+    );
     const ul = el("ul", "mx-fams");
     for (const f of FAMILIES) {
       const list = counts.get(f.key) ?? [];
@@ -2894,12 +2827,12 @@ export async function initMapApp(): Promise<void> {
   function schoolsDetail(v: HTMLElement, i: SpotInfo) {
     const near = schoolsNear(i);
     nearestList(v, near, near.length ? `Schools within ${RADIUS} m` : "");
-    if (!near.length && i.places)
-      v.append(el("p", "mx-lede", `No school on the DBE list is within ${RADIUS} m.`));
+    if (!near.length && i.places && !i.data?.schools.unplaced)
+      v.append(el("p", "mx-lede", `There is no school within ${RADIUS} m.`));
     if (i.data) {
       v.append(el("h3", undefined, `The ${i.data.name} police precinct`));
-      if (i.data.schools.word) v.append(el("p", "small muted", i.data.schools.word));
       figs(v, i.data.schools.nums);
+      if (i.data.schools.word) v.append(el("p", "mx-lede", i.data.schools.word));
     }
   }
 
@@ -2918,7 +2851,7 @@ export async function initMapApp(): Promise<void> {
         el(
           "p",
           "small muted",
-          `The whole ${i.data.name} police precinct: ${num(i.data.population)} residents (Census 2022).`,
+          `The whole ${i.data.name} police precinct had ${num(Math.round(i.data.population / 100) * 100)} residents in Census 2022.`,
         ),
       );
   }
@@ -2927,13 +2860,11 @@ export async function initMapApp(): Promise<void> {
     for (const r of i.wards?.results ?? []) {
       const w = r.ward;
       if (!w) continue;
-      v.append(el("h3", undefined, `${r.election.title}`));
       v.append(
-        el(
-          "p",
-          "small muted",
-          `Ward ${String(w.wardId).slice(-3).replace(/^0+/, "")} · ${num(w.turnoutPct, 0)}% turnout of ${num(w.registered)} registered`,
-        ),
+        el("h3", undefined, `Ward ${String(w.wardId).slice(-3).replace(/^0+/, "")}, ${r.election.title}`),
+      );
+      v.append(
+        el("p", "small muted", `${num(w.turnoutPct, 0)}% of ${num(w.registered)} registered voters voted.`),
       );
       const ul = el("ul", "mx-parties");
       for (const p of w.parties.slice(0, 4)) {
@@ -2985,7 +2916,7 @@ export async function initMapApp(): Promise<void> {
       el(
         "p",
         "small muted",
-        `${f.label}. ${isDbeSchool(p) ? "From the Department of Basic Education school list." : "Mapped on OpenStreetMap."}`,
+        `${f.label}. ${isDbeSchool(p) ? "From the Department of Basic Education's list." : "From OpenStreetMap."}`,
       ),
     );
   }
@@ -3096,7 +3027,7 @@ export async function initMapApp(): Promise<void> {
       el(
         "p",
         "small muted",
-        "Crime is for each spot's whole police precinct, per resident. Drives are without traffic.",
+        "Crime is per resident, for each spot's whole police precinct. Drives are without traffic.",
       ),
     );
     const again = el("button", "btn", "Pick a different second spot");

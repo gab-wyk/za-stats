@@ -43,7 +43,7 @@ const full = new URL(areaUrl(id), Astro.site).href;
         </a>
       </header>
       <p class="small">{verdict(station, card)}</p>
-      {/* The visitor caveat wherever the area page carries it, in the same words. */}
+      {/* The visitor caveat wherever the map carries it, in the same words. */}
       {card.visitor && (
         <p class="small caveat" data-visitor>
           <strong>Visitors and commuters.</strong> {visitorText(station.name, card.visitor)}
@@ -54,11 +54,11 @@ const full = new URL(areaUrl(id), Astro.site).href;
           <strong>Theft from cars.</strong> {carNoteText(station.name, card.carNote)}
         </p>
       )}
-      <Scorecard station={station} card={card} compact />
+      <Scorecard station={station} card={card} />
       <p class="small muted embed-foot">
         SAPS, Census 2022 (Stats SA, own processing), Basic Education and Auditor-General figures, and
-        amenities © OpenStreetMap contributors (ODbL), compared with South Africa as a whole. Data to {dataTo}
-        .{" "}
+        amenities © OpenStreetMap contributors (ODbL), for the whole {name} police precinct. Crime figures to{" "}
+        {dataTo}.{" "}
         <a href={full} target="_blank" rel="noopener">
           za-stats
         </a>

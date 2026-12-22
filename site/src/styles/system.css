@@ -237,28 +237,6 @@ summary {
   padding: 0 var(--s3);
 }
 
-/* ---- the rating mark: five steps, filled up to the area's own ---- */
-.meter {
-  display: inline-grid;
-  grid-template-columns: repeat(5, 1rem);
-  gap: 3px;
-  align-items: center;
-}
-.meter i {
-  display: block;
-  height: 0.5rem;
-  background: var(--line);
-}
-.meter .on {
-  background: var(--ink-2);
-}
-.meter.tone-good .on {
-  background: var(--good);
-}
-.meter.tone-poor .on {
-  background: var(--poor);
-}
-
 /* ---- tables ---- */
 table {
   width: 100%;

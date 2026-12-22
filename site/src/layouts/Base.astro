@@ -39,12 +39,12 @@ const noindex =
   (areaRow !== undefined && !indexable(areaRow as { data_status?: string }));
 const fullTitle =
   title === "za-stats"
-    ? "za-stats: recorded crime, schools and services for any area in South Africa"
+    ? "za-stats: recorded crime, schools and services for any spot in South Africa"
     : `${title} | za-stats`;
 const metaDescription = clip(description);
 const image = new URL(/^https?:/.test(ogImage) ? ogImage : url(ogImage), Astro.site).href;
 const imageAlt =
-  Astro.props.ogImageAlt ?? "za-stats: crime, schools and services for every area in South Africa";
+  Astro.props.ogImageAlt ?? "za-stats: crime, schools and services for any spot in South Africa";
 // The latest month of crime figures: honest about what the data covers, unlike a build date.
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
 // Optional, cookie-free visit counts (GoatCounter); off unless PUBLIC_GOATCOUNTER_CODE is set. The script is

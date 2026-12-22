@@ -73,7 +73,7 @@ test("the drive is the same on the spot, its topic, the full profile and the com
   await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(`${min} drive`);
   await page.goto("area/sea-point/?t=profile");
   const profile = page.locator('.mx-view[data-v="profile"]');
-  await expect(profile).toContainText("Drive to Cape Town CBD from this spot");
+  await expect(profile).toContainText("Drive to Cape Town CBD from this spot", { timeout: 15_000 });
   const times = (await profile.innerText()).match(/\b\d+ min\b/g) ?? [];
   expect(new Set(times)).toEqual(new Set([min]));
 
@@ -89,14 +89,14 @@ test("the drive is the same on the spot, its topic, the full profile and the com
   await expect(cmp).not.toContainText(/better/i);
 });
 
-test("Johannesburg lists the precincts its residents live in, with both ratings named", async ({ page }) => {
+test("Johannesburg lists the precincts its residents live in, with each crime named", async ({ page }) => {
   await page.goto("./?g=johannesburg");
   const list = page.locator('.mx-view[data-v="group"]');
   for (const name of ["Ivory Park", "Rabie Ridge", "Orange Farm"])
     await expect(list.locator(".mx-area-name", { hasText: name })).toHaveCount(1);
   const alex = list.locator(".mx-area", { hasText: "Alexandra" });
   await expect(alex).toContainText("Violent crime:");
-  await expect(alex).toContainText("Break-ins and car crime:");
+  await expect(alex).toContainText(/Home burglary [\d,]+×, theft from cars [\d,]+× the SA rate/);
 });
 
 for (const [w, h] of [

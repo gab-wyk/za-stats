@@ -5,7 +5,6 @@ import {
   headlineWord,
   homeCrimeHigh,
   visitorText,
-  betterShare,
   crimeShare,
   bandLevel,
   bandTone,
@@ -42,12 +41,12 @@ describe("the one rating scale", () => {
     expect(schoolWord(85)).toBe("Very good");
   });
 
-  it("says crime the same way as every reading, 'better/worse than', never 0% or 100%", () => {
-    expect(crimeShare(94)).toBe("Worse than 94% of areas");
-    expect(crimeShare(18)).toBe("Better than 82% of areas");
-    expect(crimeShare(100)).toBe("Worse than 99% of areas");
-    expect(crimeShare(0)).toBe("Better than 99% of areas");
-    expect(betterShare(0, "councils")).toBe("Worse than 99% of councils");
+  it("says crime the same way as every reading, 'higher/lower than', never 0% or 100%", () => {
+    expect(crimeShare(94)).toBe("Higher than 94% of precincts");
+    expect(crimeShare(18)).toBe("Lower than 82% of precincts");
+    expect(crimeShare(100)).toBe("Higher than 99% of precincts");
+    expect(crimeShare(0)).toBe("Lower than 99% of precincts");
+    expect(crimeShare(0, "councils")).toBe("Lower than 99% of councils");
   });
 });
 
@@ -242,7 +241,7 @@ describe("the business-district caveat names only street crimes (Red Team round 
   it("never says the ratings as a whole read high, and says what it does not discount", () => {
     const t = visitorText("Brooklyn", { kind: "nonres", nonres: "commercial" });
     expect(t).not.toMatch(/the ratings read higher/);
-    expect(t).toMatch(/street crimes that fall on visitors \(armed robbery, theft from cars, carjacking\)/);
+    expect(t).toMatch(/Crimes against visitors \(armed robbery, theft from cars, carjacking\)/);
     expect(t).toMatch(/Home burglary, murder, rape and assault are not discounted\.$/);
     expect(visitorText("X", { kind: "light" })).toMatch(/are not discounted\.$/);
   });

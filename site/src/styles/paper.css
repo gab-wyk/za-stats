@@ -331,7 +331,7 @@
 }
 .rp-ratings li {
   display: grid;
-  grid-template-columns: 30mm 37mm 25mm minmax(0, 1fr);
+  grid-template-columns: 34mm 40mm minmax(0, 1fr);
   gap: 3mm;
   align-items: baseline;
   padding: 1.3mm 0;
@@ -351,9 +351,6 @@
 }
 .rp-ratings li.tone-poor .rw {
   color: var(--poor);
-}
-.rp-ratings .rm {
-  align-self: center;
 }
 .rp-ratings .rd {
   font-size: var(--t2);
@@ -456,9 +453,6 @@
   transform: translateY(-50%);
   background: linear-gradient(90deg, var(--poor-tint), var(--fair-tint) 50%, var(--good-tint));
 }
-.rp-pos.neutral::before {
-  background: var(--fair-tint);
-}
 .rp-pos::after {
   content: "";
   position: absolute;
@@ -501,7 +495,7 @@
 }
 .rp-figs li {
   display: grid;
-  grid-template-columns: 13mm minmax(0, 1fr) 34mm;
+  grid-template-columns: 17mm minmax(0, 1fr) 34mm;
   column-gap: 2mm;
   padding: 0.8mm 0;
   border-bottom: 1px solid var(--line);
@@ -518,16 +512,8 @@
   overflow-wrap: anywhere;
 }
 .rp-figs .fs {
-  align-self: center;
-  display: flex;
-  gap: 2mm;
-  align-items: center;
   font-size: var(--t1);
   color: var(--ink-2);
-}
-.rp-figs .rp-pos {
-  width: 13mm;
-  flex: none;
 }
 .rp-ask ol {
   padding-left: 4.5mm;
@@ -850,13 +836,6 @@
 }
 .og li.tone-poor b {
   color: var(--poor);
-}
-.og .meter {
-  grid-template-columns: repeat(5, 26px);
-  gap: 4px;
-}
-.og .meter i {
-  height: 12px;
 }
 .og-side {
   display: flex;

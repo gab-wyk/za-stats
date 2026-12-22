@@ -315,12 +315,18 @@ export const schoolsGate = (c: SchoolCounts): boolean => c.high > 0 && c.rated *
  * Where a crime percentile sits, in the same words as every other reading: a bad result reads
  * "Worse than 94% of areas", a good one "Better than 82% of areas". Never 0% or 100%.
  */
-export const crimeShare = (p: number, of = "areas") =>
-  p >= 50 ? `Worse than ${clamp(p)}% of ${of}` : `Better than ${clamp(100 - p)}% of ${of}`;
+export const crimeShare = (p: number, of = "precincts") => shareText(p, of);
 
-/** A "goodness" percentile (higher is better) placed among areas or councils. */
-export const betterShare = (g: number, of = "areas") =>
-  g >= 50 ? `Better than ${clamp(g)}% of ${of}` : `Worse than ${clamp(100 - g)}% of ${of}`;
+/** Where a percentile sits, as a plain fact: "Higher than 94% of precincts", never better or worse. */
+export function shareText(
+  below: number,
+  of = "precincts",
+  words: readonly [string, string] = ["Higher than", "Lower than"],
+): string {
+  return below >= 50
+    ? `${words[0]} ${clamp(below)}% of ${of}`
+    : `${words[1]} ${clamp(100 - below)}% of ${of}`;
+}
 
 export const amenityWord = (p: number) =>
   p < 20 ? "Sparse" : p < 40 ? "Limited" : p < 60 ? "Fair" : p < 80 ? "Good" : "Excellent";
@@ -456,13 +462,13 @@ export function visitorText(name: string, v: VisitorReason): string {
   // Only crimes that fall on whoever passes through are said to read high (Red Team round 3, S3): never the
   // crimes residents bear at home, which visitors do not add to.
   const tail =
-    "Crime is counted per resident, so street crimes that fall on visitors (armed robbery, theft from cars, carjacking) read higher than the risk to residents. Home burglary, murder, rape and assault are not discounted.";
+    "Crimes against visitors (armed robbery, theft from cars, carjacking) are divided among the few who live there, so those figures read higher than the risk to residents. Home burglary, murder, rape and assault are not discounted.";
   if (v.kind === "nonres")
     return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
   if (v.kind === "ratio")
     // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
-    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}: visitors, workers and shoppers add to ${v.crime.label}. It is counted per resident, so ${v.crime.label} reads higher than the risk to residents.`;
-  return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}. Cases involving visitors, workers and shoppers are counted too, so this figure reads higher than the risk to residents.`;
+  return `${name} is among the brightest fifth of precincts at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
 }
 
 // ---- names -----------------------------------------------------------------------------------

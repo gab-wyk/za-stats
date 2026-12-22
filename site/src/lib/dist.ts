@@ -5,7 +5,7 @@
  * median and this area's mark without any client-side code.
  */
 import { validCollection } from "./living";
-import { MIN_RATED_RESIDENTS } from "./scale";
+import { MIN_RATED_RESIDENTS, shareText } from "./scale";
 import { allStations } from "./scores";
 import type { Station } from "./types";
 
@@ -28,8 +28,10 @@ export interface DistMeasure {
    * taken over councils, one value each, and readings say "of councils". Returns the council's key.
    */
   by?: (s: Station) => string | null | undefined;
-  /** What the spread is made of: "areas" by default, "councils" for council figures. */
+  /** What the spread is made of: "precincts" by default, "councils" for council figures. */
   of?: string;
+  /** How to say the figure is above or below others, when "Higher than" and "Lower than" don't fit. */
+  words?: readonly [string, string];
 }
 
 /** Smoothed (empirical Bayes) rate; areas too small to rate are left out of the spread. */
@@ -42,16 +44,22 @@ const service = (key: string) => (s: Station) =>
 const muni = (s: Station) => s.municipality?.code;
 const access = (key: string) => (s: Station) => s.access?.find((a) => a.key === key)?.km ?? null;
 
+/** The figure beside these is a count of cases; what is compared is the rate per resident. */
+const PER_RESIDENT = ["Per resident, higher than", "Per resident, lower than"] as const;
+const FAR = ["Further than", "Nearer than"] as const;
+
 export const DIST = {
   "rate-total": {
     unit: "serious crimes per 100 000 residents, smoothed",
     get: rate("total"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
   },
   "rate-murder": {
     unit: "murders per 100 000 residents, smoothed",
     get: rate("murder"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
     dp: 1,
@@ -59,12 +67,14 @@ export const DIST = {
   "rate-burglary": {
     unit: "home burglaries per 100 000 residents, smoothed",
     get: rate("burglary-residential"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
   },
   "rate-carjacking": {
     unit: "carjackings per 100 000 residents, smoothed",
     get: rate("carjacking"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
     dp: 1,
@@ -72,24 +82,28 @@ export const DIST = {
   "rate-robbery": {
     unit: "armed robberies per 100 000 residents, smoothed",
     get: rate("robbery-aggravating"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
   },
   "rate-assault": {
     unit: "serious assaults per 100 000 residents, smoothed",
     get: rate("assault-gbh"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
   },
   "rate-car-theft": {
     unit: "thefts from cars per 100 000 residents, smoothed",
     get: rate("theft-from-motor-vehicle"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
   },
   "rate-rape": {
     unit: "rapes per 100 000 residents, smoothed",
     get: rate("rape"),
+    words: PER_RESIDENT,
     better: "low",
     log: true,
     dp: 1,
@@ -99,6 +113,7 @@ export const DIST = {
   commute: {
     unit: "minutes' drive to the nearest business centre",
     get: (s) => s.living?.commute?.min,
+    words: ["Longer than", "Shorter than"],
     better: "low",
     log: true,
   },
@@ -108,17 +123,32 @@ export const DIST = {
     better: "high",
     log: true,
   },
-  hospital: { unit: "km to the nearest hospital", get: access("hospital"), better: "low", log: true, dp: 1 },
-  rail: { unit: "km to a passenger train station", get: access("rail"), better: "low", log: true, dp: 1 },
-  mall: { unit: "km to a shopping centre", get: access("mall"), better: "low", log: true, dp: 1 },
-  clinic: {
-    unit: "km to the nearest clinic",
-    get: (s) => s.living?.clinics?.nearest_km,
+  hospital: {
+    unit: "km to the nearest hospital",
+    get: access("hospital"),
+    words: FAR,
     better: "low",
     log: true,
     dp: 1,
   },
-  schools: { unit: "schools in the area", get: (s) => s.schools?.count, better: null, log: true },
+  rail: {
+    unit: "km to a passenger train station",
+    get: access("rail"),
+    words: FAR,
+    better: "low",
+    log: true,
+    dp: 1,
+  },
+  mall: { unit: "km to a shopping centre", get: access("mall"), words: FAR, better: "low", log: true, dp: 1 },
+  clinic: {
+    unit: "km to the nearest clinic",
+    get: (s) => s.living?.clinics?.nearest_km,
+    words: FAR,
+    better: "low",
+    log: true,
+    dp: 1,
+  },
+  schools: { unit: "schools in the precinct", get: (s) => s.schools?.count, better: null, log: true },
   matric: { unit: "% matric pass", get: (s) => s.schools?.matric?.pct, better: "high" },
   learners: { unit: "learners", get: (s) => s.schools?.learners, better: null, log: true },
   pm25: {
@@ -281,29 +311,24 @@ export function shareBelow(sp: Spread, v: number): number {
   return ((lo + eq / 2) / sp.sorted.length) * 100;
 }
 
-/** "Better than 72% of areas", "Lower than 40% of areas", or for neutral measures "Higher than ...". */
+/** "Higher than 72% of precincts", "Nearer than 60% of precincts": a position, never a verdict. */
 export function standing(key: DistKey, v: number): { text: string; tone: "good" | "poor" | "fair" } | null {
   const sp = spreadOf(key);
   if (!sp) return null;
   const m: DistMeasure = DIST[key];
   // Never "better than 100%": the area itself is one of them.
   const below = Math.max(1, Math.min(99, shareBelow(sp, v)));
-  const of = m.of ?? "areas";
+  const of = m.of ?? "precincts";
   // Many areas share the value (most have no flood zone, say): a rank would be made up.
   const tied = (sp.sorted.filter((x) => x === v).length / sp.sorted.length) * 100;
   if (tied > 20) {
     const t = Math.max(1, Math.min(99, Math.round(tied)));
     return { text: v === 0 ? `None, like ${t}% of ${of}` : `The same as ${t}% of ${of}`, tone: "fair" };
   }
-  if (m.better === null) {
-    const hi = Math.round(below);
-    return hi >= 50
-      ? { text: `Higher than ${hi}% of ${of}`, tone: "fair" }
-      : { text: `Lower than ${100 - hi}% of ${of}`, tone: "fair" };
-  }
-  const better = Math.round(m.better === "high" ? below : 100 - below);
-  if (better >= 50) return { text: `Better than ${better}% of ${of}`, tone: better >= 60 ? "good" : "fair" };
-  return { text: `Worse than ${100 - better}% of ${of}`, tone: better <= 40 ? "poor" : "fair" };
+  const text = shareText(below, of, m.words);
+  if (m.better === null) return { text, tone: "fair" };
+  const better = m.better === "high" ? below : 100 - below;
+  return { text, tone: better >= 60 ? "good" : better <= 40 ? "poor" : "fair" };
 }
 
 export function measureOf(key: DistKey): DistMeasure {

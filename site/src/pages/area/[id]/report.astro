@@ -1,11 +1,10 @@
 ---
 /**
- * The area report, laid out for A4: page one is the summary (verdict, map, ratings, strengths and
+ * The printable summary of a precinct, laid out for A4: page one is the summary (verdict, map, ratings, strengths and
  * watch-outs), page two the detail (crime per resident, every topic, questions to ask). Print it or
  * save it as a PDF. Static: everything is drawn at build time.
  */
 import Base from "../../../layouts/Base.astro";
-import Meter from "../../../components/Meter.astro";
 import Logo from "../../../components/Logo.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel, monthRange, num } from "../../../lib/format";
@@ -59,7 +58,7 @@ const notes = [
     : "",
   card.carNote ? carNoteText(s.name, card.carNote) : "",
   card.mixed && !verdictText.includes("streets differ")
-    ? "One set of figures covers a town or city centre and many suburbs: streets differ more than these ratings show."
+    ? "One set of figures covers a town or city centre and many suburbs, so streets differ more than it shows."
     : "",
 ].filter(Boolean);
 
@@ -92,10 +91,10 @@ const glance: PlacedFig[] = [
   ...(s.area?.density
     ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
     : []),
-  // The whole report is about the area, so the drive needn't say where it starts.
+  // The whole report is about the precinct, so the drive needn't say where it starts.
   ...t.livingNums
     .filter((k) => !k.label.startsWith("Residents"))
-    .map((k) => place({ ...k, label: k.label.replace(" from the main centre of the area", "") })),
+    .map((k) => place({ ...k, label: k.label.replace(" from the precinct’s centre", "") })),
 ];
 
 // The same five ratings as the area page, then the crime trend (a category, so no meter).
@@ -139,9 +138,9 @@ const topics = [
     figs: t.schoolFigs.map(place),
   },
   // Living figures are already on page one; here, what is in and around the area instead.
-  { n: "03", title: "Living here", lede: t.livingLede, figs: [] as PlacedFig[], amen: true },
-  { n: "04", title: "Environment", lede: t.envLede, figs: t.envNums.slice(0, 3).map(place) },
-  { n: "05", title: "Service delivery", lede: t.svcLede, figs: t.svcNums.slice(0, 3).map(place) },
+  { n: "03", title: "What is here", lede: t.livingLede, figs: [] as PlacedFig[], amen: true },
+  { n: "04", title: "Air, flood and climate", lede: t.envLede, figs: t.envNums.slice(0, 3).map(place) },
+  { n: "05", title: "Water and sewage", lede: t.svcLede, figs: t.svcNums.slice(0, 3).map(place) },
   { n: "06", title: "Council", lede: t.councilLede, figs: t.councilNums.map(place) },
 ].filter((x) => x.lede || x.figs.length) as {
   n: string;
@@ -183,9 +182,13 @@ const amenities = (meta.area?.amenities?.categories ?? [])
   .filter(() => Boolean(s.amenities));
 // F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped just outside the area's boundary.
 const clinicLine = healthOutside(s);
-const { good, watch } = highlights(card, allFigs, 3, amenityKinds(s));
+const { watch } = highlights(card, allFigs, 3, amenityKinds(s));
 const asks = questions(watch);
-const keys = keyPoints({ good, watch }, 4);
+// Key figures: those far from the middle that page one does not already show in its headline figures or facts.
+const shown = new Set<string>(["violent", "property", "schools", "convenience", "gov", "direction"]);
+const far = highlights(card, [...safetyFigs, ...topics.flatMap((x) => x.figs)], 12);
+const fresh = (xs: typeof far.good) => xs.filter((p) => !shown.has(p.key));
+const keys = keyPoints({ good: fresh(far.good), watch: fresh(far.watch) }, 4);
 
 // ---- page two: crime per resident -------------------------------------------------------------
 const CRIMES = [
@@ -337,7 +340,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
               <svg
                 viewBox={`0 0 ${map.w} ${map.h}`}
                 role="img"
-                aria-label={`Map of ${s.name} and the areas around it, shaded by violent crime`}
+                aria-label={`Map of ${s.name} and the precincts around it, shaded by violent crime`}
               >
                 <defs>
                   <pattern
@@ -399,20 +402,15 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
       <section class="rp-ratings" aria-labelledby="h-ratings">
         <h2 id="h-ratings">
-          Headline figures{" "}
-          <span>
-            As on the area page. Crime: recorded per resident against the SA rate, then national and local
-            position.
-          </span>
+          Headline figures <span>Crime is per resident, against the SA rate.</span>
         </h2>
         <ul>
           {ratings.map((x) => (
             <li class:list={[`tone-${x.tone}`]}>
               <span class="rl">{x.label}</span>
               <b class="rw">{x.word}</b>
-              <span class="rm">{x.level !== undefined && <Meter level={x.level} tone={x.tone} />}</span>
               <span class="rd">
-                {x.detail}
+                {x.detail.replace(/([^.])$/, "$1.")}
                 {x.local && <span class="rd-local"> {x.local}</span>}
               </span>
             </li>
@@ -431,7 +429,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
             ))}
           </ul>
         ) : (
-          <p class="muted">No figure stands far from the national middle.</p>
+          <p class="muted">No other figure stands far from the middle of precincts.</p>
         )}
       </section>
 
@@ -463,7 +461,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
       <section class="rp-topic rp-safety" aria-labelledby="h-safety">
         <h2 id="h-safety">
-          <span>01</span> Safety
+          <span>01</span> Recorded crime
         </h2>
         <p class="rp-lede">
           {status === "no_data"
@@ -492,7 +490,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                   )}
                   <th class="r">Per 100 000 residents</th>
                   <th class="r">SA per 100 000</th>
-                  <th>Against all areas</th>
+                  <th>Against all precincts</th>
                 </tr>
               </thead>
               <tbody>
@@ -517,7 +515,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                         <span
                           class:list={["rp-pos", `tone-${bands(r.better)}`]}
                           role="img"
-                          aria-label={`Better than ${r.better}% of areas`}
+                          aria-label={`Lower than ${r.better}% of precincts`}
                         >
                           <i style={`left:${Math.max(2, Math.min(98, r.better))}%`} />
                         </span>
@@ -576,8 +574,8 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
           </div>
         )}
         <p class="rp-cap">
-          Rates are smoothed where counts are small, so one or two cases do not swing them. Further right
-          means less recorded crime per resident.
+          Rates are smoothed where counts are small, so one or two cases do not swing them. In the last
+          column, a dot further right means a lower rate than in more precincts.
         </p>
       </section>
 
@@ -605,7 +603,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                       </li>
                     )}
                     <li class="rp-amen-key muted">
-                      Mapped inside the area; in grey, how many of those are within{" "}
+                      Mapped inside the precinct; in grey, how many of those are within{" "}
                       {num(meta.area?.amenities?.near_km ?? 0)} km of its police station
                     </li>
                   </ul>
@@ -616,16 +614,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                       <li>
                         <b class="num">{f.value}</b>
                         <span class="fl">{f.label}</span>
-                        {f.pos !== null ? (
-                          <span class="fs">
-                            <span class:list={["rp-pos", f.better === null ? "neutral" : `tone-${f.tone}`]}>
-                              <i style={`left:${Math.max(2, Math.min(98, f.better ?? f.pos))}%`} />
-                            </span>
-                            <span class="ft">{f.text.replace(/ of areas$/, "")}</span>
-                          </span>
-                        ) : (
-                          <span class="fs" />
-                        )}
+                        <span class="fs">{f.text}</span>
                       </li>
                     ))}
                   </ul>
@@ -641,12 +630,12 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
           <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA, own processing); ©
           OpenStreetMap contributors (ODbL); MindEarth SUPR-NTL night lights; Department of Basic Education;
           DWS Blue Drop; Auditor-General and Municipal Money (National Treasury); IEC; Department of Health;
-          SatPM2.5 (CC BY 4.0); JRC flood hazard maps (Copernicus); CHELSA climate; OSRM. Area outlines: Stats
-          SA police districts. Full list and methods at {shortUrl}.
+          SatPM2.5 (CC BY 4.0); JRC flood hazard maps (Copernicus); CHELSA climate; OSRM. Precinct outlines:
+          Stats SA police districts. Full list and methods at {shortUrl}.
         </p>
         <p>
-          Compared with South Africa's {num(meta.station_count)} police-precinct areas; figures describe the
-          whole area, not one street. Informational only, not security, financial or legal advice.
+          Compared with South Africa's {num(meta.station_count)} police precincts. Figures describe the whole
+          precinct, not one street. For information only: not security, financial or legal advice.
         </p>
         <div class="rp-foot-line">
           <span>za-stats · {shortUrl}</span>
@@ -657,8 +646,8 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
   </div>
 
   <details class="embed no-print">
-    <summary>Put this scorecard on another website</summary>
-    <p class="small">Free, with a link back here. It updates itself when new figures come out.</p>
+    <summary>Put these figures on another website</summary>
+    <p class="small">Free, with a link back here. It updates when new figures come out.</p>
     <label for="embed-code" class="small muted">
       Copy this code
     </label>

@@ -11,7 +11,12 @@ test("national analysis page renders its charts and tables", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("How crime varies across South Africa");
   await expect(page.locator("canvas#lorenz")).toBeVisible();
   await expect(page.locator("canvas#scatter-light")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Correlations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Correlations", exact: true })).toBeVisible();
+  const season = page.locator("canvas#season");
+  await expect(season).toBeHidden();
+  await page.getByText("Months of the year").click();
+  await expect(season).toBeVisible();
+  expect((await season.boundingBox())!.height).toBeGreaterThan(100);
 });
 
 for (const path of [

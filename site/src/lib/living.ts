@@ -1,5 +1,5 @@
 /** Plain-language lines and key numbers for service delivery, environment, commute and internet. */
-import type { AreaMeta, Living, ResidentFigures, SewageQuality, Station, WaterQuality } from "./types";
+import type { AreaMeta, ResidentFigures, Station } from "./types";
 import type { DistKey } from "./dist";
 
 /** A key figure; dist and v place it among all areas on a chart (components/KeyFigures.astro). */
@@ -29,36 +29,27 @@ export function validCollection(f: { collection_rate: number | null } | null | u
   return c === null || c === undefined || !Number.isFinite(c) || c < 30 || c > 120 ? null : c;
 }
 
-/** "City of Johannesburg" for the metro, "Bushbuckridge municipality", "Alfred Nzo district". */
+/** "Johannesburg" for the metro, "Bushbuckridge municipality", "Alfred Nzo district". */
 export function wsaShort(name: string): string {
   return name
     .replace(/\s+Metropolitan Municipality$/i, "")
     .replace(/\s+Local Municipality$/i, " municipality")
-    .replace(/\s+District Municipality$/i, " district");
+    .replace(/\s+District Municipality$/i, " district")
+    .replace(/\s+(MM|LM|DM)$/, "")
+    .replace(/^City of /, "");
 }
 
-export function waterLine(wq: WaterQuality | null | undefined): string {
-  if (!wq || wq.blue === null) return "";
-  // The score is about managing drinking-water quality; it says nothing about whether the taps run.
-  return `${wsaShort(wq.wsa)}, which runs the tap water, scored ${n0(wq.blue)}% for managing drinking-water quality in the government's Blue Drop audit. The audit does not measure water cuts.`;
-}
-
-export function sewageLine(sq: SewageQuality | null | undefined): string {
-  if (!sq || sq.green === null) return "";
-  return `${wsaShort(sq.wsa)}, which runs the sewage works, scored ${n0(sq.green)}% in the government's Green Drop audit of wastewater treatment.`;
-}
-
-export function serviceLede(s: Station, _meta: AreaMeta | null): string {
-  const r = s.municipality?.residents;
-  // Whether the taps run comes first: a good quality score says nothing about cuts.
-  const parts = [
-    r?.water_cut_48h !== null && r?.water_cut_48h !== undefined
-      ? `In ${residentsWhere(r)}, ${n0(r.water_cut_48h)} in 100 households had their water cut for two days or more in a year.`
-      : "",
-    waterLine(s.municipality?.water_quality),
-    sewageLine(s.municipality?.sewage_quality),
-  ];
-  return parts.filter(Boolean).join(" ");
+/** What the service figures mean. The figures themselves are in serviceNums: neither repeats the other. */
+export function serviceLede(s: Station): string {
+  const blue = s.municipality?.water_quality?.blue ?? null;
+  const green = s.municipality?.sewage_quality?.green ?? null;
+  // The scores are about managing water, not about whether the taps run: that has to be said beside them.
+  if (blue !== null && green !== null)
+    return "Blue Drop and Green Drop are the government's audits of how drinking water and sewage are managed. They say nothing about water cuts.";
+  if (blue !== null)
+    return "Blue Drop is the government's audit of how drinking water is managed. It says nothing about water cuts.";
+  if (green !== null) return "Green Drop is the government's audit of how sewage is treated.";
+  return "";
 }
 
 export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
@@ -66,8 +57,8 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   const r = s.municipality?.residents;
   if (r?.water_cut_48h !== null && r?.water_cut_48h !== undefined)
     out.push({
-      value: `${n0(r.water_cut_48h)}%`,
-      label: `${residentsWhere(r).replace(/^the /, "")} (all of it): homes without water for 2+ days in a year`,
+      value: `${n0(r.water_cut_48h)} in 100`,
+      label: `Homes without water for two days or more in a year, all of ${r.level === "metro" ? wsaShort(r.name) : /Cape$|Free State/.test(r.name) ? `the ${r.name}` : r.name}`,
       dist: "water-cuts",
       v: r.water_cut_48h,
     });
@@ -75,7 +66,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   if (wq?.blue !== null && wq?.blue !== undefined)
     out.push({
       value: `${n0(wq.blue)}%`,
-      label: `${wsaShort(wq.wsa)}: Blue Drop drinking-water quality score, ${meta?.water_quality?.blue_year ?? ""} audit`,
+      label: `Drinking-water score, ${wsaShort(wq.wsa)}, ${meta?.water_quality?.blue_year ?? ""} (Blue Drop)`,
       dist: "blue",
       v: wq.blue,
     });
@@ -83,7 +74,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   if (sq?.green !== null && sq?.green !== undefined)
     out.push({
       value: `${n0(sq.green)}%`,
-      label: `${wsaShort(sq.wsa)}: Green Drop sewage treatment score, ${meta?.sewage_quality?.audit ?? ""} audit`,
+      label: `Sewage treatment score, ${wsaShort(sq.wsa)}, ${meta?.sewage_quality?.audit ?? ""} (Green Drop)`,
       dist: "green",
       v: sq.green,
     });
@@ -98,54 +89,31 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   return out.slice(0, 3);
 }
 
-/** Air quality in words: the WHO guideline is 5 µg/m³ a year; South Africa's own standard is 20. */
-/** Fine particles against the two standards, in words: no "clean" or "polluted" judgement. */
-export function airStandard(pm: number): string {
-  const sa = pm <= 20 ? "under South Africa's annual limit of 20" : "above South Africa's annual limit of 20";
-  const who = pm <= 5 ? "within WHO's guideline of 5" : "above WHO's guideline of 5";
-  return `${sa}, ${who}`;
-}
-
-export function environmentLede(s: Station, meta: AreaMeta | null): string {
-  const l = s.living;
-  const parts: string[] = [];
-  if (l?.air && meta?.living?.air) {
-    const times = l.air.pm25 / meta.living.air.who;
-    parts.push(
-      `Fine particles in the air average ${n1(l.air.pm25)} µg/m³ a year: ${airStandard(l.air.pm25)}${times >= 1.5 ? ` (${n1(times)} times)` : ""}.`,
-    );
-  }
-  if (l?.flood && meta?.living?.flood) {
-    parts.push(
-      l.flood.share >= 1
-        ? `About ${n0(l.flood.share)}% of the area lies in a 1-in-${meta.living.flood.return_period}-year river flood zone.`
-        : "Very little of the area lies in a river flood zone.",
-    );
-  }
-  if (l?.climate) {
-    parts.push(
-      `Summer days average ${n0(l.climate.summer_high)}°C at the hottest${l.climate.winter_low !== null ? `, winter nights ${n0(l.climate.winter_low)}°C at the coldest` : ""}.`,
-    );
-  }
-  return parts.join(" ");
+/** The climate in a sentence; dust, flood zone and rain are figures of their own (environmentNums). */
+export function environmentLede(s: Station): string {
+  const c = s.living?.climate;
+  if (!c) return "";
+  return c.winter_low === null
+    ? `In the hottest month, afternoons average ${n0(c.summer_high)}°C.`
+    : `In the hottest month, afternoons average ${n0(c.summer_high)}°C; in the coldest, nights average ${n0(c.winter_low)}°C.`;
 }
 
 export function environmentNums(s: Station): KeyNum[] {
   const l = s.living;
   const out: KeyNum[] = [];
   if (l?.air)
-    out.push({ value: n1(l.air.pm25), label: "PM2.5 µg/m³ (WHO guideline 5)", dist: "pm25", v: l.air.pm25 });
+    out.push({
+      value: n1(l.air.pm25),
+      label: "Fine dust in the air, µg/m³ a year. SA’s limit is 20, the WHO’s guideline 5",
+      dist: "pm25",
+      v: l.air.pm25,
+    });
   if (l?.flood)
     out.push({
       value: `${l.flood.share < 1 && l.flood.share > 0 ? "<1" : n0(l.flood.share)}%`,
-      label: "Land in a 100-year flood zone",
+      label: "Land that a 1-in-100-year river flood would cover",
       dist: "flood",
       v: l.flood.share,
-    });
-  if (l?.climate)
-    out.push({
-      value: `${n0(l.climate.summer_high)}°C`,
-      label: "Hottest-month average high",
     });
   if (l?.climate?.rain_mm)
     out.push({
@@ -161,28 +129,4 @@ export function driveTime(min: number): string {
   const h = Math.floor(min / 60);
   const m = Math.round((min - h * 60) / 5) * 5;
   return m ? `${h} h ${m} min` : `${h} h`;
-}
-
-export function commuteLine(l: Living | null | undefined): string {
-  const c = l?.commute;
-  if (!c?.hub) return "";
-  return `${c.hub} is about ${driveTime(c.min)} by car from the main centre of the area, on an empty road.`;
-}
-
-export function internetLine(l: Living | null | undefined, meta: AreaMeta | null): string {
-  const i = l?.internet;
-  if (!i) return "";
-  const med = meta?.living?.internet?.median_fixed;
-  if (i.fixed_down !== null) {
-    const how = med
-      ? i.fixed_down >= med * 1.5
-        ? "fast"
-        : i.fixed_down <= med * 0.6
-          ? "slow"
-          : "typical"
-      : "";
-    return `Home internet speed tests here average ${n0(i.fixed_down)} Mbps${how ? `, ${how} for South Africa` : ""}.`;
-  }
-  if (i.mobile_down !== null) return `Mobile speed tests here average ${n0(i.mobile_down)} Mbps.`;
-  return "";
 }

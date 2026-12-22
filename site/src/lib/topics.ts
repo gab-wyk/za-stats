@@ -6,13 +6,12 @@ import { categoryLabel, getIndex, getMeta } from "./data";
 import type { DistKey } from "./dist";
 import { aroundText } from "./extras";
 import { finYear, lowerText, monthLabel, num } from "./format";
+import { AG_WORDS } from "./glance";
 import { shortLabel } from "./labels";
 import {
-  commuteLine,
   driveTime,
   environmentLede,
   environmentNums,
-  internetLine,
   serviceLede,
   validCollection,
   wsaShort,
@@ -24,6 +23,18 @@ import { FEW_CASES_NOTE, fewMurders, NONRES_NOTE } from "./scale";
 import type { Station } from "./types";
 
 export type { KeyNum };
+
+/** What each Auditor-General outcome says about a council's accounts, in plain words. */
+const AG_MEANS: Record<string, string> = {
+  unqualified:
+    "The accounts are reliable, and the auditor found nothing wrong with reporting or following the law.",
+  unqualified_emphasis_of_matter:
+    "The accounts are reliable, but the auditor found faults in how the council reports its results or follows the law.",
+  qualified: "Parts of the accounts could not be relied on.",
+  adverse: "The accounts had too many errors to be relied on.",
+  disclaimer: "The council could not give the auditor enough evidence to judge the accounts.",
+  outstanding: "The accounts did not reach the auditor in time.",
+};
 
 /** The crimes compared per resident against the national rate (bars, lede, compare). */
 export const RATIO_KEYS = [
@@ -37,7 +48,7 @@ export const RATIO_KEYS = [
 ];
 
 /** The key figure's words beside 0 to 4 murders, in place of a percentile and a smoothed rate. */
-export const FEW_MURDERS_KF = `${FEW_CASES_NOTE[0]!.toUpperCase()}${FEW_CASES_NOTE.slice(1)} with other areas`;
+export const FEW_MURDERS_KF = `${FEW_CASES_NOTE[0]!.toUpperCase()}${FEW_CASES_NOTE.slice(1)} with other precincts`;
 
 /** One bar of the area page's ratio chart (components/charts/RatioBars.astro). */
 export interface RatioBarRow {
@@ -156,30 +167,39 @@ export function areaTopics(s: Station) {
   const w = recentWindow();
   const tt = shownTrend(s);
   const from = tt?.from ?? "2016/17";
+  const lately = w ? `${w.now} against ${w.before}` : "the last 12 months";
   const trendWord: Record<string, string> = {
-    Steady: `Recorded crime shows no clear rise or fall from ${from} to ${tt?.to ?? latest}.`,
+    Steady: `Recorded crime shows no clear rise or fall since ${from}.`,
     Improving: `Recorded crime has been falling since ${from}.`,
     Worsening: `Recorded crime has been rising since ${from}.`,
     Mixed: "The long trend and the last 12 months point different ways.",
-    "Rising lately": `Crime rose in ${w ? `${w.now} against ${w.before}` : "the last 12 months"}, more than normal ups and downs.`,
-    "Easing lately": `Crime eased in ${w ? `${w.now} against ${w.before}` : "the last 12 months"}, more than normal ups and downs.`,
+    "Rising lately": `Recorded crime rose in ${lately}, by more than its normal ups and downs.`,
+    "Easing lately": `Recorded crime fell in ${lately}, by more than its normal ups and downs.`,
     "Too soon to tell": card.direction?.detail ?? "",
   };
-  const per = (v: number) => num(v, v < 10 ? 1 : 0);
+  // "is about the SA rate per resident, but murder is 2,1× that rate": the rating's own words, as a sentence.
+  const violentSentence = card.violent
+    ? `Violent crime per resident is ${card.violent.word.charAt(0).toLowerCase()}${card.violent.word
+        .slice(1)
+        .replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 that rate")}.`
+    : "";
+  const led = card.violent?.headline?.key;
+  const standsOut = above.find((c) => c.key !== led);
   const safetyLede =
     st.status === "no_data"
       ? ""
       : st.status === "too_small"
-        ? `About ${num(Math.max(10, Math.round((s.area?.population ?? 0) / 10) * 10))} people live here: so few that one or two cases would swing any rate per resident. These are the cases SAPS recorded in ${latest}, without a rating.`
+        ? `About ${num(Math.max(10, Math.round((s.area?.population ?? 0) / 10) * 10))} people live here, so few that one or two cases would swing any rate. These are the cases SAPS recorded in ${latest}.`
         : [
-            st.nonres
-              ? `${s.name} is ${NONRES_NOTE[st.nonres]}. Far more people work, shop or travel here than live here, so street crimes per resident (armed robbery, theft from cars, carjacking) overstate the risk to the people who do live here; home burglary, murder, rape and assault are not discounted.`
-              : "",
-            above[0]
-              ? `The biggest problem is ${lowerText(short(above[0].key))}: ${per(above[0].rate)} per 100 000 residents, ${num(above[0].ratio, above[0].ratio < 10 ? 1 : 0)} times the national rate (${num(above[0].count)} cases in ${latest}).`
+            violentSentence,
+            standsOut
+              ? `${short(standsOut.key)} stands out: ${num(standsOut.ratio, standsOut.ratio < 10 ? 1 : 0)} times the SA rate.`
               : "",
             below.length
-              ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : lowerText(short(c.key)))))} ${below.length > 1 ? "are" : "is"} well below the national rate per resident.`
+              ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : lowerText(short(c.key)))))} ${below.length > 1 ? "are" : "is"} well below the SA rate.`
+              : "",
+            st.nonres
+              ? `${s.name} is ${NONRES_NOTE[st.nonres]}: far more people work, shop or travel here than live here, so armed robbery, theft from cars and carjacking per resident overstate the risk to those who do.`
               : "",
             card.violent?.tone === "poor" && card.property?.tone === "good"
               ? "Recorded break-ins are low, but people without insurance seldom report them."
@@ -236,17 +256,7 @@ export function areaTopics(s: Station) {
     ? num(pop < 1000 ? Math.max(10, Math.round(pop / 10) * 10) : Math.round(pop / 100) * 100)
     : null;
   const inside = hubInside(s);
-  const livingLede = [
-    people ? `About ${people} people live here.` : "",
-    card.mixed
-      ? `The area takes in a town or city centre and ${s.places.filter((p) => (p.how ?? "inside") === "inside" && p.kind === "suburb").length} suburbs, so one set of figures covers very different streets.`
-      : "",
-    inside ? "" : commuteLine(s.living),
-    internetLine(s.living, areaMeta),
-    s.access?.length ? aroundText(s.name, s.access) : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const livingLede = s.access?.length ? aroundText(s.name, s.access) : "";
   const near1 = (key: string) => s.access?.find((a) => a.key === key);
   const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
   const commute = s.living?.commute;
@@ -259,7 +269,7 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: driveTime(commute.min),
-            label: `Drive to ${commute.hub} from the main centre of the area, no traffic`,
+            label: `Drive to ${commute.hub} from the precinct’s centre, without traffic`,
             dist: "commute" as DistKey,
             v: commute.min,
           },
@@ -269,7 +279,7 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: `${num(fixedDown)} Mbps`,
-            label: "Home internet, average speed test",
+            label: "Average home internet speed test",
             dist: "internet" as DistKey,
             v: fixedDown,
           },
@@ -298,50 +308,28 @@ export function areaTopics(s: Station) {
         ? [{ value: km(near1("mall")!.km), label: near1("mall")!.name || "Nearest shopping centre" }]
         : []),
   ].slice(0, 3);
-  const svcLede = serviceLede(s, areaMeta);
+  const svcLede = serviceLede(s);
   const svcNums = serviceNums(s, areaMeta);
-  const envLede = environmentLede(s, areaMeta);
+  const envLede = environmentLede(s);
   const envNums = environmentNums(s);
   const fin = s.municipality?.finance ?? null;
   const collected = validCollection(fin);
   const water = s.municipality?.services?.find((v) => v.key === "piped_water");
-  const cleanRun = audit.length
-    ? audit
-        .slice()
-        .reverse()
-        .findIndex((a) => a.code !== "unqualified")
-    : -1;
   const muniName = s.municipality?.name ?? "The municipality";
   const muniShort = s.municipality?.name ? wsaShort(s.municipality.name) : "The municipality";
   const councilLede = s.municipality
-    ? [
-        lastAudit
-          ? `${muniName}: ${
-              lastAudit.code === "unqualified" && (cleanRun === -1 || cleanRun > 1)
-                ? `${cleanRun === -1 ? audit.length : cleanRun} clean audits in a row`
-                : `${lowerText(lastAudit.label)} in ${finYear(lastAudit.year)}`
-            }.`
-          : `${muniName}.`,
-        collected !== null
-          ? `It collects ${num(collected, 0)}% of what it bills${fin!.cash_months !== null ? ` and holds ${num(fin!.cash_months, 1)} months of cash` : ""}.`
-          : fin?.cash_months !== null && fin?.cash_months !== undefined
-            ? `It holds ${num(fin.cash_months, 1)} months of cash.`
-            : "",
-        water
-          ? `${num(water.pct, 0)}% of households across the whole municipality have piped water (Census 2022; there is no figure for ${s.name} alone).`
-          : "",
-      ]
-        .filter(Boolean)
-        .join(" ")
-    : "No municipality is linked to this area yet.";
+    ? lastAudit
+      ? `${AG_WORDS[lastAudit.code] ?? lastAudit.label} from the Auditor-General for ${finYear(lastAudit.year)}. ${AG_MEANS[lastAudit.code] ?? ""}`.trim()
+      : ""
+    : "No municipality is linked to this precinct yet.";
   // Council figures describe the whole municipality, so they are labelled with its name and placed
-  // among councils, not among areas.
+  // among councils, not among precincts.
   const councilNums: KeyNum[] = [
     ...(water
       ? [
           {
             value: `${num(water.pct, 0)}%`,
-            label: `${muniShort}: homes with piped water`,
+            label: `Homes with piped water, all of ${muniShort} (Census 2022)`,
             dist: "piped-water" as DistKey,
             v: water.pct,
           },
@@ -351,7 +339,7 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: `${num(collected, 0)}%`,
-            label: `${muniShort}: bills collected, ${fin!.year}`,
+            label: `Bills collected, ${muniShort}, ${fin!.year}`,
             dist: "collection" as DistKey,
             v: collected,
           },
@@ -361,7 +349,7 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: num(fin.cash_months, 1),
-            label: `${muniShort}: months of cash in hand`,
+            label: `Months of cash in hand, ${muniShort}`,
             dist: "cash" as DistKey,
             v: fin.cash_months,
           },
@@ -373,12 +361,12 @@ export function areaTopics(s: Station) {
   const ratedSchools = Boolean(card.schools);
   const schoolFigs: KeyNum[] = s.schools
     ? [
-        { value: num(s.schools.count), label: "Schools in the area (DBE list)" },
+        { value: num(s.schools.count), label: "Schools in the precinct" },
         ...(m?.pct !== null && m?.pct !== undefined
           ? [
               {
                 value: `${num(m.pct, 0)}%`,
-                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}${ratedSchools ? "" : " (too few to rate the area)"}`,
+                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}${ratedSchools ? "" : " (too few to speak for the precinct)"}`,
                 ...(ratedSchools ? { dist: "matric" as DistKey, v: m.pct } : {}),
               },
             ]

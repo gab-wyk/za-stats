@@ -82,7 +82,7 @@ const hrefOf = (h: Hit) =>
     </form>
     <nav id="mx-menu" class="mx-menu" aria-label="Menu" hidden>
       <p class="mx-menu-name">za-stats</p>
-      <p class="mx-menu-tag">What is around any spot in South Africa, from official public data.</p>
+      <p class="mx-menu-tag">Official figures for any spot in South Africa.</p>
       {SITE_MENU.map((m) => (
         <a href={m.href} data-open={m.open ?? undefined}>
           {m.label}
@@ -154,7 +154,7 @@ const hrefOf = (h: Hit) =>
             <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
             <span class="mx-when-district">Tap a district or metro to zoom in, then tap any spot. </span>
             <span class="mx-when-near">Tap any spot on the map, or search. </span>
-            You get nearby places, schools and services, and the area’s recorded crime.
+            You see what is within 500 m, and the official figures on crime, schools, water and the council.
           </p>
           <ul class="mx-try" aria-label="Or try one of these">
             {examples.map((e) => (

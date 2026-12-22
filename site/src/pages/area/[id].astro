@@ -1,12 +1,11 @@
 ---
 /**
- * One area: the map with its panel open on it (components/MapApp.astro). The panel's first content is
- * the area's profile as text, so the page reads without JavaScript and to search engines; once the map
+ * One police precinct: the map with its panel open on it (components/MapApp.astro). The panel's first content is
+ * the precinct's profile as text, so the page reads without JavaScript and to search engines; once the map
  * has started, the same figures show as the panel's own views (the facts, each topic, Full profile).
  */
 import Base from "../../layouts/Base.astro";
 import MapApp from "../../components/MapApp.astro";
-import AnswerTiles from "../../components/AnswerTiles.astro";
 import KeyFigures from "../../components/KeyFigures.astro";
 import RatioBars from "../../components/charts/RatioBars.astro";
 import { areaProfile } from "../../lib/areaprofile";
@@ -45,7 +44,7 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "Dataset",
-      name: `${s.name} area profile`,
+      name: `${s.name} police precinct`,
       description: description.slice(0, 300),
       url: new URL(areaUrl(id), Astro.site).href,
       temporalCoverage: datasetPeriod(meta),
@@ -80,8 +79,8 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
     lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
     nums: t.schoolFigs,
   },
-  { title: "Getting around and everyday places", lede: t.livingLede, nums: t.livingNums },
-  { title: "Water and services", lede: t.svcLede, nums: t.svcNums },
+  { title: "Getting around", lede: t.livingLede, nums: t.livingNums },
+  { title: "Water and sewage", lede: t.svcLede, nums: t.svcNums },
   { title: "Air, flood and climate", lede: t.envLede, nums: t.envNums },
   { title: `Council: ${t.muniName}`, lede: t.councilLede, nums: t.councilNums },
 ].filter((x) => x.lede || x.nums.length);
@@ -115,19 +114,18 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
           Crime here is probably recorded at <a href={areaUrl(neighbour.id)}>{neighbour.name}</a>.
         </p>
       )}
-      <AnswerTiles station={s} card={card} dataTo={t.dataTo} />
       {p.notes.map((n) => (
         <p data-visitor={card.visitor ? "" : undefined}>{n}</p>
       ))}
 
       {(!noData || t.safetyNums.length > 0 || p.years.length > 0) && <h2>Recorded crime</h2>}
       {!noData && <p>{t.safetyLede}</p>}
-      {t.safetyNums.length > 0 && <KeyFigures items={t.safetyNums} name={s.name} />}
+      {t.safetyNums.length > 0 && <KeyFigures items={t.safetyNums} />}
       {t.ratioRows.length > 0 && (
         <RatioBars
           name={s.name}
           rows={t.ratioRows}
-          caption={`Per resident in ${meta.latest_year}, against the national rate`}
+          caption={`Per resident in ${meta.latest_year}, against the SA rate`}
         />
       )}
       {p.years.length > 0 && (
@@ -176,7 +174,7 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
         <>
           <h2>{x.title}</h2>
           {x.lede && <p>{x.lede}</p>}
-          {x.nums.length > 0 && <KeyFigures items={x.nums} name={s.name} />}
+          {x.nums.length > 0 && <KeyFigures items={x.nums} />}
         </>
       ))}
 

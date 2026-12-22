@@ -679,7 +679,9 @@ export const TRUTH_GATES: TruthGate[] = [
       const b = ctx.stations.get("bramley");
       if (
         !b ||
-        !/Masakhane Clinic, is under 1 km from the centre, outside the area/.test(ctx.healthOutside(b) ?? "")
+        !/Masakhane Clinic, is under 1 km from the centre, outside the precinct/.test(
+          ctx.healthOutside(b) ?? "",
+        )
       )
         out.push("bramley line");
       return [...out, ...atLeast(n, 3, "areas with a clinic outside")];

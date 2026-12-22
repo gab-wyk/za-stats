@@ -667,46 +667,8 @@ body.app-map {
   font-variant-numeric: tabular-nums;
   line-height: var(--tight);
 }
-.mx-fig-strip {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  margin: var(--s2) 0 var(--s1);
-}
-.mx-end {
+.mx-fig-standing {
   color: var(--ink-2);
-}
-.mx-fig-standing:not(.tone-good, .tone-poor) {
-  color: var(--ink-2);
-}
-.mx-strip {
-  position: relative;
-  flex: 1;
-  height: 2px;
-  background: var(--line-2);
-}
-.mx-strip-mid {
-  position: absolute;
-  left: 50%;
-  top: -0.25rem;
-  bottom: -0.25rem;
-  width: 2px;
-  background: var(--line-2);
-}
-.mx-strip-dot {
-  position: absolute;
-  top: 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: var(--circle);
-  background: var(--ink);
-  transform: translate(-50%, -50%);
-}
-.mx-strip.tone-good .mx-strip-dot {
-  background: var(--good);
-}
-.mx-strip.tone-poor .mx-strip-dot {
-  background: var(--poor);
 }
 .mx-ratios,
 .mx-parties {

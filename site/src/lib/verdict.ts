@@ -97,7 +97,7 @@ function standoutSentence(f: VerdictFacts): string {
   const expect = f.population ? (s.national * f.population) / 1e5 : null;
   const atNational =
     expect !== null
-      ? `the national rate of ${per(s.national)} per 100 000 residents would mean about ${num(expect, expect < 10 ? 1 : 0)} for its ${num(Math.round(f.population! / 100) * 100)} residents`
+      ? `the national rate of ${per(s.national)} per 100 000 residents would mean about ${num(expect, expect < 2 ? 1 : 0)} for its ${num(Math.round(f.population! / 100) * 100)} residents`
       : null;
   if (ratio <= 0.5)
     return s.count === 0
@@ -114,7 +114,7 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
   const out: { text: string; strength: number }[] = [];
   if (f.mixedSuburbs)
     out.push({
-      text: `One set of figures covers ${f.name}'s centre and its ${f.mixedSuburbs} suburbs, so streets differ far more than the ratings show.`,
+      text: `One set of figures covers ${f.name}'s centre and its ${f.mixedSuburbs} suburbs, so streets differ far more than the figures show.`,
       strength: 100,
     });
   if (f.trend)
@@ -156,12 +156,12 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
   if (f.commute) {
     if (f.commute.min <= 15)
       out.push({
-        text: `From ${f.name}, ${f.commute.hub} is ${f.commute.text} away by car on an empty road.`,
+        text: `From ${f.name}, ${f.commute.hub} is ${f.commute.text} away by car, without traffic.`,
         strength: 26,
       });
     else if (f.commute.min >= 120)
       out.push({
-        text: `The nearest big job centre to ${f.name}, ${f.commute.hub}, is ${f.commute.text} away by car.`,
+        text: `The nearest business centre to ${f.name}, ${f.commute.hub}, is ${f.commute.text} away by car.`,
         strength: 27,
       });
   }
@@ -169,7 +169,7 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
     const { muni, code, year } = f.council;
     if (code === "adverse" || code === "disclaimer")
       out.push({
-        text: `${muni}, the council for ${f.name}, failed its ${year} audit by the Auditor-General.`,
+        text: `${muni}, the council for ${f.name}, got ${code === "adverse" ? "an adverse opinion" : "a disclaimer of opinion"} from the Auditor-General for ${year}.`,
         strength: 45,
       });
     else if (code === "outstanding")
@@ -183,7 +183,7 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
 
 export function verdict(f: VerdictFacts): string {
   if (f.status === "no_data")
-    return `SAPS publishes no crime figures for ${f.name}, so this page gives it no safety rating.${
+    return `SAPS publishes no crime figures for ${f.name}, so there is no crime rate to give.${
       f.neighbourName ? ` Crime here is probably recorded at ${f.neighbourName}.` : ""
     }`;
   if (f.status === "too_small") {
@@ -191,8 +191,8 @@ export function verdict(f: VerdictFacts): string {
       ? `about ${num(Math.max(10, Math.round(f.population / 10) * 10))}`
       : "very few";
     return f.nonres
-      ? `${f.name} is ${NONRES_NOTE[f.nonres]} with ${people} residents: too few to rate crime per resident, so this page shows counts without ratings.`
-      : `${cap(people)} people live in ${f.name}: too few to rate crime per resident fairly, so this page shows counts without ratings.`;
+      ? `${f.name} is ${NONRES_NOTE[f.nonres]} with ${people} residents: too few for a crime rate, so only the number of cases is given.`
+      : `${cap(people)} people live in ${f.name}: too few for a fair crime rate, so only the number of cases is given.`;
   }
   const out: string[] = [];
   if (f.nonres)
@@ -201,7 +201,7 @@ export function verdict(f: VerdictFacts): string {
     );
   if (!f.violent && f.total)
     out.push(
-      `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no Census population for this area yet, so crime can't be rated per resident.`,
+      `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no census count of its residents yet, so there is no rate per resident.`,
     );
   out.push(safetySentence(f), standoutSentence(f));
   // Three sentences at most: the reader came for a short answer.

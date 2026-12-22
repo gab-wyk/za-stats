@@ -1,145 +1,32 @@
 ---
-/**
- * A topic's key figures, each drawn as a chart: the figure, then a small
- * histogram of the same measure for every area in South Africa (or every council,
- * for council figures) with this area's bar picked out, the median marked and a
- * one-line reading ("Better than 72% of areas"). Built at build time; no script.
- */
-import { measureOf, spreadOf, standing, type DistKey } from "../lib/dist";
-import { num } from "../lib/format";
+/** A topic's key figures as a plain list: the figure, what it is, and where it stands in words. */
+import { standing, type DistKey } from "../lib/dist";
 
 export interface KeyFigure {
   value: string;
   label: string;
-  /** The measure to compare on, and this area's figure in that measure's unit. */
+  /** The measure to compare on, and this precinct's figure in that measure's unit. */
   dist?: DistKey;
   v?: number | null;
-  /** Plain words shown in place of a chart and rank ("Too few cases to compare reliably with other areas"). */
+  /** Plain words shown in place of the standing ("Too few cases to compare reliably with other precincts"). */
   note?: string;
 }
 interface Props {
   items: KeyFigure[];
-  name: string;
 }
-const { items, name } = Astro.props;
-const BINS = 28;
-
-const charts = items.map((it) => {
-  if (!it.dist || it.v === null || it.v === undefined) return { it, chart: null };
-  const sp = spreadOf(it.dist);
-  if (!sp) return { it, chart: null };
-  const m = measureOf(it.dist);
-  const f = (x: number) => (m.log ? Math.log10(Math.max(0, x) + 1) : x);
-  const v = it.v;
-  // Most of the country plus this area: the far tails would squash everything else.
-  const lo = Math.min(sp.q.p5, v);
-  const hi = Math.max(sp.q.p95, v);
-  const a = f(lo);
-  const b = f(hi);
-  const span = b - a || 1;
-  const pos = (x: number) => Math.max(0, Math.min(100, ((f(x) - a) / span) * 100));
-  const counts = new Array<number>(BINS).fill(0);
-  for (const x of sp.sorted) {
-    const i = Math.floor(((f(x) - a) / span) * BINS);
-    counts[Math.max(0, Math.min(BINS - 1, i))]!++;
-  }
-  const peak = Math.max(...counts);
-  const mine = Math.max(0, Math.min(BINS - 1, Math.floor(((f(v) - a) / span) * BINS)));
-  const dp = m.dp ?? 0;
-  const fmt = (x: number) => num(x, x !== 0 && Math.abs(x) < 10 ? dp : 0);
-  const st = standing(it.dist, v);
-  // A reference outside the drawn range is kept as an arrow at the edge, never dropped.
-  const refs = (m.refs ?? []).map((r) => ({
-    ...r,
-    label: r.at < lo ? `◂ ${r.label}` : r.at > hi ? `${r.label} ▸` : r.label,
-    edge: r.at < lo ? "start" : r.at > hi ? "end" : "",
-    at: pos(r.at),
-  }));
-  // Few units (metros, provinces): one dot each instead of a histogram.
-  const few = sp.sorted.length < 30;
-  const dots = few ? sp.sorted.map((x) => ({ at: pos(x), me: x === v })) : [];
-  return {
-    it,
-    chart: {
-      bars: counts.map((c, i) => ({ x: (i / BINS) * 100, h: peak ? (c / peak) * 100 : 0, on: i === mine })),
-      at: pos(v),
-      med: pos(sp.q.p50),
-      medLabel: fmt(sp.q.p50),
-      // The axis ends: everything beyond them is piled into the end bars, so say so.
-      lo: lo < sp.min ? fmt(lo) : `≤ ${fmt(lo)}`,
-      hi: hi >= sp.max ? fmt(hi) : `≥ ${fmt(hi)}`,
-      few,
-      dots,
-      of: m.of ?? "areas",
-      unit: m.unit,
-      mine: fmt(v),
-      refs,
-      st,
-      log: Boolean(m.log),
-      n: sp.sorted.length,
-    },
-  };
-});
+const items = Astro.props.items.map((it) => ({
+  ...it,
+  beside:
+    it.note ?? (it.dist && it.v !== null && it.v !== undefined ? standing(it.dist, it.v)?.text : undefined),
+}));
 ---
 
 <ul class="key-figs">
-  {charts.map(({ it, chart }) => (
+  {items.map((it) => (
     <li>
       <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(it.value) }]}>{it.value}</b>
       <span class="kf-label">{it.label}</span>
-      {it.note && <span class="kf-note small muted">{it.note}</span>}
-      {chart && (
-        <figure
-          class="kf-chart"
-          role="img"
-          aria-label={`${name}: ${chart.mine} ${chart.unit}. Median of ${num(chart.n)} ${chart.of}: ${chart.medLabel}.${chart.st ? ` ${chart.st.text}.` : ""}`}
-        >
-          <div class:list={["kf-plot", { "kf-few": chart.few }]}>
-            {chart.few ? (
-              <div class="kf-dots" aria-hidden="true">
-                {chart.dots.map((d) => (
-                  <i class:list={{ me: d.me }} style={`left:${d.at}%`} />
-                ))}
-              </div>
-            ) : (
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                {chart.bars.map((bar) => (
-                  <rect
-                    x={bar.x + 0.35}
-                    y={100 - bar.h}
-                    width={100 / BINS - 0.7}
-                    height={bar.h}
-                    class:list={{ on: bar.on }}
-                  />
-                ))}
-              </svg>
-            )}
-            {chart.refs.map((r) => (
-              <span class:list={["kf-ref", r.edge]} style={`left:${r.at}%`}>
-                <i>{r.label}</i>
-              </span>
-            ))}
-            <span
-              class="kf-med"
-              style={`left:${chart.med}%`}
-              title={`Median of ${chart.of}: ${chart.medLabel}`}
-            />
-            <span class="kf-me" style={`left:${chart.at}%`} />
-          </div>
-          <div class="kf-axis" aria-hidden="true">
-            <span>{chart.lo}</span>
-            {chart.log && <span class="kf-log">log scale</span>}
-            <span>{chart.hi}</span>
-          </div>
-          <figcaption>
-            {chart.st && <span class:list={["kf-st", `tone-${chart.st.tone}`]}>{chart.st.text}</span>}
-            <span class="kf-unit">
-              {chart.mine} {chart.unit}. {chart.of === "areas" ? "Median area" : "Median"}{" "}
-              <span class="kf-med-key" aria-hidden="true"></span> {chart.medLabel}.
-            </span>
-          </figcaption>
-        </figure>
-      )}
+      {it.beside && <span class="kf-note small muted">{it.beside}</span>}
     </li>
   ))}
 </ul>

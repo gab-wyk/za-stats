@@ -89,8 +89,8 @@ test("Back steps through the places opened", async ({ page }) => {
 
 for (const [from, url, view, name] of [
   ["suburb/bryanston/", /label=Bryanston$/, "spot", "Bryanston"],
-  ["rankings/", /\?all=1$/, "browse", "All areas"],
-  ["province/", /\?all=1$/, "browse", "All areas"],
+  ["rankings/", /\?all=1$/, "browse", "All precincts"],
+  ["province/", /\?all=1$/, "browse", "All precincts"],
   ["rankings/cape-town/?murder=20", /\?g=cape-town$/, "group", "Cape Town"],
   ["province/gauteng/", /\?g=gauteng$/, "group", "Gauteng"],
   ["finder/?in=metro:Johannesburg%20District&for=families", /\?g=johannesburg$/, "group", "Johannesburg"],
@@ -193,13 +193,7 @@ test("the map and the pages of text share one menu", async ({ page }) => {
   await started(page);
   await page.getByRole("button", { name: "Menu" }).click();
   const names = await page.locator("#mx-menu a").allInnerTexts();
-  expect(names).toEqual([
-    "Map",
-    "All areas",
-    "Compare areas on the map",
-    "How crime varies",
-    "About the data",
-  ]);
+  expect(names).toEqual(["Map", "All precincts", "Compare precincts", "How crime varies", "About the data"]);
   await page.goto("./about/");
   expect((await page.locator("#main-nav a").allTextContents()).map((x) => x.trim())).toEqual(names);
 });

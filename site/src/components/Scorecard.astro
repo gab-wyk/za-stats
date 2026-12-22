@@ -1,49 +1,26 @@
 ---
-/** The headline figures, compact, for the embed widget (no colours or better/worse meters there). The same tiles as the area page (lib/glance.ts). */
+/** The headline figures for the embed widget: the same words as the map and the printable summary (lib/glance.ts). */
 import type { Scorecard } from "../lib/scores";
 import type { Station } from "../lib/types";
 import { glanceTiles } from "../lib/glance";
-import { url } from "../lib/paths";
-import Meter from "./Meter.astro";
 
 interface Props {
   station: Station;
   card: Scorecard;
-  compact?: boolean;
-  /** Show the "how these work" link under the card. */
-  explain?: boolean;
 }
-const { station, card, compact = false, explain = false } = Astro.props;
+const { station, card } = Astro.props;
 const tiles = glanceTiles(station, card);
+const crime = (key: string) => key === "violent" || key === "property";
 ---
 
-<ul class:list={["scorecard", { compact }]} aria-label="Figures">
-  {tiles.map((x, i) => (
-    <li class:list={["score", `tone-${compact ? "none" : x.tone}`]}>
+<ul class="scorecard" aria-label="Figures">
+  {tiles.map((x) => (
+    <li class="score">
       <div class="score-label">{x.label}</div>
       <div class="score-word">{x.word}</div>
-      {!compact && x.level !== undefined && (
-        <Meter level={x.level} tone={x.tone === "none" ? "neutral" : x.tone} label={x.meter} />
-      )}
-      {!compact && x.level !== undefined && i === tiles.findIndex((y) => y.level !== undefined) && (
-        <div class="score-scale" aria-hidden="true">
-          <span>Worse</span>
-          <span>Better</span>
-        </div>
-      )}
-      {/* Crime always carries its per-crime line (murder first), even compact in the embed. */}
-      {(!compact || x.key === "violent" || x.key === "property") && x.note && (
-        <p class="score-detail">{x.note}</p>
-      )}
-      {/* The national and city positions too (amendment d): on every surface, the embed included. */}
-      {(!compact || x.key === "violent" || x.key === "property") &&
-        (x.lines ?? []).map((l) => <p class="score-detail muted">{l}</p>)}
+      {/* Crime always carries its per-crime line (murder first) and its national and local position. */}
+      {crime(x.key) && x.note && <p class="score-detail">{x.note}</p>}
+      {crime(x.key) && (x.lines ?? []).map((l) => <p class="score-detail muted">{l}</p>)}
     </li>
   ))}
 </ul>
-{explain && (
-  <p class="small muted scorecard-note">
-    Each rating compares this area with South Africa's rated areas; crime is per resident.{" "}
-    <a href={url("about/#scorecard")}>How the ratings work</a>
-  </p>
-)}

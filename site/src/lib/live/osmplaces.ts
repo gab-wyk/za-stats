@@ -120,6 +120,8 @@ export async function nearestEssentials(centre: LonLat, signal?: AbortSignal): P
       const props = (f.properties ?? {}) as Record<string, unknown>;
       const kind = ESSENTIAL_KIND[String(props["kind"] ?? "")];
       if (!kind || g?.type !== "Point") continue;
+      // A children's railway at Mouille Point, mapped as a station: no train to catch there.
+      if (kind === "station" && /blue train/i.test(String(props["name"] ?? ""))) continue;
       const at = { lon: g.coordinates[0]!, lat: g.coordinates[1]! };
       const d = metres(at);
       if (d > r) continue;

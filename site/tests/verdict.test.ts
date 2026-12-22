@@ -60,7 +60,7 @@ describe("verdict", () => {
 
   it("never claims anything for areas without figures or with too few residents", () => {
     expect(verdict({ ...base, status: "no_data", neighbourName: "Harding" })).toBe(
-      "SAPS publishes no crime figures for Testville, so this page gives it no safety rating. Crime here is probably recorded at Harding.",
+      "SAPS publishes no crime figures for Testville, so there is no crime rate to give. Crime here is probably recorded at Harding.",
     );
     const small = verdict({ ...base, status: "too_small", population: 18 });
     expect(small).toContain("About 20 people live in Testville");

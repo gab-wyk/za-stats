@@ -97,12 +97,12 @@ function check(p, html) {
   // a smoothed rate or a rank among areas.
   if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
   if (/murder [0-4] cases? \(too few cases to compare reliably\)/.test(body)) estimates++;
-  // The key figure: "0 / Murders in 2025/26" must not sit above "Worse than 70% of areas".
+  // The key figure: "0 / Murders in 2025/26" must not sit above "Higher than 70% of precincts".
   for (const m of html.matchAll(
     /<b class="num"[^>]*>([0-4])<\/b><span class="kf-label"[^>]*>Murders in [^<]*<\/span>([\s\S]*?)<\/li>/g,
   )) {
     const rest = text(m[2]);
-    if (/(Worse|Better) than \d+%|per 100 000 residents/.test(rest))
+    if (/(Higher|Lower) than \d+%|per 100 000 residents/.test(rest))
       fail(`${p}: ${m[1]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
     else if (/Too few cases to compare reliably/.test(rest)) fewFigures++;
     // A rated page (it has the ratio chart) must say why there is no rank; an unrated one shows counts only.
@@ -117,7 +117,7 @@ function check(p, html) {
   for (const m of html.matchAll(
     /<th scope="row">Murder<\/th><td class="r num">([0-4])<\/td>([\s\S]*?)<\/tr>/g,
   )) {
-    if (/rp-pos|Better than|Worse than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
+    if (/rp-pos|Higher than|Lower than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
     // The narrow column says "too few cases"; the page's note under the tiles gives the whole sentence.
     else if (/too few cases/.test(text(m[2]))) fewRows++;
   }

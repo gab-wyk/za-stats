@@ -1,13 +1,12 @@
 ---
 /**
- * The picture shown when an area page is shared (WhatsApp, Facebook, X, LinkedIn): 1200 × 630.
+ * The picture shown when a precinct's page is shared (WhatsApp, Facebook, X, LinkedIn): 1200 × 630.
  * Not a page for people: scripts/og-cards.mjs photographs it to area/<id>/og.jpg after the
  * build, and deletes it. Text stays inside the middle 1000 × 500 so square crops keep the name.
  */
 import "../../../styles/system.css";
 import "../../../styles/paper.css";
 import Logo from "../../../components/Logo.astro";
-import Meter from "../../../components/Meter.astro";
 import { getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel } from "../../../lib/format";
 import { glanceTiles } from "../../../lib/glance";
@@ -25,7 +24,7 @@ const s = getStation(id);
 const card = getScorecard(id);
 const meta = getMeta();
 const noData = s.data_status === "no_data";
-// An area SAPS publishes nothing for shows what else we know, not three "No SAPS figures" rows.
+// A precinct SAPS publishes nothing for shows what else we know, not three "No SAPS figures" rows.
 const tiles = glanceTiles(s, card)
   .filter((t) => !noData || t.level !== undefined)
   .slice(0, 3);
@@ -46,13 +45,12 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
         <p class="og-where">
           {districtLabel(s.district)}, {s.province}
         </p>
-        {noData && <p class="og-where">SAPS publishes no crime figures for this area.</p>}
+        {noData && <p class="og-where">SAPS publishes no crime figures for this police precinct.</p>}
         <ul hidden={tiles.length === 0}>
           {tiles.map((t) => (
             <li class={`tone-${t.tone}`}>
               <span>{t.label}</span>
               <b>{t.word}</b>
-              {t.level !== undefined ? <Meter level={t.level} tone={t.tone} /> : <span />}
             </li>
           ))}
         </ul>
@@ -76,7 +74,7 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
           <Logo />
           <span>
             za-stats
-            <small>Crime data to {dataTo}. Free area profiles.</small>
+            <small>Crime data to {dataTo}. Free, from official data.</small>
           </span>
         </div>
       </div>

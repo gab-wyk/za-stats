@@ -243,13 +243,18 @@ def desc_rank(values: pd.Series) -> pd.Series:
 
 # Misspellings in the OpenStreetMap place names.
 PLACE_NAME_FIXES = {"Aukland Park": "Auckland Park"}
+# GeoNames still lists farms and hamlets under names that carry a racial slur: they are left out.
+SLUR = r"kaff[ei]r"
 CURATED_PLACES = Path(__file__).resolve().parents[1] / "curated" / "places.csv"
 
 
 def with_curated_places(places: pd.DataFrame | None, path: Path = CURATED_PLACES) -> pd.DataFrame | None:
     """Well-known suburbs OpenStreetMap places in the wrong area or misses, checked against the official
     outlines (``pipeline/curated/places.csv``), listed first in their area."""
-    if places is None or not path.exists():
+    if places is None:
+        return None
+    places = places[~places["name"].str.contains(SLUR, case=False, regex=True, na=False)]
+    if not path.exists():
         return places
     places = places.assign(name=places["name"].replace(PLACE_NAME_FIXES))
     extra = pd.read_csv(path)

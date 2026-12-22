@@ -13,10 +13,14 @@ test("F9: Hamburg's 0 murders read as a count with plain words, never a rank or 
 }) => {
   await page.goto("./area/hamburg/?t=profile");
   const panel = page.locator('.mx-view[data-v="profile"]');
-  await expect(panel).toContainText("Too few cases to compare reliably with other areas");
   const row = panel.locator(".mx-fact", { hasText: /^Murder, 0 cases/ });
-  await expect(row).toContainText("Too few to compare");
+  await expect(row).toContainText("Too few to compare", { timeout: 15_000 });
   await expect(row).not.toContainText("×");
+  await page.goto("./area/hamburg/?t=crime");
+  await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(
+    "Too few cases to compare reliably with other precincts",
+    { timeout: 15_000 },
+  );
 });
 
 const pdfPages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;

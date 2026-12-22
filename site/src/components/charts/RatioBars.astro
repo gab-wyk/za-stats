@@ -1,8 +1,8 @@
 ---
 /**
- * Main crimes against the national average per resident: one bar each, a
- * reference line at "same as the average area", the multiple at the bar's end.
- * Bars to the right of the line are worse than average.
+ * Main crimes against the SA rate per resident: one bar each, a
+ * reference line at the SA rate, the multiple at the bar's end.
+ * Bars to the right of the line are higher.
  */
 import { num } from "../../lib/format";
 import { FEW_CASES_NOTE } from "../../lib/scale";
@@ -21,7 +21,7 @@ interface Props {
   caption: string;
 }
 const { name, rows, caption } = Astro.props;
-// One fixed log scale on every page (⅛× to 8×), centred on the national rate, so "half" and
+// One fixed log scale on every page (⅛× to 8×), centred on the SA rate, so "half" and
 // "double" sit the same distance from the line and a bar means the same on Sea Point as on
 // Moroka. Anything beyond is drawn to the edge with an arrow and its real multiple.
 const lim = 3;
@@ -42,7 +42,7 @@ const TICKS = [
 <figure
   class="rb"
   role="img"
-  aria-label={`${name}: ${rows.map((r) => (r.few ? `${r.label} ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}` : `${r.label} ${num(r.ratio, 1)} times the national rate`)).join("; ")}.`}
+  aria-label={`${name}: ${rows.map((r) => (r.few ? `${r.label} ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}` : `${r.label} ${num(r.ratio, 1)} times the SA rate`)).join("; ")}.`}
 >
   <figcaption class="chart-title">{caption}</figcaption>
   <ul>
@@ -62,7 +62,9 @@ const TICKS = [
       // The multiple sits just past the bar's end; near the edge it sits on the bar in an ink chip.
       const inside = worse ? at > 80 : at < 20;
       return (
-        <li title={`${r.label}: ${num(r.count)} cases, ${num(r.ratio, 2)}× the national rate`}>
+        <li
+          title={`${r.label}: ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${num(r.ratio, 2)}× the SA rate`}
+        >
           <span class="rb-label">{r.label}</span>
           <span class="rb-track">
             {TICKS.map((t) => (
@@ -106,7 +108,7 @@ const TICKS = [
   </div>
   <p class="rb-key">
     <span>
-      <i class="sw worse" /> Above the national rate
+      <i class="sw worse" /> Above the SA rate
     </span>
     <span>
       <i class="sw better" /> Below
