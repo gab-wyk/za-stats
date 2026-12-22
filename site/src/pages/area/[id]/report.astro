@@ -24,6 +24,7 @@ import {
   reportMap,
   type PlacedFig,
 } from "../../../lib/report";
+import { embedSnippet } from "../../../lib/embed";
 import { areaUrl } from "../../../lib/paths";
 import { whatsappHref } from "../../../lib/share";
 import "../../../styles/report.css";
@@ -651,6 +652,18 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       </footer>
     </article>
   </div>
+
+  <details class="embed no-print">
+    <summary>Put this scorecard on another website</summary>
+    <p class="small">Free, with a link back here. It updates itself when new figures come out.</p>
+    <label for="embed-code" class="small muted">
+      Copy this code
+    </label>
+    <textarea id="embed-code" readonly rows="3">{embedSnippet(id, s.name, Astro.site)}</textarea>
+    <p class="small">
+      <a href={`${areaUrl(id)}embed/`}>Preview the widget</a>
+    </p>
+  </details>
 </Base>
 
 <script>

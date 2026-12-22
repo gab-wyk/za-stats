@@ -2,7 +2,12 @@
    panel is a bottom sheet that snaps to peek, half and full. From 56rem: a side panel on the left,
    with the search at its head. The page itself never scrolls; only the panel's content does. */
 
-body.app-home {
+body.app-map main {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+body.app-map {
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -919,6 +924,10 @@ body.app-home {
     top: calc(max(var(--gap), env(safe-area-inset-top, 0px)) + 3.6rem);
     bottom: auto;
   }
+  /* The full sheet covers the map: don't leave half a credit line showing above it. */
+  .mx[data-snap="full"] .mx-attrib {
+    visibility: hidden;
+  }
 }
 
 /* Wide screens: a side panel, with the search at its head and the map beside it. */
@@ -988,38 +997,26 @@ body.app-home {
   }
 }
 
-/* Search results (scripts/search.ts): areas, suburb pages and the "covered by" note. */
+/* Search results (scripts/search.ts): a name, and what and where it is. */
 .mx-results > li {
   border-top: 1px solid var(--rule-soft);
 }
 .mx-results .result {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3rem;
+  display: block;
   padding: 0.5rem 0.9rem;
   color: inherit;
   text-decoration: none;
 }
-.mx-results .result:hover {
+.mx-results .result:hover,
+.mx-results .result:focus-visible {
   background: var(--surface-2);
 }
-.mx-results .result .where {
+.mx-results .result span {
+  display: block;
+}
+.mx-results .where {
   font-size: 0.85rem;
-  color: var(--muted);
-}
-.mx-results .result-words {
-  white-space: normal;
-  text-align: right;
-  max-width: 45%;
-}
-.mx-results .result-row .save-mini {
-  margin-right: 0.6rem;
-}
-.mx-results .result-group {
-  padding: 0.6rem 0.9rem;
-  font-size: 0.9rem;
+  color: var(--ink-2);
 }
 .mx-results {
   max-height: min(60vh, 28rem);
@@ -1378,4 +1375,175 @@ body.app-home {
 }
 div.mx-fact {
   cursor: default;
+}
+/* The full profile and the lists of areas scroll, so their labels are read whole. */
+div.mx-fact .mx-fact-label,
+.mx-view[data-v="browse"] .mx-fact-label {
+  white-space: normal;
+}
+
+/* An area page's own text (pages/area/[id].astro). With the map running, its figures are the panel's
+   views, so only the name shows until they are drawn; an area that is nowhere on the map keeps it all. */
+.js .mx-static[data-placed] .mx-static-more {
+  display: none;
+}
+.mx-static-more p,
+.mx-static-more ul {
+  margin: 0 0 0.9rem;
+}
+.mx-static-more h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+/* The answers as lines, like the panel's other views: the panel is too narrow for tiles. */
+.mx-static .answer-tiles {
+  display: block;
+  border-top: 1px solid var(--rule);
+}
+.mx-static .answer-tile {
+  gap: 0.15rem;
+  padding: 0.6rem 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.mx-static .at-word {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.mx-static .key-figs {
+  grid-template-columns: minmax(0, 1fr);
+}
+html:not(.js) .mx-sheet .mx-scroll {
+  overflow-y: auto;
+}
+html:not(.js) .mx-search,
+html:not(.js) .mx-grip {
+  display: none;
+}
+
+/* the profile's long tables, folded */
+.mx-more {
+  display: flex;
+  flex-direction: column;
+}
+.mx-more > p {
+  margin: 0 0 0.75rem;
+}
+.mx-fold {
+  border-top: 1px solid var(--rule);
+}
+.mx-fold:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.mx-fold > summary {
+  padding: 0.7rem 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.mx-fold > p,
+.mx-fold > .mx-table {
+  margin: 0 0 1rem;
+}
+.mx-table,
+.mx-static-more table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.mx-static-more table {
+  margin-bottom: 1rem;
+}
+.mx-table caption,
+.mx-static-more caption {
+  padding-bottom: 0.4rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  text-align: left;
+}
+.mx-table th,
+.mx-table td,
+.mx-static-more :is(th, td) {
+  padding: 0.4rem 0 0.4rem 0.75rem;
+  border-top: 1px solid var(--rule-soft);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.mx-table :is(th, td):first-child,
+.mx-static-more :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.mx-table thead th,
+.mx-static-more thead th {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+.mx-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* the pin on a picked spot (scripts/spotmap.ts), lettered when two are compared */
+.spot-pin {
+  width: 30px;
+  height: 42px;
+  position: relative;
+  filter: drop-shadow(0 1.5px 2px rgba(26, 26, 23, 0.45));
+  pointer-events: none;
+}
+.spot-pin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #1a1a17;
+  clip-path: path("M15 42C13.4 36.5 0 29 0 15A15 15 0 0 1 30 15C30 29 16.6 36.5 15 42z");
+}
+.spot-pin::after {
+  content: "";
+  position: absolute;
+  left: 9.5px;
+  top: 9.5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d9a03a;
+}
+.spot-pin-letter {
+  color: #fff;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 30px;
+  text-align: center;
+}
+.spot-pin-letter::after {
+  display: none;
+}
+.spot-pin-letter {
+  z-index: 1;
+}
+.spot-pin-letter::before {
+  z-index: -1;
+}
+
+/* ---- popups for places -------------------------------------------------- */
+.home-noscript {
+  position: fixed;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 5;
+  margin: 0;
+  padding: 1rem;
+  background: var(--page);
+  border: 1px solid var(--rule);
 }

@@ -1,18 +1,7 @@
 ---
-/** The national map, on its own page so the home page loads without 5 MB of map and geometry. */
-import Base from "../layouts/Base.astro";
-import ExploreMap from "../components/ExploreMap.astro";
-import { getMeta } from "../lib/data";
-import { num } from "../lib/format";
-
-const meta = getMeta();
-const description = `Every one of South Africa's ${num(meta.station_count)} police-precinct areas on one map, shaded by the measure you pick: recorded crime per resident, people, night light and more.`;
+// The national map is a layer on the map.
+import Redirect from "../layouts/Redirect.astro";
+import { url } from "../lib/paths";
 ---
 
-<Base title="Map of South Africa's areas" description={description}>
-  <h1>The whole country</h1>
-  <p class="lede">
-    Every area on one map, shaded by the measure you pick. Choose an area to open its profile.
-  </p>
-  <ExploreMap initial="rate" />
-</Base>
+<Redirect target={url("?layer=compare")} />

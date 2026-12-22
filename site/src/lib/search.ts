@@ -1,192 +1,211 @@
 /**
- * Client-side area search: no network. Ranks exact and prefix matches first, knows the names
- * people actually type for big places (Soweto, Joburg, PE), and breaks ties by population.
- * Unit-tested.
+ * The search box's matching: no network, no DOM, unit-tested. One list holds three kinds of answer:
+ * a city or province (opens its list of areas), a police precinct (opens at its own address) and a
+ * named place (opens as a pin). All of them open on the map.
  */
 
 import { slug } from "./format";
+import { districtLabel, provinceLabel } from "./scale";
 
-export interface Searchable {
+export interface SearchArea {
   id: string;
   name: string;
   district: string;
   province: string;
   aliases: string[];
-  /** Towns and suburbs inside the area. */
-  places?: string[];
-  /** Residents, to put big places first among equal matches. */
-  population?: number | null;
+  /** Where the area opens on the map; null for the few with no outline and no location. */
+  lat: number | null;
+  lon: number | null;
+  /** What the place it is named after is ("suburb"), when that place is inside it. */
+  kind: string | null;
+  population: number | null;
 }
-
-/** A name that covers many areas: a township, a metro and its nicknames. */
-export interface Umbrella {
-  label: string;
-  names: string[];
-  /** The areas it covers, by id... */
-  ids?: string[];
-  /** ...or every area in a SAPS district (the metros). */
-  district?: string;
-  /** Rankings page for the metro, if there is one. */
-  rankings?: string;
-}
-
-export const UMBRELLAS: Umbrella[] = [
-  {
-    label: "Soweto",
-    names: ["soweto"],
-    ids: [
-      "moroka",
-      "orlando",
-      "meadowlands",
-      "jabulani",
-      "dobsonville",
-      "protea",
-      "diepkloof",
-      "kliptown",
-      "naledi",
-      "doornkop",
-    ],
-  },
-  {
-    label: "Johannesburg",
-    names: ["johannesburg", "joburg", "jozi", "jhb", "joeys", "egoli"],
-    district: "Johannesburg District",
-    rankings: "johannesburg",
-  },
-  {
-    label: "Cape Town",
-    names: ["cape town", "kaapstad", "ct"],
-    district: "City of Cape Town District",
-    rankings: "cape-town",
-  },
-  {
-    label: "Durban",
-    names: ["durban", "ethekwini", "dbn"],
-    district: "eThekwini District",
-    rankings: "durban",
-  },
-  {
-    label: "Pretoria",
-    names: ["pretoria", "tshwane", "pta"],
-    district: "Tshwane District",
-    rankings: "pretoria",
-  },
-  {
-    label: "Gqeberha",
-    names: ["gqeberha", "port elizabeth", "pe", "nelson mandela bay", "nmb"],
-    district: "Nelson Mandela District",
-    rankings: "gqeberha",
-  },
-  {
-    label: "East London",
-    names: ["east london", "buffalo city", "el", "emonti"],
-    district: "Buffalo City District",
-    rankings: "east-london",
-  },
-  {
-    label: "Ekurhuleni",
-    names: ["ekurhuleni", "east rand"],
-    district: "Ekurhuleni District",
-    rankings: "ekurhuleni",
-  },
-  {
-    label: "Bloemfontein",
-    names: ["bloemfontein", "bloem", "mangaung"],
-    district: "Mangaung District",
-    rankings: "bloemfontein",
-  },
-  { label: "Pietermaritzburg", names: ["maritzburg", "pmb"], ids: ["pietermaritzburg"] },
-];
-
-function norm(s: string): string {
-  return slug(s).replace(/-/g, " ");
-}
-
-/** The umbrella a query names exactly ("Soweto", "jozi", "PE"), if any. */
-export function umbrellaFor(query: string): Umbrella | undefined {
-  const q = norm(query);
-  return q.length < 2 ? undefined : UMBRELLAS.find((u) => u.names.includes(q));
-}
-
-export function inUmbrella(u: Umbrella, row: Searchable): boolean {
-  return u.ids ? u.ids.includes(row.id) : row.district === u.district;
-}
-
-/** The town or suburb of `row` that `query` matched, if the match was on a place rather than the area's name. */
-export function matchedPlace(row: Searchable, query: string): string | undefined {
-  const q = norm(query);
-  if (q.length < 2 || norm(row.name).startsWith(q)) return undefined;
-  const places = row.places ?? [];
-  return (
-    places.find((p) => norm(p) === q) ??
-    places.find((p) => norm(p).startsWith(q)) ??
-    places.find((p) => norm(p).includes(q))
-  );
-}
-
-/** Metro districts: where most people searching for a suburb name mean, when several areas share it. */
-const METROS = new Set(UMBRELLAS.filter((u) => u.district && u.rankings).map((u) => u.district));
-
-function score(row: Searchable, q: string): number {
-  const name = norm(row.name);
-  const old = row.aliases.map((a) => a.replace(/-/g, " "));
-  const places = (row.places ?? []).map(norm);
-  if (name === q) return 100;
-  if (places.includes(q)) return 90; // a suburb or town inside the area (Fresnaye -> Sea Point)
-  if (name.startsWith(q)) return 80;
-  if (old.some((a) => a.startsWith(q))) return 70; // former names (Grahamstown -> Makhanda)
-  if (places.some((p) => p.startsWith(q))) return 65;
-  if (name.includes(q)) return 60;
-  if (places.some((p) => p.includes(q))) return 40;
-  if (norm(row.district).includes(q)) return 30;
-  if (norm(row.province).startsWith(q)) return 20;
-  return -1;
-}
-
-export function searchAreas<T extends Searchable>(rows: readonly T[], query: string, limit = 8): T[] {
-  const q = norm(query);
-  if (q.length < 2) return [];
-  const u = umbrellaFor(q);
-  // An umbrella name ranks every area it covers above loose matches; an area that also matches
-  // the name itself (Meadowlands takes in "Soweto", Cape Town Central) comes first.
-  const U = q.length <= 3 ? 95 : 85;
-  const scored: { row: T; score: number }[] = [];
-  for (const row of rows) {
-    let sc = score(row, q);
-    if (u && inUmbrella(u, row)) sc = sc >= 0 ? Math.max(sc + 10, U) : U;
-    if (sc >= 0) scored.push({ row, score: sc });
-  }
-  return scored
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        Number(METROS.has(b.row.district)) - Number(METROS.has(a.row.district)) ||
-        (b.row.population ?? 0) - (a.row.population ?? 0) ||
-        a.row.name.localeCompare(b.row.name),
-    )
-    .slice(0, limit)
-    .map((s) => s.row);
-}
-
-/** A suburb pilot page (lib/pilots.ts PilotLink), as the search box sees it. */
-export interface SuburbPage {
+/** name, kind, lat, lon, index of its area (-1: in none), residents (0: unknown) */
+export type SearchPlace = [string, string, number, number, number, number];
+export interface SearchGroup {
   slug: string;
   name: string;
-  precinct: string;
+  kind: "metro" | "province";
+  count: number;
+}
+export interface SearchData {
+  areas: SearchArea[];
+  places: SearchPlace[];
+  groups: SearchGroup[];
 }
 
-/**
- * The suburb pilot page a query names: an exact name first ("Bryanston"), else a name it starts (4+ letters).
- * Search shows it above the areas, and Enter on an exact name goes there (A2: "Bryanston" lands on its page).
- */
-export function suburbPageFor(
-  pages: readonly SuburbPage[],
-  query: string,
-): { page: SuburbPage; exact: boolean } | undefined {
-  const q = norm(query);
-  if (q.length < 2) return undefined;
-  const exact = pages.find((p) => norm(p.name) === q);
-  if (exact) return { page: exact, exact: true };
-  const start = q.length >= 4 ? pages.find((p) => norm(p.name).startsWith(q)) : undefined;
-  return start ? { page: start, exact: false } : undefined;
+export type Hit =
+  | { type: "group"; name: string; sub: string; slug: string }
+  | { type: "area"; name: string; sub: string; id: string; lat: number | null; lon: number | null }
+  | { type: "place"; name: string; sub: string; lat: number; lon: number };
+
+/** The names people type for the metros, by the slug of their list of areas. */
+export const CITY_NAMES: Record<string, string[]> = {
+  johannesburg: ["johannesburg", "joburg", "jozi", "jhb", "joeys", "egoli"],
+  "cape-town": ["cape town", "kaapstad", "ct"],
+  durban: ["durban", "ethekwini", "dbn"],
+  pretoria: ["pretoria", "tshwane", "pta"],
+  gqeberha: ["gqeberha", "port elizabeth", "pe", "nelson mandela bay", "nmb"],
+  "east-london": ["east london", "buffalo city", "el", "emonti"],
+  ekurhuleni: ["ekurhuleni", "east rand"],
+  bloemfontein: ["bloemfontein", "bloem", "mangaung"],
+};
+
+export const norm = (s: string): string => slug(s).replace(/-/g, " ");
+
+/** How well a name answers the query: the whole name, its start, a word in it, or part of a word. */
+function match(name: string, q: string): number {
+  if (name === q) return 100;
+  if (name.startsWith(q)) return 80;
+  if (q.length < 3) return 0;
+  const at = name.indexOf(q);
+  return at < 0 ? 0 : name[at - 1] === " " ? 60 : 40;
 }
+
+const KIND_RANK: Record<string, number> = {
+  city: 7,
+  town: 6,
+  precinct: 5,
+  suburb: 4,
+  quarter: 3,
+  neighbourhood: 3,
+  village: 2,
+  hamlet: 1,
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const METRO = /^(City of|Nelson Mandela Bay|Buffalo City|Mangaung|eThekwini)/;
+
+/** "City of Cape Town", or "Ehlanzeni District, Mpumalanga" outside the metros. */
+export function whereOf(a: Pick<SearchArea, "district" | "province">): string {
+  const d = districtLabel(a.district);
+  return METRO.test(d) ? d : `${d}, ${provinceLabel(a.province)}`;
+}
+
+interface Scored {
+  hit: Hit;
+  score: number;
+  metro: boolean;
+  kind: number;
+  own: boolean;
+  population: number;
+  /** The precinct it is in, to tell two of the same name in one city apart. */
+  area: SearchArea | null;
+}
+
+const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180)) * 111;
+
+export function search(data: SearchData, query: string, limit = 6): Hit[] {
+  const q = norm(query);
+  if (q.length < 2) return [];
+  const found: Scored[] = [];
+
+  for (const g of data.groups) {
+    const names = CITY_NAMES[g.slug] ?? [norm(g.name)];
+    // Two and three letter nicknames count only when typed whole: "el" is not the start of "Elandskraal".
+    const score = Math.max(...names.map((n) => (n === q ? 110 : q.length > 2 && n.startsWith(q) ? 85 : 0)));
+    if (score)
+      found.push({
+        hit: {
+          type: "group",
+          name: g.name,
+          sub: `${g.kind === "metro" ? "City" : "Province"}, ${g.count} police precincts`,
+          slug: g.slug,
+        },
+        score,
+        metro: true,
+        kind: 9,
+        own: false,
+        population: 0,
+        area: null,
+      });
+  }
+
+  for (const a of data.areas) {
+    const own = match(norm(a.name), q);
+    const old = a.aliases.map((x) => x.replace(/-/g, " ")).find((x) => x === q || x.startsWith(q));
+    const score = own || (old ? (old === q ? 95 : 70) : 0);
+    if (!score) continue;
+    const kind = a.kind ? cap(a.kind) : "Police precinct";
+    found.push({
+      hit: {
+        type: "area",
+        name: a.name,
+        sub: `${kind}, ${whereOf(a)}${own || !old ? "" : `. Once ${old.replace(/\b\w/g, (c) => c.toUpperCase())}`}`,
+        id: a.id,
+        lat: a.lat,
+        lon: a.lon,
+      },
+      score,
+      metro: METRO.test(districtLabel(a.district)),
+      kind: KIND_RANK[a.kind ?? "precinct"] ?? 0,
+      own: true,
+      population: a.population ?? 0,
+      area: a,
+    });
+  }
+
+  for (const [name, kind, lat, lon, ai, population] of data.places) {
+    const n = norm(name);
+    const score = match(n, q);
+    if (!score) continue;
+    const area = data.areas[ai] ?? null;
+    // The place a precinct is named after is the precinct's own answer above, not a second one.
+    if (area && norm(area.name) === n) continue;
+    const metro = area !== null && METRO.test(districtLabel(area.district));
+    const centre = kind === "city" && Object.values(CITY_NAMES).some((x) => x[0] === n);
+    found.push({
+      hit: {
+        type: "place",
+        name,
+        sub: `${centre ? "City centre" : cap(kind)}${area ? `, ${whereOf(area)}` : ""}`,
+        lat,
+        lon,
+      },
+      score,
+      metro,
+      kind: KIND_RANK[kind] ?? 0,
+      own: false,
+      population,
+      area,
+    });
+  }
+
+  found.sort(
+    (a, b) =>
+      b.score - a.score ||
+      Number(b.metro) - Number(a.metro) ||
+      b.kind - a.kind ||
+      Number(b.own) - Number(a.own) ||
+      b.population - a.population ||
+      a.hit.name.localeCompare(b.hit.name),
+  );
+
+  const out: Scored[] = [];
+  for (const f of found) {
+    if (out.length >= limit) break;
+    const h = f.hit;
+    // One suburb mapped twice, on either side of a precinct border, is one suburb.
+    const twin =
+      h.type === "place" &&
+      out.some(
+        ({ hit: o }) =>
+          o.type !== "group" &&
+          o.lat !== null &&
+          o.lon !== null &&
+          norm(o.name) === norm(h.name) &&
+          km({ lat: o.lat, lon: o.lon }, h) < 5,
+      );
+    if (!twin) out.push(f);
+  }
+  // Two places of one name in one city: say which precinct each is in.
+  return out.map((f) => {
+    const same = out.some((o) => o !== f && o.hit.name === f.hit.name && o.hit.sub === f.hit.sub);
+    return same && f.area && f.hit.type === "place"
+      ? { ...f.hit, sub: `${f.hit.sub} (${f.area.name} precinct)` }
+      : f.hit;
+  });
+}
+
+/** Whether the words look like a street address, which only an address lookup can answer. */
+export const addressLike = (query: string): boolean => /\d|,/.test(query);

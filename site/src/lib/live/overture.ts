@@ -18,28 +18,19 @@
 
 import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
-import { PMTiles } from "pmtiles";
 import { categoryLabel, GROUP_ORDER, placeGroup, type PlaceGroup } from "./categories";
-import { readOsmPlaces } from "./osmplaces";
 import {
   circleKm2,
   distanceM,
   lineLengthM,
   ringAreaM2,
   ringCentre,
-  tilesCovering,
   tileToLonLat,
   type LonLat,
   type TileId,
 } from "./geo";
-
-export const BUCKET = "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com";
-export const FALLBACK_RELEASE = "2026-12-16.0";
-export const ZOOM = 14;
 /** Overture's own existence score runs 0-1; at 0.5 about half of SA listings drop out. */
 export const MIN_CONFIDENCE = 0.5;
-
-export type Theme = "places" | "buildings" | "transportation";
 
 /* ------------------------------------------------------------------ release discovery */
 
@@ -56,30 +47,6 @@ export function releaseLabel(release: string): string {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const i = Number(m) - 1;
   return months[i] ? `${months[i]} ${y}` : release;
-}
-
-const RELEASE_KEY = "zastats:overture-release";
-
-export async function latestRelease(fetchFn: typeof fetch = fetch): Promise<string> {
-  try {
-    const cached = sessionStorage.getItem(RELEASE_KEY);
-    if (cached) return cached;
-  } catch {
-    /* storage blocked: just ask */
-  }
-  try {
-    const res = await fetchFn(`${BUCKET}/?list-type=2&prefix=tiles/&delimiter=/`);
-    if (!res.ok) return FALLBACK_RELEASE;
-    const latest = parseReleases(await res.text())[0] ?? FALLBACK_RELEASE;
-    try {
-      sessionStorage.setItem(RELEASE_KEY, latest);
-    } catch {
-      /* ignore */
-    }
-    return latest;
-  } catch {
-    return FALLBACK_RELEASE;
-  }
 }
 
 /* ------------------------------------------------------------------ decoded features */
@@ -412,92 +379,5 @@ export function summariseStreets(
     footKm: footM / 1000,
     junctions,
     junctionsPerKm2: junctions / km2,
-  };
-}
-
-/* ------------------------------------------------------------------ the whole lookup */
-
-export interface NearbyResult {
-  release: string;
-  radiusM: number;
-  centre: LonLat;
-  places: PlacesSummary | null;
-  buildings: BuildingsSummary | null;
-  streets: StreetsSummary | null;
-  /** Compressed bytes read from S3, for the "how much did this cost" note. */
-  bytes: number;
-}
-
-const archives = new Map<string, PMTiles>();
-function archive(release: string, theme: Theme): PMTiles {
-  const url = `${BUCKET}/tiles/${release}/${theme}.pmtiles`;
-  let a = archives.get(url);
-  if (!a) archives.set(url, (a = new PMTiles(url)));
-  return a;
-}
-
-async function readTheme(release: string, theme: Theme, tiles: TileId[], signal?: AbortSignal) {
-  const a = archive(release, theme);
-  const decoded: DecodedTile[] = [];
-  let bytes = 0;
-  await Promise.all(
-    tiles.map(async (t) => {
-      const r = await a.getZxy(t.z, t.x, t.y, signal);
-      if (!r) return; // no tile: nothing mapped here
-      bytes += r.data.byteLength;
-      decoded.push(decodeTile(r.data, t));
-    }),
-  );
-  return { decoded, bytes };
-}
-
-/**
- * Look up the circle around a spot. Each theme is read independently, so one failing (for
- * example a changed layer name in a new release) still leaves the others.
- */
-export async function lookupNearby(
-  centre: LonLat,
-  radiusM = 500,
-  opts: { signal?: AbortSignal; release?: string } = {},
-): Promise<NearbyResult> {
-  const release = opts.release ?? (await latestRelease());
-  const tiles = tilesCovering(centre.lat, centre.lon, radiusM, ZOOM);
-  // Places come from OpenStreetMap (one source per topic); Overture gives buildings and streets.
-  const [pl, bu, tr] = await Promise.allSettled([
-    readOsmPlaces(centre, radiusM, opts.signal).then((places) => ({ decoded: [{ places }], bytes: 0 })),
-    readTheme(release, "buildings", tiles, opts.signal),
-    readTheme(release, "transportation", tiles, opts.signal),
-  ]);
-  const ok = <T>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null);
-  const p = ok(pl);
-  const b = ok(bu);
-  const t = ok(tr);
-  return {
-    release,
-    radiusM,
-    centre,
-    places: p
-      ? summarisePlaces(
-          p.decoded.flatMap((d) => d.places),
-          centre,
-          radiusM,
-        )
-      : null,
-    buildings: b
-      ? summariseBuildings(
-          b.decoded.flatMap((d) => d.buildings),
-          centre,
-          radiusM,
-        )
-      : null,
-    streets: t
-      ? summariseStreets(
-          t.decoded.flatMap((d) => d.segments),
-          t.decoded.flatMap((d) => d.connectors),
-          centre,
-          radiusM,
-        )
-      : null,
-    bytes: (p?.bytes ?? 0) + (b?.bytes ?? 0) + (t?.bytes ?? 0),
   };
 }

@@ -77,9 +77,8 @@ describe("F6 murder on one basis", () => {
 // The Sprint 2 data gates (F1-F6, the suburb pilot) live in src/lib/truthgates.ts with the Sprint 1 gates, and
 // run in tests/gates.test.ts and in the branding switch; tests/killswitch.test.ts proves each can fail.
 
-describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async () => {
+describe("suburb pilot words (lib/pilots.ts)", async () => {
   const { pilotH1, pilotLead, pilotSchoolsLine, PILOT_BANNED } = await import("../src/lib/pilots");
-  const { suburbPageFor } = await import("../src/lib/search");
   it("leads with the precinct, says the figures are the whole police area's, and never says safe", () => {
     expect(pilotH1({ name: "Bryanston" }, "Randburg")).toBe("Bryanston: crime for the Randburg police area");
     const lead = pilotLead({ name: "Bryanston" }, "Randburg");
@@ -111,13 +110,6 @@ describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async 
     expect(pilotSchoolsLine(p(9, 2))).toMatch(/not rated/);
     expect(pilotSchoolsLine(p(4, 2))).toMatch(/not rated/);
     expect(pilotSchoolsLine(p(5, 3))).not.toMatch(/not rated|national/);
-  });
-  it("A2: 'Bryanston' finds its suburb page exactly; a prefix only suggests it", () => {
-    const pages = [{ slug: "bryanston", name: "Bryanston", precinct: "Randburg" }];
-    expect(suburbPageFor(pages, "bryanston")).toEqual({ page: pages[0], exact: true });
-    expect(suburbPageFor(pages, " Bryanston ")?.exact).toBe(true);
-    expect(suburbPageFor(pages, "Brya")?.exact).toBe(false);
-    expect(suburbPageFor(pages, "Br")).toBeUndefined();
   });
 });
 

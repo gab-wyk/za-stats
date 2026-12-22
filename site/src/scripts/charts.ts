@@ -96,27 +96,6 @@ export function lineChart(canvas: HTMLCanvasElement, labels: string[], series: S
   return new Chart(canvas, { type: "line", data: { labels, datasets }, options: base(labels) });
 }
 
-export function barChart(canvas: HTMLCanvasElement, labels: string[], s: Series): Chart {
-  const color = cssVar(s.colorVar);
-  return new Chart(canvas, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: s.label,
-          data: s.data,
-          backgroundColor: color,
-          borderRadius: 4,
-          borderSkipped: "start",
-          maxBarThickness: 18,
-        },
-      ],
-    },
-    options: base(labels),
-  });
-}
-
 export interface ScatterOptions {
   xLabel: string;
   yLabel: string;

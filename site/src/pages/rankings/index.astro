@@ -1,49 +1,7 @@
 ---
-import Base from "../../layouts/Base.astro";
-import { getMeta } from "../../lib/data";
-import { num } from "../../lib/format";
-import { groups } from "../../lib/rankings";
+// The old lists of areas are the map's "All areas" panel.
+import Redirect from "../../layouts/Redirect.astro";
 import { url } from "../../lib/paths";
-
-const meta = getMeta();
-const all = groups();
-const metros = all.filter((g) => g.kind === "metro");
-const provinces = all.filter((g) => g.kind === "province");
-const description = `Every South African police area in a table of official figures (murder, robbery, burglary, theft from cars, matric results, everyday places), one table for each metro and province, from SAPS ${meta.latest_year} figures and public data.`;
 ---
 
-<Base title={`All areas, ${meta.latest_year}`} description={description}>
-  <h1>All areas</h1>
-  <p class="lede">
-    One table per city or province with every area's official figures, side by side. Sort by the column you
-    care about. za-stats shows figures; it does not rank areas or say which is best.
-  </p>
-
-  <h2>By city</h2>
-  <ul class="tile-links">
-    {metros.map((g) => (
-      <li>
-        <a href={url(`rankings/${g.slug}/`)}>
-          <strong>{g.name}</strong>
-          <span class="small muted">{num(g.ids.length)} areas</span>
-        </a>
-      </li>
-    ))}
-  </ul>
-
-  <h2>By province</h2>
-  <ul class="tile-links">
-    {provinces.map((g) => (
-      <li>
-        <a href={url(`rankings/${g.slug}/`)}>
-          <strong>{g.name}</strong>
-          <span class="small muted">{num(g.ids.length)} areas</span>
-        </a>
-      </li>
-    ))}
-  </ul>
-  <p class="small muted" style="margin-top:2rem">
-    There is no national table: recorded crime is lowest where little is reported, often in quiet rural
-    places, so figures compare most fairly within one city or province.
-  </p>
-</Base>
+<Redirect target={url("?all=1")} />

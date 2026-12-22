@@ -5,8 +5,8 @@
 //   - no workflow sets ZASTATS_NONCOMMERCIAL to "1" (Ookla speed tests are CC BY-NC-SA: off);
 //   - no "is it safe" in any <title> or <h1>;
 //   - no GDELT protests, no Ookla credit, no R249 / Pro plan / "coming soon" branded links;
-//   - the home page carries no national map (it lives at /map/), and /analysis/ is in no navigation;
-//   - the finder has no "All of South Africa" option and the rankings no national lowest-crime list;
+//   - one website: every area page is the map screen, the old pages (rankings, province, suburb, compare,
+//     finder, map, place, spots) only forward to it, and every page has the same menu;
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
 //   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
@@ -15,8 +15,6 @@
 //     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row;
 //     J2 (judge round 3): in "What the numbers say" too: no peer rank "6 of 11 on murder", no "0,00×" in
 //     actual against expected, no smoothed murder rate for this area or a similar area with 0 to 4 murders;
-//   - J1 (judge round 3): no business-district page says "left out of rankings and the finder"; the finder
-//     page carries the "why isn't it here?" line.
 //   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
 //   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
 //     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
@@ -150,9 +148,6 @@ function check(p, html) {
     /Actual against expected|Compared with the most similar areas|with less crime/.test(html)
   )
     judged++;
-  // J1: business-district pages say what the finder does with them.
-  if (/\/area\//.test(p) && /left out of rankings and the finder/.test(body))
-    fail(`${p}: "left out of rankings and the finder"`);
   // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
   if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
@@ -177,10 +172,6 @@ else
   console.log(
     "credibility: no area page compares with peers, a model's expectation or areas with less crime",
   );
-const finderPage = read("finder/index.html");
-// Credibility audit (Dec 2026): the finder no longer ranks areas or offers presets.
-if (finderPage !== null && /% match|data-preset/.test(finderPage))
-  fail("finder: a % match or preset is back");
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------
@@ -201,6 +192,7 @@ function tiles(html) {
   }
   return out;
 }
+const forwardPage = /http-equiv="refresh"/;
 const areaDir = join(root, "area");
 let areas = 0;
 let clinicNotes = 0;
@@ -209,7 +201,12 @@ if (existsSync(areaDir)) {
   for (const id of readdirSync(areaDir)) {
     const page = read(`area/${id}/index.html`);
     if (!page) continue;
+    if (forwardPage.test(page)) continue; // a renamed area's old address
     areas++;
+    if (!/id="mx-map"/.test(page) || !/id="mx-area"/.test(page)) fail(`area/${id}: is not the map screen`);
+    if (/class="site-header"/.test(page)) fail(`area/${id}: carries the old header`);
+    if (!/<h1[\s>]/.test(page) || text(page).length < 800)
+      fail(`area/${id}: too little text without JavaScript`);
     const embed = read(`area/${id}/embed/index.html`) ?? "";
     const report = read(`area/${id}/report/index.html`) ?? "";
     for (const [where, html] of [
@@ -263,7 +260,7 @@ for (const id of ["philippi-east", "philippi", "new-brighton", "kwazakele", "lin
     `area/${id}/index.html`,
     `area/${id}/report/index.html`,
     `area/${id}/embed/index.html`,
-    `area/${id}/card.json`,
+    `profile/${id}.json`,
   ]) {
     const raw = read(rel);
     if (raw && /risk to residents|visitors, workers and shoppers/.test(raw))
@@ -273,22 +270,47 @@ for (const id of ["philippi-east", "philippi", "new-brighton", "kwazakele", "lin
 
 // ---- particular pages --------------------------------------------------------------------------------
 const home = read("index.html") ?? "";
-if (/zmap-explore/.test(home))
-  fail("index.html: the national map is still on the home page (it belongs on /map/)");
-if (!read("map/index.html")) fail("map/index.html: the national map page is missing");
-for (const m of home.matchAll(/<nav[\s\S]*?<\/nav>/g))
-  if (/analysis\//.test(m[0])) fail("index.html: /analysis/ is linked from a navigation bar");
+// One website: the old pages forward to the map, which carries every search result and list of areas.
+const forwards = (rel) => {
+  const html = read(rel);
+  return html !== null && /http-equiv="refresh"/.test(html) && html.length < 6000;
+};
+const old = ["map", "compare", "finder", "place", "spots", "rankings", "province"].map(
+  (p) => `${p}/index.html`,
+);
+for (const dir of ["rankings", "province", "suburb"])
+  if (existsSync(join(root, dir)))
+    for (const f of readdirSync(join(root, dir), { withFileTypes: true }))
+      if (f.isDirectory()) old.push(`${dir}/${f.name}/index.html`);
+// tests/signup.test.ts runs this file on sites of two pages: these gates are for a whole build.
+const whole = pages > 100;
+if (whole) {
+  if (old.length < 40)
+    fail(`only ${old.length} old addresses forward: are the lists and suburbs still built?`);
+  for (const rel of old) if (!forwards(rel)) fail(`${rel}: does not forward to the map`);
+  const sitemapText = read("sitemap.xml") ?? "";
+  if (/\/(rankings|province|suburb|compare|finder|map|place|spots)\//.test(sitemapText))
+    fail("sitemap.xml: lists a page that only forwards");
+  for (const p of JSON.parse(read("data/pilots.json") ?? "[]"))
+    if (!read(`suburb/${p.slug}/index.html`)) fail(`suburb/${p.slug}: a published address is gone`);
+  const menuOf = (html, id) =>
+    [
+      ...(new RegExp(`<nav[^>]*id="${id}"[\\s\\S]*?</nav>`).exec(html)?.[0] ?? "").matchAll(
+        /<a[^>]*>([\s\S]*?)<\/a>/g,
+      ),
+    ]
+      .map((m) => text(m[1]).trim())
+      .join(" | ");
+  const menu = menuOf(home, "mx-menu");
+  if (menu.split(" | ").length < 4) fail(`index.html: the menu is "${menu}"`);
+  for (const rel of ["about", "analysis", "licences", "privacy"])
+    if (menuOf(read(`${rel}/index.html`) ?? "", "main-nav") !== menu)
+      fail(`${rel}/index.html: its menu is not the map's ("${menu}")`);
+}
 
 // The agents page, the area pack and agent branding were removed (Dec 2026): nothing may link to them.
 for (const gone of ["agents/index.html", "pack/index.html", "branding.json"])
   if (read(gone)) fail(`${gone}: still built`);
-
-const finder = read("finder/index.html") ?? "";
-if (/value="all"|All of South Africa/.test(finder))
-  fail('finder: the "All of South Africa" option is still offered');
-const rankings = read("rankings/index.html") ?? "";
-if (/All of South Africa/.test(rankings))
-  fail("rankings: the national lowest-crime lists are still published");
 
 const mm =
   text(read("area/mmametlake/index.html") ?? "") + text(read("area/mmametlake/report/index.html") ?? "");
@@ -309,60 +331,6 @@ for (const id of ["bramley", "sea-point", "sandton"]) {
   const r = read(`area/${id}/report/index.html`);
   if (r && (/, change<\/th>/.test(r) || !/<th class="r">[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
     fail(`${id} report: a partial-year change column without its comparison window`);
-}
-
-// ---- Sprint 2: the suburb pilot ----------------------------------------------------------------------
-// At most 50 pages, at most one per precinct; H1 "[Suburb]: crime for the [Precinct] police area"; the first
-// sentence names the precinct and says the figures are the whole police area's; no "safe" in title or H1;
-// self-canonical (indexable), and in the sitemap.
-const pilotData = JSON.parse(read("data/pilots.json") ?? "[]");
-const suburbDir = join(root, "suburb");
-const suburbPages = existsSync(suburbDir) ? readdirSync(suburbDir) : [];
-if (suburbPages.length > 50) fail(`suburb pilot: ${suburbPages.length} pages (at most 50)`);
-if (suburbPages.length !== pilotData.length)
-  fail(`suburb pilot: ${suburbPages.length} pages built for ${pilotData.length} in pilots.json`);
-const perPrecinct = new Set();
-const sitemap = read("sitemap.xml") ?? "";
-for (const p of pilotData) {
-  if (perPrecinct.has(p.station_id)) fail(`suburb pilot: two pages in ${p.station_id}`);
-  perPrecinct.add(p.station_id);
-  const html = read(`suburb/${p.slug}/index.html`);
-  if (!html) {
-    fail(`suburb/${p.slug}: not built`);
-    continue;
-  }
-  const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? "";
-  const h1 = text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").trim();
-  // The precinct as its own area page names it (display names: "Johannesburg Central", not "JHB Central").
-  const precinct = text(
-    /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(`area/${p.station_id}/index.html`) ?? "")?.[1] ?? "",
-  ).trim();
-  if (/\bsafe/i.test(title) || /\bsafe/i.test(h1)) fail(`suburb/${p.slug}: "safe" in the title or H1`);
-  if (h1 !== `${p.name}: crime for the ${precinct} police area`)
-    fail(`suburb/${p.slug}: H1 "${h1}" is not "${p.name}: crime for the ${precinct} police area"`);
-  const lead = text(/<p[^>]*data-pilot-lead[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "").trim();
-  const first = lead.split(/(?<=\.) /)[0] ?? "";
-  if (!first.includes(`${precinct} police area`) || !/whole .* police area/.test(first))
-    fail(
-      `suburb/${p.slug}: the first sentence does not name ${precinct} and the whole police area: ${first}`,
-    );
-  // Every police area the suburb spans is named, the page's own first (Red Team Sprint 2, minor 1).
-  for (const sp of (p.spans ?? []).slice(1)) {
-    const other = text(
-      /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(`area/${sp.id}/index.html`) ?? "")?.[1] ?? "",
-    ).trim();
-    if (!lead.includes(`${other} (${Math.round(sp.share * 100)}%)`))
-      fail(`suburb/${p.slug}: spans ${other} but the lead does not name it with its share`);
-  }
-  if (
-    !/<link rel="canonical" href="[^"]*\/suburb\/[^"]+\/"/.test(html) ||
-    /name="robots" content="noindex"/.test(html)
-  )
-    fail(`suburb/${p.slug}: not self-canonical and indexable`);
-  if (!sitemap.includes(`/suburb/${p.slug}/`)) fail(`suburb/${p.slug}: missing from the sitemap`);
-  // Something specific to the suburb, or no page (the Red Team's doorway objection).
-  if (!/data-pilot-schools/.test(html) || (html.match(/<dt[\s>]/g) ?? []).length < 3)
-    fail(`suburb/${p.slug}: no suburb-specific schools and places`);
 }
 
 // ---- share links: every WhatsApp link is wa.me with only a page address --------------------------------
@@ -405,5 +373,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages, ${whatsapp} WhatsApp links) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${old.length} old addresses forwarded, ${whatsapp} WhatsApp links) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );

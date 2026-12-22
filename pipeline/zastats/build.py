@@ -740,6 +740,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "pilots": suburb_pilots,
+        "places": place_index(canonical.get("places")),
         "meta": meta_doc,
         "index": index_rows,
         "stations": docs,
@@ -887,6 +888,24 @@ def per_resident_ratios(
 
 
 PLACES_PER_AREA = 100
+
+
+def place_index(places: pd.DataFrame | None) -> list[list[Any]]:
+    """Every named place for the site's search: name, kind, lat, lon, the area it lies in (None for a place
+    only near one) and residents where a source gives them."""
+    if places is None or not len(places):
+        return []
+    return [
+        [
+            str(r.name),
+            str(r.kind),
+            round(float(r.lat), 5),
+            round(float(r.lon), 5),
+            str(r.station_id) if r.how == "inside" else None,
+            None if pd.isna(r.population) else int(r.population),
+        ]
+        for r in places.dropna(subset=["lat", "lon"]).itertuples(index=False)
+    ]
 
 
 def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
@@ -1208,6 +1227,7 @@ def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
     dump(out / "meta.json", result["meta"])
     dump(out / "index.json", result["index"])
     dump(out / "pilots.json", result.get("pilots") or [])
+    dump(out / "places.json", result.get("places") or [])
     if result.get("analysis"):
         dump(out / "analysis.json", result["analysis"])
     for sid, doc in result["stations"].items():

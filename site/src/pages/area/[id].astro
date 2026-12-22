@@ -1,189 +1,53 @@
 ---
+/**
+ * One area: the map with its panel open on it (components/MapApp.astro). The panel's first content is
+ * the area's profile as text, so the page reads without JavaScript and to search engines; once the map
+ * has started, the same figures show as the panel's own views (the facts, each topic, Full profile).
+ */
 import Base from "../../layouts/Base.astro";
-import Delta from "../../components/Delta.astro";
-import AreaAnalysis from "../../components/AreaAnalysis.astro";
-import AreaExtras from "../../components/AreaExtras.astro";
-import LivingExtras from "../../components/LivingExtras.astro";
-import ProfileMap from "../../components/ProfileMap.astro";
-import TopicMap from "../../components/TopicMap.astro";
-import KeyFigures from "../../components/KeyFigures.astro";
-import TrendLine from "../../components/charts/TrendLine.astro";
-import RatioBars from "../../components/charts/RatioBars.astro";
-import SchoolDots from "../../components/charts/SchoolDots.astro";
-import AuditRow from "../../components/charts/AuditRow.astro";
-import DistanceBars from "../../components/charts/DistanceBars.astro";
+import MapApp from "../../components/MapApp.astro";
 import AnswerTiles from "../../components/AnswerTiles.astro";
-import { keyPoints, standOut } from "../../lib/report";
-import MonthBars from "../../components/charts/MonthBars.astro";
+import KeyFigures from "../../components/KeyFigures.astro";
+import RatioBars from "../../components/charts/RatioBars.astro";
+import { areaProfile } from "../../lib/areaprofile";
+import { areaSpot } from "../../lib/areaspot";
+import { getIndex, getMeta, getStation } from "../../lib/data";
 import { schoolSummary } from "../../lib/extras";
-import Signup from "../../components/Signup.astro";
-import { getScorecard, provinceRateSeries, regionOf, verdict } from "../../lib/scores";
-import { SIGNUP_LISTS } from "../../lib/signup";
-import { carNoteText, visitorText } from "../../lib/glance";
-import { districtLabel, FEW_CASES_NOTE, fewMurders } from "../../lib/scale";
-import { areaTopics } from "../../lib/topics";
-import { areaFaq, faqJsonLd } from "../../lib/faq";
-import { categoryLabel, getIndex, getMeta, getPilots, getStation } from "../../lib/data";
-import { pilotPath } from "../../lib/pilots";
-import { whatsappHref } from "../../lib/share";
-import {
-  firstWithData,
-  lowerText,
-  monthLabel,
-  monthRange,
-  num,
-  ordinal,
-  partyName,
-  pct,
-  slug,
-  titleCase,
-} from "../../lib/format";
-import { nearest } from "../../lib/geo";
-import { AMENITY_COLORS } from "../../lib/amenities";
-import { provinceUrl, areaUrl, url } from "../../lib/paths";
-import { embedSnippet } from "../../lib/embed";
+import { monthLabel, num, slug, titleCase } from "../../lib/format";
+import { areaUrl, url } from "../../lib/paths";
+import { districtLabel } from "../../lib/scale";
+import { getScorecard, verdict } from "../../lib/scores";
+import { whereOf } from "../../lib/search";
 import { datasetPeriod } from "../../lib/seo";
-import { hasOutline } from "../../lib/geodata";
+import { areaTopics, type KeyNum } from "../../lib/topics";
 
 export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
 }
 
-const lcFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 const { id } = Astro.params as { id: string };
 const s = getStation(id);
 const meta = getMeta();
 const index = getIndex();
-const latest = meta.latest_year;
-const prevLabel = meta.previous_year ?? "";
-const partial = meta.partial;
-const partialRange = partial ? monthRange(partial.first_month, partial.last_month) : "";
-const partialPrevRange = partial ? monthRange(partial.previous_first_month, partial.previous_last_month) : "";
-const areaMeta = meta.area;
-const approximate = s.area?.method === "approximate";
-
-const headline = meta.model.headline
-  .map((k) => s.categories.find((c) => c.key === k))
-  .filter((c): c is NonNullable<typeof c> => Boolean(c));
-const groups = Object.entries(meta.groups)
-  .map(([key, label]) => ({
-    key,
-    label,
-    rows: s.categories.filter((c) => meta.categories.find((m) => m.key === c.key)?.group === key),
-  }))
-  .filter((g) => g.rows.length);
-const rateOf = (key: string) => s.analysis?.rates.find((r) => r.key === key) ?? null;
-const rateFmt = (v: number | null | undefined) =>
-  v === null || v === undefined ? "–" : num(v, v < 10 ? 1 : 0);
-
-const near =
-  s.lat !== null && s.lon !== null
-    ? nearest(
-        { lat: s.lat, lon: s.lon },
-        index.filter((r) => r.id !== s.id),
-        6,
-      )
-    : [];
-
-const monthLabels = meta.months.map(monthLabel);
-
-const lights = s.lights;
-const amenityLabels = areaMeta?.amenities?.categories ?? [];
-// Schools come from the Department of Basic Education list in the Schools section, so the
-// OpenStreetMap school count is left out here: one source of school figures per page.
-const amenityRows = s.amenities
-  ? amenityLabels.map((c, i) => ({
-      ...c,
-      color: AMENITY_COLORS[i] ?? "#666666",
-      counts: s.amenities?.counts.find((x) => x.key === c.key),
-    }))
-  : [];
-const amenityTotal = s.amenities ? s.amenities.counts.reduce((a, c) => a + c.in_area, 0) : null;
-const audit = s.municipality?.audit ?? [];
-const lastAudit = audit.at(-1) ?? null;
-
-const ownPlaces = s.places.filter((p) => (p.how ?? "inside") === "inside");
-// No named place inside the area (or no outline): the closest ones to its main centre instead.
-const placesNear = ownPlaces.length === 0 && s.places.length > 0;
-const placeNames = (placesNear ? s.places : ownPlaces)
-  .map((p) => p.name)
-  .filter((n) => n.toLowerCase() !== s.name.toLowerCase());
-// The suburb pilot: pages for suburbs in this area, or whose name straddles into it (lib/pilots.ts).
-const suburbPages = getPilots().filter((p) => p.station_id === s.id || p.also.includes(s.id));
-const listed = (xs: string[]) =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
-
-const topicsOf = areaTopics(s);
-const {
-  card,
-  ratioRows,
-  dataTo,
-  safetyLede,
-  safetyNums,
-  livingLede,
-  livingNums,
-  svcLede,
-  svcNums,
-  envLede,
-  envNums,
-  councilLede,
-  councilNums,
-  schoolFigs,
-  muniName,
-} = topicsOf;
-const keyFigs = keyPoints(standOut(s, topicsOf, 2), 4);
-/** The first sentence of a lede: the answer a closed row shows. */
-const firstSentence = (x: string) => x.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? x;
-// A lede that opens with the head count leads with what follows instead (the count is at the top already).
-const twoSentences = (x: string) => x.match(/^.+?[.!?](?=\s|$)(\s.+?[.!?](?=\s|$))?/)?.[0] ?? x;
-const answerOf = (x: string) => firstSentence(x.replace(/^About [\d\s]+ people live here\.\s*/, ""));
-const st = card.status;
-const rated = st.status === "ok";
-const noData = st.status === "no_data";
-const neighbourRow = st.neighbour ? index.find((r) => r.id === st.neighbour) : undefined;
-const hasMap = s.lat !== null && s.lon !== null;
-// The one big map only when the area has an outline: without one it would be a screen of nothing.
-const showMap = hasMap && hasOutline(s.id);
-// Per resident: the area's serious crime and its province's, both per 100 000 Census 2022 residents.
-const pop = s.area?.population ?? null;
-const trendSeries = rated && pop ? s.series.map((v) => (v === null ? null : (v / pop) * 1e5)) : s.series;
-const trendProvince = rated && pop ? provinceRateSeries(s.province) : [];
-// Topic maps and charts
-const neighbourIds = s.neighbours.map((n) => n.id);
-const mapProps = {
-  id: s.id,
-  name: s.name,
-  lat: s.lat,
-  lon: s.lon,
-  neighbours: neighbourIds,
-  pinColors: AMENITY_COLORS,
-  pinLabels: s.amenities ? amenityLabels.map((c) => c.label) : [],
-};
-const embedCode = embedSnippet(s.id, s.name, Astro.site);
-// Per-area share pictures exist when the deploy ran scripts/og-cards.mjs (it sets this).
-const areaCards = import.meta.env.PUBLIC_AREA_CARDS === "1";
-// What a shared link says beside the URL (WhatsApp shows only text and link).
-const shareText = rated
-  ? `${s.name}: recorded violent crime ${lcFirst(card.violent?.word ?? "not rated")}; ${card.property?.note?.replace(/^Recorded: /, "") ?? "break-ins not rated"} (za-stats)`
-  : `${s.name} area profile (za-stats)`;
+const card = getScorecard(id);
+const t = areaTopics(s);
+const p = areaProfile(id);
+const spot = areaSpot(id);
+const noData = card.status.status === "no_data";
+const neighbour = card.status.neighbour ? index.find((r) => r.id === card.status.neighbour) : undefined;
 const verdictText = verdict(s, card);
-// The answer in one sentence, large; the rest of the verdict under it in body text.
-const verdictLead = verdictText.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? verdictText;
-const verdictRest = verdictText.slice(verdictLead.length).trim();
-const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count, areaMeta);
-const description =
-  `${verdictText} ${placeNames.length && !placesNear ? `Covers ${placeNames.slice(0, 4).join(", ")}. ` : ""}Crime, amenities, people and local government, free.`.slice(
-    0,
-    300,
-  );
+const areaCards = import.meta.env.PUBLIC_AREA_CARDS === "1";
+
+const covers = p.places.length ? ` Covers ${p.places.slice(0, 4).join(", ")}.` : "";
+const description = `${verdictText}${covers} Crime, schools, services and local government on the map.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Dataset",
       name: `${s.name} area profile`,
-      description,
-      url: new URL(areaUrl(s.id), Astro.site).href,
+      description: description.slice(0, 300),
+      url: new URL(areaUrl(id), Astro.site).href,
       temporalCoverage: datasetPeriod(meta),
       spatialCoverage: { "@type": "Place", name: `${s.name}, ${s.province}, South Africa` },
       creator: { "@type": "Organization", name: "za-stats" },
@@ -192,10 +56,9 @@ const jsonLd = {
       distribution: {
         "@type": "DataDownload",
         encodingFormat: "application/json",
-        contentUrl: new URL(url(`data/stations/${s.id}.json`), Astro.site).href,
+        contentUrl: new URL(url(`data/stations/${id}.json`), Astro.site).href,
       },
     },
-    ...(faq.length ? [faqJsonLd(faq)] : []),
     {
       "@type": "BreadcrumbList",
       itemListElement: [
@@ -203,864 +66,137 @@ const jsonLd = {
           "@type": "ListItem",
           position: 1,
           name: s.province,
-          item: new URL(provinceUrl(slug(s.province)), Astro.site).href,
+          item: new URL(url(`?g=${slug(s.province)}`), Astro.site).href,
         },
-        { "@type": "ListItem", position: 2, name: s.name, item: new URL(areaUrl(s.id), Astro.site).href },
+        { "@type": "ListItem", position: 2, name: s.name, item: new URL(areaUrl(id), Astro.site).href },
       ],
     },
   ],
 };
+
+const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
+  {
+    title: "Schools",
+    lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
+    nums: t.schoolFigs,
+  },
+  { title: "Getting around and everyday places", lede: t.livingLede, nums: t.livingNums },
+  { title: "Water and services", lede: t.svcLede, nums: t.svcNums },
+  { title: "Air, flood and climate", lede: t.envLede, nums: t.envNums },
+  { title: `Council: ${t.muniName}`, lede: t.councilLede, nums: t.councilNums },
+].filter((x) => x.lede || x.nums.length);
 ---
 
 <Base
   title={`${s.name}: crime, schools and services, from public data`}
   description={description}
   jsonLd={jsonLd}
-  ogImage={areaCards ? `area/${s.id}/og.jpg` : undefined}
-  ogImageAlt={`${s.name}: ${shareText}`}
+  ogImage={areaCards ? `area/${id}/og.jpg` : undefined}
+  ogImageAlt={`${s.name}: ${verdictText}`}
+  map
 >
-  <div class="area-head">
-    <header class="area-top">
-      <nav aria-label="Breadcrumb" class="small muted crumbs">
-        <a href={provinceUrl(slug(s.province))}>{s.province}</a> › {districtLabel(s.district)}
-      </nav>
-      <h1>{s.name}</h1>
-      <p class="area-sub">
-        {s.area?.population ? `${num(Math.round(s.area.population / 100) * 100)} residents` : ""}
-        {s.area?.population && placeNames.length > 0 ? " · " : ""}
-        {placeNames.length > 0 &&
-          `${placesNear ? "around" : "includes"} ${
-            placeNames.length > 6
-              ? `${placeNames.slice(0, 6).join(", ")} and ${placeNames.length - 6} more places`
-              : listed(placeNames)
-          }`}
-        {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
+  <MapApp area={spot}>
+    <header data-peek>
+      <h1 class="mx-title">{s.name}</h1>
+      <p class="mx-sub">
+        Police precinct, {whereOf(s)}
+        {s.area?.population ? `. ${num(Math.round(s.area.population / 100) * 100)} residents` : ""}
       </p>
-      {suburbPages.length > 0 && (
-        <p class="small area-suburbs" data-suburb-links>
-          Suburb {suburbPages.length === 1 ? "page" : "pages"}:{" "}
-          {suburbPages.map((p, i) => (
-            <>
-              {i > 0 && ", "}
-              <a href={url(pilotPath(p.slug))}>{p.name}</a>
-            </>
-          ))}
-        </p>
-      )}
-      <p class="area-verdict">{verdictLead}</p>
-      {verdictRest && <p class="area-verdict-more">{verdictRest}</p>}
-      <div class="actions area-actions no-print" role="group" aria-label="Area actions">
-        {!noData && (
-          <a
-            class="btn primary"
-            data-compare-with={s.id}
-            href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}
-          >
-            Compare with another area
-          </a>
-        )}
-        {noData && neighbourRow && (
-          <a class="btn primary" href={areaUrl(neighbourRow.id)}>
-            See {neighbourRow.name}, where crime here is recorded
-          </a>
-        )}
-        <button
-          type="button"
-          class="btn save-btn"
-          data-save={s.id}
-          data-name={s.name}
-          data-where={`${districtLabel(s.district)}, ${s.province}`}
-          aria-pressed="false"
-          hidden
-        >
-          <span class="when-off">Save</span>
-          <span class="when-on">Saved ✓</span>
-        </button>
-        {!noData && (
-          <a class="btn" href={`${areaUrl(s.id)}report/`}>
-            Print summary
-          </a>
-        )}
-        <button type="button" class="btn" data-share data-text={shareText} hidden>
-          Share
-        </button>
-        <a
-          class="btn"
-          href={whatsappHref(
-            `${s.name}: crime, schools and services`,
-            new URL(areaUrl(s.id), Astro.site).href,
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-whatsapp
-        >
-          WhatsApp
-        </a>
-      </div>
     </header>
-    {hasOutline(s.id) && (
-      <figure class="locator" aria-hidden="true">
-        <img src={url(`geo/${s.id}.svg`)} alt="" width="800" height="500" decoding="async" />
-      </figure>
-    )}
-  </div>
-
-  <AnswerTiles station={s} card={card} dataTo={dataTo} />
-  <details class="cant-tell small">
-    <summary>What these figures can't tell you</summary>
-    <ul>
-      <li>
-        What happens on a particular street or at a particular home. SAPS publishes crime for the whole police
-        area, which can hold very different neighbourhoods.
-      </li>
-      <li>
-        Crime that is not reported. Many break-ins, thefts and assaults never reach a police station, and
-        reporting differs from place to place.
-      </li>
-      <li>Who the victims were. SAPS counts a crime where it happened, not where the victim lives.</li>
-      <li>Why crime is higher or lower here. The figures show what was recorded, not its causes.</li>
-    </ul>
-  </details>
-
-  {(card.visitor || card.carNote || card.mixed) && (
-    <div class="area-notes">
-      {card.visitor && (
-        <p class="caveat" data-visitor>
-          <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}{" "}
-          <a href={`${url("about/")}#visitors`}>The rule</a>
+    <div class="mx-static-more">
+      {spot.lat === null && (
+        <p>No official outline or location is published for this precinct, so it is not on the map.</p>
+      )}
+      <p>{verdictText}</p>
+      {p.places.length > 0 && <p>Takes in {p.places.join(", ")}.</p>}
+      {s.aliases.length > 0 && <p>Formerly {s.aliases.map(titleCase).join(", ")}.</p>}
+      {neighbour && (
+        <p>
+          Crime here is probably recorded at <a href={areaUrl(neighbour.id)}>{neighbour.name}</a>.
         </p>
       )}
-      {card.carNote && (
-        <p class="caveat" data-car-note>
-          <strong>Theft from cars.</strong> {carNoteText(s.name, card.carNote)}{" "}
-          <a href={`${url("about/")}#car-note`}>The rule</a>
-        </p>
-      )}
-      {card.mixed && (
-        <p class="caveat">
-          <strong>One area, many neighbourhoods.</strong> {s.name} takes in a town or city centre and{" "}
-          {ownPlaces.filter((p) => p.kind === "suburb").length} suburbs. Its figures are one average over all
-          of them, so a quiet suburb and the busy centre get the same ratings.
-        </p>
-      )}
-    </div>
-  )}
+      <AnswerTiles station={s} card={card} dataTo={t.dataTo} />
+      {p.notes.map((n) => (
+        <p data-visitor={card.visitor ? "" : undefined}>{n}</p>
+      ))}
 
-  <div class="area-two">
-    {keyFigs.length > 0 && (
-      <section class="stand-outs" aria-labelledby="h-stand">
-        <h2 id="h-stand">Key figures</h2>
-        <ul class="points points-plain">
-          {keyFigs.map((x) => (
-            <li>
-              <span>
-                <strong>{x.head}</strong> {x.text}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-
-    <section class="topic safety" aria-labelledby="h-safety">
-      <h2 id="h-safety">Safety</h2>
-      {noData && (
-        <p class="topic-lede">
-          SAPS publishes no figures for {s.name}: every year is blank or zero, which usually means the station
-          was merged with another or renamed, not that nothing happened here.{" "}
-          {neighbourRow ? (
-            <>
-              Crime here is probably recorded at <a href={areaUrl(neighbourRow.id)}>{neighbourRow.name}</a>.
-            </>
-          ) : (
-            "Crime here is probably recorded at a neighbouring station."
-          )}
-        </p>
-      )}
-      {!noData && <p class="topic-lede">{safetyLede}</p>}
-      {!noData && ratioRows.length > 0 && (
+      {(!noData || t.safetyNums.length > 0 || p.years.length > 0) && <h2>Recorded crime</h2>}
+      {!noData && <p>{t.safetyLede}</p>}
+      {t.safetyNums.length > 0 && <KeyFigures items={t.safetyNums} name={s.name} />}
+      {t.ratioRows.length > 0 && (
         <RatioBars
           name={s.name}
-          rows={ratioRows}
-          caption={`Per resident in ${latest}, against the national rate`}
+          rows={t.ratioRows}
+          caption={`Per resident in ${meta.latest_year}, against the national rate`}
         />
       )}
-      {noData && safetyNums.length > 0 && <KeyFigures items={safetyNums} name={s.name} />}
-      {!noData && (
-        <details class="row" data-charts id="crime-more">
-          <summary>
-            <span class="row-title">Every crime, year by year</span>
-            <span class="row-answer">
-              The ten-year trend, crime against the neighbours, and all the figures
-            </span>
-          </summary>
-          <div class="row-body">
-            <TrendLine
-              name={s.name}
-              province={s.province}
-              years={meta.years}
-              series={trendSeries}
-              provinceAvg={trendProvince}
-              unit={rated && pop ? "rate" : "count"}
-            />
-            {safetyNums.length > 0 && <KeyFigures items={safetyNums} name={s.name} />}
-            {hasMap && (
-              <TopicMap
-                topic="safety"
-                {...mapProps}
-                picture="crime"
-                title="Violent crime per resident, here and next door"
-              />
-            )}
-            <AreaAnalysis station={s} />
-            {partial && s.partial && (
-              <p class="small muted" style="margin-top:1rem">
-                So far in {partial.year} ({partialRange}): {num(s.partial.total)} serious crimes,{" "}
-                <Delta change={s.partial.change} against={partialPrevRange} /> on {partialPrevRange}.
-              </p>
-            )}
-
-            <h3 id="crime-detail">Crime in detail</h3>
-            <div class="card">
-              <h3>Serious crimes each year</h3>
-              {s.peak && (
-                <p class="small muted">
-                  Peak: {num(s.peak.total)} in {s.peak.year}. {latest} is {pct(s.change_window)} on{" "}
-                  {meta.trend_window[0]}. Cases recorded; the chart under Safety shows the same years per
-                  resident.
-                </p>
-              )}
-              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t-yearly">
-                <table>
-                  <caption id="t-yearly" class="visually-hidden">
-                    Serious crimes each year in {s.name}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th>Year</th>
-                      <th class="r">{s.name}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {meta.years.map((y, i) =>
-                      i < firstWithData(s.series) ? null : (
-                        <tr>
-                          <td>{y}</td>
-                          <td class="r num">{num(s.series[i])}</td>
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {s.monthly && (
-              <div class="card" style="margin-top:1rem">
-                <h3>Month by month</h3>
-                <p class="small muted">
-                  Serious crimes recorded each month (quarterly SAPS releases, preliminary).
-                </p>
-                <MonthBars name={s.name} months={monthLabels} values={s.monthly} />
-              </div>
-            )}
-
-            <div class="card" style="margin-top:1rem">
-              <h3>Crime by category, {latest}</h3>
-              <p class="small muted">
-                Cases recorded, the change on {prevLabel}, and for the main crimes the rate per 100 000
-                residents (smoothed where numbers are small) against South Africa's rate.
-              </p>
-              <div class="table-wrap" tabindex="0" role="region" aria-label={`Main crimes, ${latest}`}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Category</th>
-                      <th class="r">{latest}</th>
-                      <th class="r">Change</th>
-                      <th class="r">Per 100 000 residents</th>
-                      <th class="r">SA per 100 000</th>
-                      {partial && <th class="r">{partialRange}</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {headline.map((c) => (
-                      <tr>
-                        <th scope="row" style="color:var(--ink);font-weight:500">
-                          {categoryLabel(c.key)}
-                        </th>
-                        <td class="r num">{num(c.count)}</td>
-                        <td class="r">
-                          <Delta change={c.yoy} against={prevLabel} before={c.prev} after={c.count} />
-                        </td>
-                        <td class="r num">
-                          {!rated ? (
-                            "–"
-                          ) : fewMurders(c.key, c.count) ? (
-                            <span class="small">{FEW_CASES_NOTE}</span>
-                          ) : (
-                            rateFmt(rateOf(c.key)?.eb ?? rateOf(c.key)?.rate)
-                          )}
-                        </td>
-                        <td class="r num muted">{rateFmt(rateOf(c.key)?.national)}</td>
-                        {partial && <td class="r num">{num(c.partial)}</td>}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <details style="margin-top:1rem">
-                <summary>All {s.categories.length} SAPS categories</summary>
-                {groups.map((g) => (
-                  <>
-                    <h3 style="margin-top:1rem">{g.label}</h3>
-                    <div class="table-wrap" tabindex="0" role="region" aria-label={g.label}>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Category</th>
-                            <th class="r">{prevLabel}</th>
-                            <th class="r">{latest}</th>
-                            <th class="r">Change</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {g.rows.map((c) => (
-                            <tr>
-                              <td>{categoryLabel(c.key)}</td>
-                              <td class="r num">{num(c.prev)}</td>
-                              <td class="r num">{num(c.count)}</td>
-                              <td class="r">
-                                <Delta change={c.yoy} before={c.prev} after={c.count} />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                ))}
-              </details>
-            </div>
-
-            <div class="grid grid-2" style="margin-top:1rem">
-              {s.rates && (
-                <div class="card">
-                  <h3>Crime per 100 000 people</h3>
-                  <p class="small muted">
-                    For the wider {s.district} ({num(s.rates.district_population)} people), its province and
-                    the country.
-                  </p>
-                  <table>
-                    <tbody>
-                      <tr>
-                        <td>{s.district}</td>
-                        <td class="r num">{num(s.rates.district_rate)}</td>
-                      </tr>
-                      <tr>
-                        <td>{s.province}</td>
-                        <td class="r num">{num(s.rates.province_rate)}</td>
-                      </tr>
-                      <tr>
-                        <td>South Africa</td>
-                        <td class="r num">{num(s.rates.national_rate)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <p class="small muted" style="margin-top:.5rem">
-                    {ordinal(s.rates.district_rank)} highest of {s.rates.district_count} districts. Source:{" "}
-                    {s.rates.population_source}.
-                  </p>
-                </div>
-              )}
-              {s.neighbours.length === 0 && near.length > 0 && (
-                <div class="card">
-                  <h3>Nearby areas</h3>
-                  <table>
-                    <tbody>
-                      {near.map((n) => (
-                        <tr>
-                          <td>
-                            <a href={areaUrl(n.item.id)}>{n.item.name}</a>
-                          </td>
-                          <td>
-                            Violent crime: {lcFirst(getScorecard(n.item.id).violent?.word ?? "Not rated")}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            {s.neighbours.length > 0 && (
-              <section class="card" aria-label="Neighbouring areas" style="margin-top:1rem">
-                <h3 style="margin-top:0">Neighbouring areas</h3>
-                <div class="table-wrap" tabindex="0" role="region" aria-label="Neighbouring areas">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Area</th>
-                        <th class="r">Night light</th>
-                        <th>Violent crime</th>
-                        <th class="r">People per km²</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <th scope="row" style="color:var(--ink)">
-                          {s.name} (this area)
-                        </th>
-                        <td class="r num">
-                          {lights?.percentile_5km !== undefined && lights?.percentile_5km !== null
-                            ? `Top ${100 - lights.percentile_5km}%`
-                            : "–"}
-                        </td>
-                        <td>{card.violent?.word ?? "Not rated"}</td>
-                        <td class="r num">{num(s.area?.density)}</td>
-                      </tr>
-                      {s.neighbours.map((n) => (
-                        <tr>
-                          <td>
-                            <a href={areaUrl(n.id)}>{n.name}</a>
-                          </td>
-                          <td class="r num">{n.lights_pct !== null ? `Top ${100 - n.lights_pct}%` : "–"}</td>
-                          <td>{getScorecard(n.id).violent?.word ?? "Not rated"}</td>
-                          <td class="r num">{num(n.density)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            )}
-          </div>
-        </details>
+      {p.years.length > 0 && (
+        <table>
+          <caption>
+            Serious crime cases a year, {p.years[0]?.year} to {p.latest}
+          </caption>
+          <tbody>
+            {p.years.map((y) => (
+              <tr>
+                <th scope="row">{y.year}</th>
+                <td class="r num">{num(y.cases)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </section>
-  </div>
-
-  <section class="rows" aria-labelledby="h-living">
-    <h2 id="h-living">Living here</h2>
-    {s.schools && (
-      <details class="row" id="sec-schools">
-        <summary>
-          <h3 class="row-title" id="h-schools">
-            Schools
-          </h3>
-          <span class="row-answer">{twoSentences(schoolSummary(s.name, s.schools, areaMeta?.schools))}</span>
-        </summary>
-        <div class="row-body">
-          <p class="topic-lede">{schoolSummary(s.name, s.schools, areaMeta?.schools)}</p>
-          <div class="topic-figs">
-            <div class="topic-charts">
-              <SchoolDots
-                name={s.name}
-                schools={s.schools.list ?? []}
-                national={areaMeta?.schools?.national_pass ?? null}
-                year={areaMeta?.schools?.nsc_year ?? ""}
-              />
-            </div>
-          </div>
-          <KeyFigures items={schoolFigs} name={s.name} />
-          {hasMap && (
-            <TopicMap
-              topic="schools"
-              {...mapProps}
-              compact
-              title="Every school, by matric pass rate"
-              button="Show the schools on a map"
-            />
-          )}
-          <div class="more-body">
-            <AreaExtras station={s} areaMeta={areaMeta} part="schools" />
-          </div>
-        </div>
-      </details>
-    )}
-
-    <details class="row" id="sec-around">
-      <summary>
-        <h3 class="row-title" id="h-around">
-          Getting around and everyday places
-        </h3>
-        <span class="row-answer">{answerOf(livingLede)}</span>
-      </summary>
-      <div class="row-body">
-        <p class="topic-lede">{livingLede}</p>
-        <div class="topic-figs">
-          <div class="topic-charts">
-            <DistanceBars name={s.name} rows={s.access ?? []} />
-          </div>
-        </div>
-        {livingNums.length > 0 && <KeyFigures items={livingNums} name={s.name} />}
-        {hasMap && (
-          <TopicMap
-            topic="living"
-            {...mapProps}
-            compact
-            title="Where people live, and everyday places"
-            button="Show where people live on a map"
-          />
-        )}
-        <div class="more-body profile-grid">
-          <section class="card" aria-label="People and place">
-            <h3>People and place</h3>
-            <dl class="facts">
-              <div>
-                <dt>Residents</dt>
-                <dd class="num">
-                  {s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}
-                </dd>
-              </div>
-              <div>
-                <dt>Area{approximate ? " (approx.)" : ""}</dt>
-                <dd class="num">
-                  {s.area?.area_km2 !== null && s.area?.area_km2 !== undefined
-                    ? `${num(s.area.area_km2, s.area.area_km2 < 100 ? 1 : 0)} km²`
-                    : "–"}
-                </dd>
-              </div>
-              <div>
-                <dt>People per km²</dt>
-                <dd class="num">
-                  {s.area?.density !== null && s.area?.density !== undefined ? num(s.area.density) : "–"}
-                </dd>
-              </div>
-              {placeNames.length > 0 && (
-                <div class="wide">
-                  <dt>{placesNear ? "Nearest towns and villages" : "Towns and suburbs"}</dt>
-                  <dd>{placeNames.join(", ")}</dd>
-                </div>
-              )}
-              <div>
-                <dt>{districtLabel(s.district)} population</dt>
-                <dd class="num">{s.rates ? num(s.rates.district_population) : "–"}</dd>
-              </div>
-            </dl>
-            <p class="small muted">
-              {areaMeta?.population
-                ? `Residents and area: Census ${areaMeta.population.year} (Stats SA).`
-                : "No population figure for this area yet."}
-            </p>
-          </section>
-
-          <section class="card" aria-label="Everyday amenities">
-            <h3>Everyday amenities</h3>
-            {s.amenities ? (
-              <>
-                <p class="small muted">
-                  Mapped in OpenStreetMap inside the area; on the right, how many of those are within{" "}
-                  {areaMeta?.amenities?.near_km} km of its police station.
-                </p>
-                <ul class="amen-list">
-                  {amenityRows.map((r) => (
-                    <li>
-                      <span class="dot" style={`background:${r.color}`} aria-hidden="true" />
-                      {r.label}
-                      <b class="num">{num(r.counts?.in_area ?? 0)}</b>
-                      <span class="small muted num" style="min-width:4.5rem;text-align:right">
-                        {num(r.counts?.near ?? 0)} central
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p class="small muted">
-                  {num(amenityTotal)} places in all. OpenStreetMap is volunteer-made: coverage is good in
-                  cities and thin in some rural areas, so a low count can mean "not mapped yet". These are
-                  mapped points, not checked places: one place mapped twice counts twice here.
-                  {suburbPages.length > 0 &&
-                    " The suburb pages linked above count named places instead, and count a place mapped twice within 50 m once, so their figures can be lower."}{" "}
-                  © OpenStreetMap contributors ({areaMeta?.amenities?.license}).
-                </p>
-              </>
-            ) : (
-              <p class="muted">
-                Schools, clinics, food shops, transport stops and parks from OpenStreetMap arrive with the
-                next area-data refresh.
-              </p>
-            )}
-          </section>
-
-          <section class="card" aria-label="Light at night">
-            <h3>Light at night</h3>
-            {lights && meta.nightlights ? (
-              <>
-                <p class="small muted">
-                  Satellite-measured light at night: how built-up and lit the area is. In townships much of it
-                  is high-mast street lighting, so it says nothing about nightlife or safety.
-                </p>
-                <dl class="facts">
-                  <div>
-                    <dt>Brighter than</dt>
-                    <dd class="num">{lights.percentile_5km}% of areas</dd>
-                  </div>
-                  <div>
-                    <dt>Lit land within 1 km</dt>
-                    <dd class="num">{pct(lights.lit_share_1km, 0).replace("+", "")}</dd>
-                  </div>
-                  <div>
-                    <dt>Lit land within 5 km</dt>
-                    <dd class="num">{pct(lights.lit_share_5km, 0).replace("+", "")}</dd>
-                  </div>
-                </dl>
-                <p class="small muted">
-                  {lights.year} composite, MindEarth SUPR-NTL ({meta.nightlights.license}). Measured around
-                  the area's main centre.
-                </p>
-              </>
-            ) : (
-              <p class="muted">No night-light figure for this area.</p>
-            )}
-          </section>
-
-          <LivingExtras station={s} areaMeta={areaMeta} part="connect" />
-          <AreaExtras station={s} areaMeta={areaMeta} part="access" />
-        </div>
-      </div>
-    </details>
-
-    {envLede && (
-      <details class="row" id="sec-environment">
-        <summary>
-          <h3 class="row-title" id="h-environment">
-            Environment
-          </h3>
-          <span class="row-answer">{firstSentence(envLede)}</span>
-        </summary>
-        <div class="row-body">
-          <p class="topic-lede">{envLede}</p>
-          <div class="topic-figs">
-            <div class="topic-charts">
-              <KeyFigures items={envNums} name={s.name} />
-            </div>
-          </div>
-          {hasMap && (
-            <TopicMap
-              topic="environment"
-              {...mapProps}
-              compact
-              title="Air pollution here and next door"
-              button="Show air pollution on a map"
-            />
-          )}
-          <div class="more-body profile-grid">
-            <LivingExtras station={s} areaMeta={areaMeta} part="environment" />
-          </div>
-        </div>
-      </details>
-    )}
-
-    {svcLede && (
-      <details class="row" id="sec-service-delivery">
-        <summary>
-          <h3 class="row-title" id="h-service-delivery">
-            Water and services
-          </h3>
-          <span class="row-answer">{firstSentence(svcLede)}</span>
-        </summary>
-        <div class="row-body">
-          <p class="topic-lede">{svcLede}</p>
-          <div class="topic-figs">
-            <div class="topic-charts">
-              <KeyFigures items={svcNums} name={s.name} />
-            </div>
-          </div>
-          {hasMap && (
-            <TopicMap
-              topic="services"
-              {...mapProps}
-              compact
-              title="Clinics and hospitals nearby"
-              button="Show clinics and hospitals on a map"
-            />
-          )}
-          <div class="more-body profile-grid">
-            <LivingExtras station={s} areaMeta={areaMeta} part="services" />
-          </div>
-        </div>
-      </details>
-    )}
-
-    <details class="row" id="sec-council">
-      <summary>
-        <h3 class="row-title" id="h-council">
-          Council
-        </h3>
-        <span class="row-answer">{firstSentence(councilLede)}</span>
-      </summary>
-      <div class="row-body">
-        <p class="topic-lede">{councilLede}</p>
-        <div class="topic-figs">
-          <div class="topic-charts">
-            <AuditRow muni={muniName} audit={audit} />
-            <KeyFigures items={councilNums} name={s.name} />
-          </div>
-        </div>
-        {s.municipality && hasMap && (
-          <TopicMap
-            topic="council"
-            {...mapProps}
-            compact
-            title={`Who won each ward, ${muniName} and around`}
-            button="Show ward results on a map"
-          />
-        )}
-        <div class="more-body profile-grid">
-          <AreaExtras station={s} areaMeta={areaMeta} part="services" />
-          <section class="card" aria-label="Local government">
-            <h3>Local government</h3>
-            {s.municipality && (
-              <p>
-                Municipality: <strong>{s.municipality.name ?? `code ${s.municipality.code}`}</strong>
-                {s.municipality.name && <span class="muted small"> ({s.municipality.code})</span>}
-              </p>
-            )}
-            {lastAudit && (
-              <p>
-                Auditor-General, {lastAudit.year}: <strong>{lastAudit.label}</strong>
-                {audit.length > 1 && (
-                  <span class="small muted">
-                    {" "}
-                    (earlier:{" "}
-                    {audit
-                      .slice(0, -1)
-                      .reverse()
-                      .map((a) => `${a.year} ${lowerText(a.label)}`)
-                      .join("; ")}
-                    )
-                  </span>
-                )}
-              </p>
-            )}
-            {s.electoral ? (
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Ward election</th>
-                      <th class="r">Turnout</th>
-                      <th>Leading party</th>
-                      <th>Ward seat</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...s.electoral.results].reverse().map((r) => (
-                      <tr>
-                        <td>
-                          {r.year} {r.election === "local" ? "local" : "national"}
-                        </td>
-                        <td class="r num">{num(r.turnout_pct, 1)}%</td>
-                        <td>
-                          {partyName(r.top_party)} ({num(r.top_party_share_pct, 1)}%)
-                        </td>
-                        <td>{r.ward_winner ? partyName(r.ward_winner) : "–"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p class="muted">This area has no official outline, so no wards can be matched to it.</p>
-            )}
-            <p class="small muted" style="margin-top:.5rem">
-              {s.electoral
-                ? `IEC results for the wards that cover this area, each counted by the share of its ground inside the area. Ward seat: the ward covering most of the area (ward ${s.electoral.ward_id} since the ${s.electoral.results.at(-1)?.year} election; wards are redrawn before each local election). Local elections: leading party on the party (PR) ballot; national elections: national ballot. `
-                : ""}
-              {areaMeta?.municipal
-                ? `Audit outcomes: ${areaMeta.municipal.source}.`
-                : "Audit outcomes (Municipal Money) arrive with the next area-data refresh."}
-            </p>
-          </section>
-        </div>
-      </div>
-    </details>
-
-    {showMap && (
-      <details class="row" id="sec-map">
-        <summary>
-          <h3 class="row-title" id="h-map">
-            Map of the area
-          </h3>
-          <span class="row-answer">
-            Streets, land use, schools and every mapped place, with the areas around it
-          </span>
-        </summary>
-        <div class="row-body">
-          <p class="topic-lede">
-            Streets, land use, schools and every mapped place in {s.name}, with the areas around it.
-          </p>
-          <ProfileMap
-            id={s.id}
-            name={s.name}
-            lat={s.lat}
-            lon={s.lon}
-            pinColors={AMENITY_COLORS}
-            pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
-          />
-        </div>
-      </details>
-    )}
-  </section>
-
-  {faq.length > 0 && (
-    <section aria-labelledby="questions" class="faq">
-      <h2 id="questions">Questions about {s.name}</h2>
-      {faq.map((x) => (
-        <details>
-          <summary>{x.q}</summary>
-          <p>{x.a}</p>
-        </details>
+      {p.partial && <p>{p.partial}</p>}
+      {p.categories.map((g) => (
+        <table>
+          <caption>{g.group}, cases recorded</caption>
+          <thead>
+            <tr>
+              <th scope="col">Crime</th>
+              <th scope="col" class="r">
+                {p.previous}
+              </th>
+              <th scope="col" class="r">
+                {p.latest}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.rows.map(([label, before, now]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                <td class="r num">{num(before)}</td>
+                <td class="r num">{num(now)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       ))}
-    </section>
-  )}
 
-  <Signup
-    list="alerts"
-    area={{ id: s.id, name: s.name, region: regionOf(s).name }}
-    title={`Quarterly figures for ${regionOf(s).name}`}
-    blurb={SIGNUP_LISTS.alerts.forArea(s.name, regionOf(s).name)}
-    button="Email me each quarter"
-  />
+      {topics.map((x) => (
+        <>
+          <h2>{x.title}</h2>
+          {x.lede && <p>{x.lede}</p>}
+          {x.nums.length > 0 && <KeyFigures items={x.nums} name={s.name} />}
+        </>
+      ))}
 
-  {rated && (
-    <details class="embed no-print">
-      <summary>Put this scorecard on another website</summary>
-      <p class="small">Free, with a link back here. It updates itself when new figures come out.</p>
-      <label for="embed-code" class="small muted">
-        Copy this code
-      </label>
-      <textarea id="embed-code" readonly rows="3">{embedCode}</textarea>
-      <p class="small">
-        <a href={`${areaUrl(s.id)}embed/`}>Preview the widget</a>
+      {p.neighbours.length > 0 && (
+        <>
+          <h2>Next to {s.name}</h2>
+          <ul>
+            {p.neighbours.map((n) => (
+              <li>
+                <a href={areaUrl(n.id)}>{n.name}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p>
+        <a href={`${areaUrl(id)}report/`}>Printable summary</a>. Crime figures to{" "}
+        {meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year}, for the whole {s.name} police
+        precinct in {districtLabel(s.district)}. <a href={url("about/")}>About the data</a>.
       </p>
-    </details>
-  )}
-
-  <p class="small muted" style="margin-top:2rem">
-    {meta.basis.yoy === "quarterly"
-      ? `${latest} crime figures are preliminary sums of SAPS quarterly releases; the change is measured against ${prevLabel}'s quarterly figures so both years are counted the same way.`
-      : `Crime figures are SAPS audited annual statistics.`}{" "}
-    <a href={url("about/")}>Sources and methods</a>.
-  </p>
+    </div>
+  </MapApp>
 </Base>
-
-<script>
-  import { compareHref, initShareButtons, onShortlistChange } from "../../scripts/saved";
-  initShareButtons();
-  // One way to share: the phone's own share sheet where there is one (it includes WhatsApp); otherwise a
-  // WhatsApp link and "Copy link".
-  if ("share" in navigator)
-    document.querySelector<HTMLElement>("[data-whatsapp]")?.setAttribute("hidden", "");
-  else {
-    const b = document.querySelector<HTMLButtonElement>("button[data-share]");
-    if (b) b.textContent = "Copy link";
-  }
-  const cmp = document.querySelector<HTMLAnchorElement>("[data-compare-with]");
-  if (cmp) {
-    const paint = () => (cmp.href = compareHref(cmp.dataset.compareWith));
-    paint();
-    onShortlistChange(paint);
-  }
-</script>

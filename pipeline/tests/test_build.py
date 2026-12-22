@@ -93,3 +93,22 @@ def test_curated_nonresidential_list_is_valid():
     cur = flags.curated_nonresidential()
     assert cur["maydon-wharf"] == "port" and cur["int-airp-king-shaka"] == "airport"
     assert set(cur.values()) <= set(flags.KINDS)
+
+
+def test_place_index_keeps_every_named_place_with_its_area() -> None:
+    places = pd.DataFrame(
+        [
+            ("sea-point", "Sea Point", "suburb", None, "inside", -33.917221, 18.392221),
+            ("madeira", "Mthatha", "city", 210783, "inside", -31.58959, 28.78777),
+            ("weza", "Weza", "village", None, "near", -30.6, 29.7),
+            ("weza", "Nowhere", "village", None, "inside", None, None),
+        ],
+        columns=["station_id", "name", "kind", "population", "how", "lat", "lon"],
+    )
+    assert build.place_index(places) == [
+        ["Sea Point", "suburb", -33.91722, 18.39222, "sea-point", None],
+        ["Mthatha", "city", -31.58959, 28.78777, "madeira", 210783],
+        # Only near its area, so it names none.
+        ["Weza", "village", -30.6, 29.7, None, None],
+    ]
+    assert build.place_index(None) == []

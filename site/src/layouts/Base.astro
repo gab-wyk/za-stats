@@ -4,12 +4,11 @@ import "../styles/global.css";
 import "../styles/product.css";
 import "../styles/sheet.css";
 import "../styles/answer.css";
-import "../styles/spot.css";
+import { SITE_MENU } from "../lib/menu";
 import { url } from "../lib/paths";
 import Logo from "../components/Logo.astro";
-import Shortlist from "../components/Shortlist.astro";
 import { getIndex, getMeta } from "../lib/data";
-import { monthLabel, num } from "../lib/format";
+import { monthLabel } from "../lib/format";
 import { clip, indexable, noindexPath } from "../lib/seo";
 
 interface Props {
@@ -22,14 +21,11 @@ interface Props {
   /** Share image, site-relative (e.g. "og.png") or absolute; defaults to the site card. */
   ogImage?: string | undefined;
   ogImageAlt?: string;
-  /**
-   * "home": the full-screen map and search, with no header, footer or shortlist tray.
-   * "spot": a spot on the map beside its figures (the place and spots pages).
-   */
-  app?: "home" | "spot";
+  /** The full-screen map (components/MapApp.astro), which carries the menu itself: no header or footer. */
+  map?: boolean;
 }
 
-const { title, description, jsonLd, ogImage = "og.png", app } = Astro.props;
+const { title, description, jsonLd, ogImage = "og.png", map = false } = Astro.props;
 const meta = getMeta();
 const current = Astro.url.pathname;
 const canonical = new URL(current, Astro.site);
@@ -54,14 +50,6 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
 // GoatCounter's count.v5.js, served from this site; astro.config.mjs validates the code and allows its host.
 const goatcounterCode = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefined) ?? "").trim();
 const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.com/count` : null;
-
-// Every journey starts from the map on the home page; these stay one tap away.
-const nav = [
-  { href: url(""), label: "Pick a spot" },
-  { href: url("rankings/"), label: "Every area" },
-  { href: url("about/"), label: "Sources and methods" },
-];
-const isHome = current === url("");
 ---
 
 <!doctype html>
@@ -96,44 +84,18 @@ const isHome = current === url("");
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
     )}
   </head>
-  <body class={app ? `app-${app}` : undefined}>
+  <body class={map ? "app-map" : undefined}>
     <a class="skip" href="#main">
       Skip to content
     </a>
-    {app !== "home" && (
+    {!map && (
       <header class="site-header">
-        <div class="edition">
-          <div class="inner">
-            <span>Public data on {num(meta.station_count)} areas of South Africa</span>
-            <span>Crime data to {dataTo}</span>
-          </div>
-        </div>
         <div class="bar">
           <a class="brand" href={url("")} aria-label="za-stats home">
             <Logo />
             <span>za-stats</span>
           </a>
-          {/* Spot pages carry their own search, so the header keeps none. */}
-          {!isHome && app !== "spot" && (
-            <form class="head-search" role="search" action={url("")} method="get">
-              <label for="head-q" class="visually-hidden">
-                Search a suburb, town or address
-              </label>
-              <input id="head-q" name="q" type="search" placeholder="Search a suburb or town" minlength="2" />
-              <button type="submit" class="btn">
-                Search
-              </button>
-            </form>
-          )}
           <div class="bar-tools">
-            {app !== "spot" && (
-              <a class="icon-btn" href={isHome ? "#q" : `${url("")}#q`} aria-label="Search a suburb or town">
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                  <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
-                  <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-              </a>
-            )}
             <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav">
               <span class="visually-hidden">Menu</span>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -147,9 +109,9 @@ const isHome = current === url("");
             </button>
           </div>
           <nav aria-label="Main" id="main-nav">
-            {nav.map((n) => (
-              <a href={n.href} aria-current={current === n.href ? "page" : undefined}>
-                {n.label}
+            {SITE_MENU.map((m) => (
+              <a href={m.href} aria-current={current === m.href ? "page" : undefined}>
+                {m.label}
               </a>
             ))}
           </nav>
@@ -160,8 +122,7 @@ const isHome = current === url("");
     <main id="main">
       <slot />
     </main>
-    {app !== "home" && <Shortlist />}
-    {app !== "home" && (
+    {!map && (
       <footer class="site-footer">
         <div class="inner footer-row">
           <span class="footer-brand">
@@ -169,9 +130,6 @@ const isHome = current === url("");
           </span>
           <div>
             <nav aria-label="Footer" class="footer-links">
-              <a href={url("province/")}>Areas by province</a>
-              <a href={url("map/")}>National map</a>
-              <a href={url("about/")}>Sources and methods</a>
               <a href={url("licences/")}>Data licences</a>
               <a href={url("privacy/")}>Privacy</a>
             </nav>
