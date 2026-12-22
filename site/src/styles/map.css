@@ -994,6 +994,10 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   .mx .maplibregl-ctrl-group {
     margin: var(--gap) var(--gap) 0 0;
   }
+  /* A message under the search box moves the start text down instead of covering it. */
+  .mx-top:has(.mx-status:not(:empty)) ~ .mx-sheet .mx-start {
+    margin-top: 4.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
