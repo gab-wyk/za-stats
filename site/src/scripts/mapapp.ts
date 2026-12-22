@@ -1996,7 +1996,12 @@ export async function initMapApp(): Promise<void> {
           [Math.min(...xs), Math.min(...ys)],
           [Math.max(...xs), Math.max(...ys)],
         ],
-        { duration: 600, maxZoom: 16, padding: 24 },
+        {
+          duration: 600,
+          maxZoom: 16,
+          // Two pins sit at the edges of the view, and a pin stands above its own point.
+          padding: { top: spots.length > 1 ? 56 : 24, right: 24, bottom: 24, left: 24 },
+        },
       );
     }
   }
