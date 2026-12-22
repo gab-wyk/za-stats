@@ -15,11 +15,11 @@ const rows = getSources().filter((s) => s.key !== "goatcounter");
   title="Data licences"
   description="Every dataset za-stats shows, who publishes it and the licence it is used under: SAPS, Stats SA, DBE, Treasury, IEC, OpenStreetMap, WorldPop, MindEarth, Ookla and more."
 >
-  <article style="max-width:52rem">
+  <article class="wide">
     <h1>Data licences and attribution</h1>
     <p class="lede">
       za-stats combines public data. Each source is credited here with the terms it is used under. How the
-      figures are worked out is on <a href={url("about/")}>Sources and methods</a>.
+      figures are worked out is on <a href={url("about/")}>About the data</a>.
     </p>
     <div class="table-wrap">
       <table>
@@ -37,9 +37,7 @@ const rows = getSources().filter((s) => s.key !== "goatcounter");
             <tr>
               <th scope="row">
                 {r.topic}
-                <span class="small muted" style="display:block;font-weight:400">
-                  {r.what}
-                </span>
+                <span class="note">{r.what}</span>
               </th>
               <td>
                 <a href={r.url}>{r.publisher}</a>

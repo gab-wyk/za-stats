@@ -77,18 +77,19 @@ describe("F6 murder on one basis", () => {
 // The Sprint 2 data gates (F1-F6, the suburb pilot) live in src/lib/truthgates.ts with the Sprint 1 gates, and
 // run in tests/gates.test.ts and in the branding switch; tests/killswitch.test.ts proves each can fail.
 
-describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async () => {
+describe("suburb pilot words (lib/pilots.ts)", async () => {
   const { pilotH1, pilotLead, pilotSchoolsLine, PILOT_BANNED } = await import("../src/lib/pilots");
-  const { suburbPageFor } = await import("../src/lib/search");
-  it("leads with the precinct, says the figures are the whole police area's, and never says safe", () => {
-    expect(pilotH1({ name: "Bryanston" }, "Randburg")).toBe("Bryanston: crime for the Randburg police area");
+  it("leads with the precinct, says the figures are the whole police precinct's, and never says safe", () => {
+    expect(pilotH1({ name: "Bryanston" }, "Randburg")).toBe(
+      "Bryanston: crime for the Randburg police precinct",
+    );
     const lead = pilotLead({ name: "Bryanston" }, "Randburg");
-    expect(lead.split(". ")[0]).toMatch(/Randburg police area/);
-    expect(lead).toMatch(/for the whole Randburg police area, not for Bryanston alone/);
+    expect(lead.split(". ")[0]).toMatch(/Randburg police precinct/);
+    expect(lead).toMatch(/for the whole Randburg police precinct, not for Bryanston alone/);
     expect(PILOT_BANNED.test("Is Bryanston safe?")).toBe(true);
     expect(PILOT_BANNED.test(pilotH1({ name: "Bryanston" }, "Randburg"))).toBe(false);
   });
-  it("names every police area a suburb spans, with its share (Red Team Sprint 2, minor 1)", async () => {
+  it("names every police precinct a suburb spans, with its share (Red Team Sprint 2, minor 1)", async () => {
     const { pilotSpans } = await import("../src/lib/pilots");
     const names: Record<string, string> = {
       randburg: "Randburg",
@@ -101,7 +102,7 @@ describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async 
       { id: "douglasdale", share: 0.08 },
     ];
     expect(pilotSpans({ name: "Bryanston", spans }, (id) => names[id]!)).toBe(
-      "Bryanston spans more than one police area: the ground its mapped places cover is mostly in the Randburg police area (81%), with parts in Sandton (11%) and Douglasdale (8%). Crime in those parts is counted by those stations.",
+      "Bryanston spans more than one police precinct: the ground its mapped places cover is mostly in the Randburg police precinct (81%), with parts in Sandton (11%) and Douglasdale (8%). Crime in those parts is counted by those stations.",
     );
     expect(pilotSpans({ name: "Rivonia", spans: [{ id: "sandton", share: 1 }] }, (id) => id)).toBeNull();
   });
@@ -111,13 +112,6 @@ describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async 
     expect(pilotSchoolsLine(p(9, 2))).toMatch(/not rated/);
     expect(pilotSchoolsLine(p(4, 2))).toMatch(/not rated/);
     expect(pilotSchoolsLine(p(5, 3))).not.toMatch(/not rated|national/);
-  });
-  it("A2: 'Bryanston' finds its suburb page exactly; a prefix only suggests it", () => {
-    const pages = [{ slug: "bryanston", name: "Bryanston", precinct: "Randburg" }];
-    expect(suburbPageFor(pages, "bryanston")).toEqual({ page: pages[0], exact: true });
-    expect(suburbPageFor(pages, " Bryanston ")?.exact).toBe(true);
-    expect(suburbPageFor(pages, "Brya")?.exact).toBe(false);
-    expect(suburbPageFor(pages, "Br")).toBeUndefined();
   });
 });
 

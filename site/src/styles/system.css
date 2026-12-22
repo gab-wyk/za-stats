@@ -1,0 +1,282 @@
+/*
+ * The za-stats design system: every size, colour, corner and shadow the site may use, and the controls
+ * built from them. The other style files arrange things; they never add a value of their own.
+ * scripts/check-design.mjs fails the build when one does.
+ *
+ *   type      one family, two weights, five sizes
+ *   colour    white, black and greys for the site itself; colour only for data and the logo
+ *   corners   one radius (and a full circle for pins and dots)
+ *   controls  one height
+ *   shadow    one, for whatever floats over the map
+ */
+
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("/fonts/libre-franklin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Type */
+  --font: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --regular: 400;
+  --bold: 600;
+  --t1: 0.8125rem; /* notes, sources, axis labels */
+  --t2: 1rem; /* text and controls */
+  --t3: 1.1875rem; /* section headings */
+  --t4: 1.5rem; /* titles in the panel, big figures */
+  --t5: 2.25rem; /* the title of a page of text */
+  --tight: 1.2;
+  --loose: 1.5;
+
+  /* Space */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2.5rem;
+
+  /* The site itself */
+  --white: #ffffff;
+  --ink: #141414;
+  --ink-2: #595959;
+  --line: #e2e2e2;
+  --line-2: #8a8a8a; /* control edges, axes: 3:1 on white */
+  --fill: #f1f1f1;
+
+  /* Shape */
+  --control: 2.75rem;
+  --radius: 0.5rem;
+  --circle: 50%;
+  --shadow: 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 12px rgba(0, 0, 0, 0.16);
+
+  /* Data: better and worse than the country, always beside words that say so */
+  --good: #1f6b4f;
+  --poor: #a8321c;
+  --good-fill: #5b9a7f;
+  --poor-fill: #d27a52;
+
+  /* Data: lines on a chart */
+  --series-1: #141414;
+  --series-2: #b7801a;
+  --series-3: #3d5a80;
+  --series-4: #7a4fb0;
+  --series-muted: #8a8a8a;
+
+  /* Data: map shading, lowest fifth to highest. lib/palette.ts repeats --ramp-crime for drawings
+     made at build time; the check compares the two. */
+  --ramp-lights: #fde7c4, #f9c27a, #f0953a, #c96417, #8a3d0c;
+  --ramp-density: #e6e6e6, #c4c4c4, #9b9b9b, #6b6b6b, #3f3f3f;
+  --ramp-turnout: #dde4ee, #b3c2d6, #8299b8, #556f96, #2e4766;
+  --ramp-amenities: #e6e6e6, #c4c4c4, #9b9b9b, #6b6b6b, #3f3f3f;
+  --ramp-crime: #fde0d9, #f6a493, #e05a41, #b42318, #6c210d;
+  /* Far below expected (blue), as expected, far above (red). */
+  --ramp-diverging: #2e4766, #8299b8, #e6e6e6, #f6a493, #b42318;
+  /* Hotspot, high outlier, low outlier, cold spot. */
+  --ramp-cluster: #b42318, #f6a493, #8299b8, #2e4766;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---- text ---- */
+html {
+  font-family: var(--font);
+  font-size: 100%;
+  line-height: var(--loose);
+  color: var(--ink);
+  background: var(--white);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: var(--bold);
+  line-height: var(--tight);
+}
+h1 {
+  font-size: var(--t5);
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: var(--t4);
+  letter-spacing: -0.01em;
+}
+h3 {
+  font-size: var(--t3);
+}
+p,
+ul,
+ol,
+dl,
+figure {
+  margin: 0;
+}
+strong,
+b,
+dt,
+summary {
+  font-weight: var(--bold);
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+code {
+  font-family: inherit;
+}
+.small {
+  font-size: var(--t1);
+}
+.muted {
+  color: var(--ink-2);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.tone-good {
+  color: var(--good);
+}
+.tone-poor {
+  color: var(--poor);
+}
+.visually-hidden {
+  position: absolute !important;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- controls ---- */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.btn,
+.field {
+  height: var(--control);
+  padding: 0 var(--s4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  font-weight: var(--bold);
+  line-height: var(--tight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--fill);
+}
+.btn.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+/* A control that is only an icon: same height, square. */
+.btn.icon {
+  flex: none;
+  width: var(--control);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.btn.icon:hover,
+.btn.icon[aria-expanded="true"] {
+  background: var(--fill);
+}
+.icon svg,
+.btn svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.field {
+  width: 100%;
+  padding: 0 var(--s3);
+}
+
+/* ---- tables ---- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+caption {
+  padding-bottom: var(--s2);
+  color: var(--ink-2);
+  font-size: var(--t1);
+  text-align: left;
+}
+th,
+td {
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: var(--regular);
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  border-bottom-color: var(--ink);
+  color: var(--ink-2);
+  font-size: var(--t1);
+  vertical-align: bottom;
+}
+:is(th, td):last-child {
+  padding-right: 0;
+}
+:is(th, td).r {
+  padding-left: var(--s3);
+  text-align: right;
+}
+
+@media print {
+  .no-print,
+  .skip {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

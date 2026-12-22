@@ -156,6 +156,14 @@
     const p = rel(u);
     return idx.pages.includes(p) || idx.pages.includes(p.replace(/\/?$/, "/"));
   };
+  // An area whose page is not in the copy opens on the one map page instead.
+  const onMap = (u) => {
+    const m = /^area\/([^/]+)\/$/.exec(rel(u).replace(/\/?$/, "/"));
+    if (!m) return null;
+    const q = new URLSearchParams(u.search);
+    q.set("area", m[1]);
+    return `${ROOT}?${q}`;
+  };
   let toastEl;
   function toast(u) {
     toastEl?.remove();
@@ -179,7 +187,9 @@
         if (isPage(u) && !has(idx, u)) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          toast(u);
+          const map = onMap(u);
+          if (map) location.assign(map);
+          else toast(u);
         }
       },
       true,

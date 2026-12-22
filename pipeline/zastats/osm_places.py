@@ -25,6 +25,7 @@ Writes ``site/public/places/osm-places.fgb`` (FlatGeobuf with its packed Hilbert
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -94,12 +95,73 @@ RULES: list[tuple[str, str, tuple[str, ...]]] = [
 ]
 
 
+# Tag values that say nothing to a reader, by group; and values that need their everyday name.
+_VAGUE = {"yes", "unknown", "other", "2"}
+_VAGUE_WORDS = {"shops": "Shop", "health": "Health service", "other": "Business"}
+_WORDS = {
+    "alcohol": "Liquor store",
+    "atm": "ATM",
+    "car": "Car dealer",
+    "centre": "Health centre",
+    "convenience": "Convenience store",
+    "doityourself": "DIY and hardware",
+    "general": "General store",
+    "halt": "Train halt",
+    "hifi": "Hi-fi shop",
+    "hvac": "Heating and cooling",
+    "it": "IT services",
+    "ngo": "Non-profit",
+    "townhall": "Town hall",
+}
+
+# OpenStreetMap tags many clinics, laboratories and care homes as amenity=hospital. A name that says it
+# is something else wins, unless it is one of the private groups that call their hospitals clinics.
+_HOSPITAL = re.compile(
+    r"hospital|medi-? ?clinic|netcare|^life (?!recovery|health care group)|arwyp|private clinic|carstenhof", re.I
+)
+_CLINIC = re.compile(
+    r"clinic|kliniek|medicross|\bchc\b|\bcdc\b|\bphc\b|community (health|helath|day)|health cent|surgery$", re.I
+)
+_NOT_HOSPITAL = re.compile(
+    r"pharmacy|laborator|\blab\b|pathcare|ampath|\bgym\b|frail|old age|hospice|\boord\b|"
+    r"youth care|rehab|recovery|treatment cent|covid|dental|orthotic|shop|first aid|not in use|\bsiek\b|"
+    r"health services|health & wellness|health care group",
+    re.I,
+)
+
+
+def hospital_kind(name: str) -> str:
+    """What a feature tagged as a hospital is, going by its name: Hospital, Clinic, Veterinary or Health service."""
+    if re.search(r"\bspca\b|\banimal\b", name, re.I):
+        return "Veterinary"
+    if re.search(r"\blab|pathcare|not in use", name, re.I):
+        return "Health service"
+    if _HOSPITAL.search(name):
+        return "Hospital"
+    if _CLINIC.search(name):
+        return "Clinic"
+    return "Health service" if _NOT_HOSPITAL.search(name) else "Hospital"
+
+
+def plain_kind(group: str, value: str, name: str = "") -> str | None:
+    """A tag value in plain words; None when the tag says the place is not one (shop=no)."""
+    first = value.split(";")[0].strip().lower().replace("_", " ")
+    if first in ("no", ""):
+        return None
+    if first == "hospital":
+        return hospital_kind(name)
+    if first in _VAGUE:
+        return _VAGUE_WORDS.get(group, "Place")
+    return _WORDS.get(first, first.capitalize())
+
+
 def classify(tags: dict[str, str]) -> tuple[str, str] | None:
     """(group, kind) for an OSM feature, or None when it is not a place people go to."""
     for group, tag, values in RULES:
         v = tags.get(tag)
         if v and (not values or v in values):
-            return group, v.replace("_", " ").capitalize()
+            kind = plain_kind(group, v, tags.get("name", ""))
+            return (group, kind) if kind else None
     return None
 
 
@@ -183,7 +245,6 @@ _DROP = ("saps", "police station", "police", "station", "sps", "sap")
 
 def norm(name: str) -> str:
     """Station names without the words every police station shares, lower case, letters only."""
-    import re
     import unicodedata
 
     s = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode().lower()

@@ -15,7 +15,7 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
   title="Privacy"
   description="What za-stats does with your data: no cookies, no account, no tracking across sites. What stays in your browser, which outside services your browser talks to, and your rights under POPIA."
 >
-  <article style="max-width:46rem">
+  <article>
     <h1>Privacy</h1>
     <p class="lede">
       za-stats has no accounts, sets no cookies and shows no ads. You can use every page without telling us
@@ -37,10 +37,8 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
     <h2>What stays in your browser</h2>
     <ul>
       <li>
-        <strong>Saved areas.</strong> When you press “Save”, its id and name are kept in your browser's local
-        storage (under the key <code>za-stats:saved</code>) so they can appear on the home page. They are
-        never sent to us. Clear them by removing them from the home page or by clearing this site's data in
-        your browser.
+        <strong>The panel's width.</strong> On a wide screen, whether you widened the panel is kept in your
+        browser's local storage (under the key <code>mx-half</code>). It is never sent to us.
       </li>
       <li>Nothing else is stored. There are no cookies, no fingerprinting and no advertising identifiers.</li>
     </ul>
@@ -64,9 +62,13 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
         address and the map area shown to those services.
       </li>
       <li>
+        <strong>Routes</strong> send the spot you picked, and where the route goes, to the
+        <a href="https://routing.openstreetmap.de/about.html">FOSSGIS routing server</a> (Germany), which
+        works out the drive or the walk on OpenStreetMap roads.
+      </li>
+      <li>
         <strong>Share on WhatsApp</strong> is a plain link to WhatsApp (<code>wa.me</code>, Meta) carrying the
-        page's address and title. Nothing is sent unless you press it, and it never carries your saved areas
-        or your name for printing.
+        page's address and title. Nothing is sent unless you press it, and it carries nothing about you.
       </li>
       <li>
         Our pages are hosted on GitHub Pages, which keeps standard server logs (IP address, page, time) under
@@ -94,7 +96,7 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
         <h2>If you give us your email address</h2>
         <p>
           {target.kind === "form"
-            ? "The sign-up forms send your email address (and the area or list you chose) to our form provider."
+            ? "The sign-up forms send your email address (and the place or list you chose) to our form provider."
             : "The sign-up buttons open your own email app; nothing is sent unless you send that email."}{" "}
           Each list is used only for what it says, word for word:
         </p>
@@ -124,7 +126,7 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
     <p>
       Area figures are public statistics about places, not about people. Where they come from and under which
       licences is on <a href={url("licences/")}>Data licences</a> and{" "}
-      <a href={url("about/")}>Sources and methods</a>.
+      <a href={url("about/")}>About the data</a>.
     </p>
   </article>
 </Base>

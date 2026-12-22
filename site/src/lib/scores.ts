@@ -307,7 +307,7 @@ export function getScorecards(): Map<string, Scorecard> {
               pct: ap,
               word: amenityWord(ap),
               tone: amenityTone(ap),
-              detail: `Clinics, pharmacies, food shops, transport stops, parks and libraries mapped in and around the area: better served than ${Math.max(1, Math.min(99, ap))}% of areas.`,
+              detail: `Clinics, pharmacies, food shops, transport stops, parks and libraries mapped in and around the precinct: more than in ${Math.max(1, Math.min(99, ap))}% of precincts.`,
             },
       lively:
         lights === null || !rated
@@ -316,7 +316,7 @@ export function getScorecards(): Map<string, Scorecard> {
               pct: lights,
               word: lightWord(lights),
               tone: "neutral",
-              detail: `Light at night seen from space, around the area's main centre: brighter than ${Math.max(1, Math.min(99, lights))}% of areas. It shows how built-up and lit a place is, not how lively or safe.`,
+              detail: `Light at night seen from space, around the centre of the precinct: brighter than ${Math.max(1, Math.min(99, lights))}% of precincts. It shows how built-up and lit a place is, not how lively or safe.`,
             },
       gov: rated || st.status === "no_data" ? govReading(s) : null,
       schools: rated || st.status === "no_data" ? schoolsReading(s) : null,
@@ -348,7 +348,7 @@ function schoolsReading(s: Station): Reading | null {
     pct: m.pct_rank,
     word: schoolWord(m.pct_rank),
     tone: schoolTone(m.pct_rank),
-    detail: `${num(m.pct, 0)}% of matric candidates at the area's ${m.schools} schools passed: better than ${Math.max(1, Math.min(99, m.pct_rank))}% of areas.`,
+    detail: `${num(m.pct, 0)}% of matric candidates at the precinct's ${m.schools} schools passed: higher than ${Math.max(1, Math.min(99, m.pct_rank))}% of precincts.`,
   };
 }
 
@@ -384,13 +384,13 @@ function addLocalContext(
       const region = regionOf(stations.get(id)!).name;
       const n = rated.length;
       if (n < 5) continue;
-      // Short, to sit after the national reading: "In Cape Town: better than 81% (62 areas)".
+      // Short, to sit after the national reading: "In Cape Town: lower than 81% (62 precincts)".
       const of = (share: string) =>
-        `In ${region}: ${lowerText(share).replace(/ of areas$/, "")} (${n} areas)`;
+        `In ${region}: ${lowerText(share).replace(/ of precincts$/, "")} (${n} precincts)`;
       if (c.violent && v.has(id)) c.violent.local = of(crimeShare(v.get(id)!));
       if (c.property && p.has(id)) c.property.local = of(crimeShare(p.get(id)!));
       if (c.convenience && a.has(id))
-        c.convenience.local = `In ${region}: better served than ${Math.max(1, Math.min(99, a.get(id)!))}% (${n} areas)`;
+        c.convenience.local = `In ${region}: more mapped than in ${Math.max(1, Math.min(99, a.get(id)!))}% (${n} precincts)`;
     }
   }
 }
@@ -521,7 +521,7 @@ export function recentWindow(): { now: string; before: string } | null {
 
 /**
  * When an area's trend restarts after a precinct opened next door (or it was carved out), what to say:
- * "A new police station (Cosmo City) took over part of the area in 2022/23", or null.
+ * "A new police station (Cosmo City) took over part of this precinct: ...", or null.
  */
 export function trendRestart(s: Station): { year: string; text: string } | null {
   const b = s.analysis?.boundary_change;
@@ -532,8 +532,8 @@ export function trendRestart(s: Station): { year: string; text: string } | null 
     b.kind === "opened"
       ? `This police station opened recently, so it has figures only from ${b.year}`
       : b.kind === "merged"
-        ? `A neighbouring station${who} closed and its area joined this one: figures compare only from ${b.year}`
-        : `A new police station${who} took over part of this area: figures compare only from ${b.year}`;
+        ? `A neighbouring station${who} closed and its ground joined this precinct: figures compare only from ${b.year}`
+        : `A new police station${who} took over part of this precinct: figures compare only from ${b.year}`;
   return { year: b.year, text };
 }
 

@@ -1,8 +1,8 @@
 {
  "file": "osm-places.fgb",
- "features": 72538,
+ "features": 72520,
  "groups": {
-  "shops": 10049,
+  "shops": 10031,
   "food": 9728,
   "learning": 9376,
   "groceries": 6733,

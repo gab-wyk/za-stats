@@ -19,7 +19,7 @@ const ids = existsSync(dist)
   : [];
 
 const jobs: { path: string; width: number }[] = [
-  ...ids.map((id) => ({ path: `./area/${id}/`, width: 360 })),
+  ...ids.map((id) => ({ path: `./area/${id}/?t=profile`, width: 360 })),
   ...ids.filter((_, i) => i % 10 === 0).map((id) => ({ path: `./area/${id}/`, width: 1280 })),
   ...ids.filter((_, i) => i % 10 === 5).map((id) => ({ path: `./area/${id}/report/`, width: 1280 })),
 ];
@@ -42,6 +42,7 @@ for (let c = 0; c * CHUNK < Math.max(jobs.length, 1); c++) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
+      if (!path.endsWith("/report/")) await expect(page.locator("#mx[data-view]")).toBeAttached();
       await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
       for (const p of await page.evaluate(findLayoutProblems)) {
         failures.push(`${path} ${width}px ${p.kind}: ${p.a}${p.b ? ` × ${p.b}` : ""}`);

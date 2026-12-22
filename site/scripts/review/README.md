@@ -6,8 +6,8 @@ paths starting with `_` and unknown file types, so the copy:
 
 - builds with `PUBLIC_REVIEW_COPY=1` (`src/lib/review.ts`): basemap, relief and fonts come from
   the copy, and street-level tiles outside the detailed areas are cut from coarser ones;
-- keeps every page type but only the area pages in `AREAS` (build.mjs); other area links show a
-  note with a link to the live site;
+- keeps only the area pages in `AREAS` (build.mjs); every other area opens on the map from
+  `?area=<id>`, and its printable summary shows a note with a link to the live site;
 - packs fetched data into 1 MiB chunks named `.woff2` (raw bytes; the name only gets them
   served) that `shim.js` serves back to `fetch()`, Range requests included;
 - answers the address search from a gazetteer of towns, suburbs and named places.

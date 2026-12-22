@@ -6,17 +6,12 @@
  * Pure: unit-tested in tests/region.test.ts.
  */
 import type * as GeoJSON from "geojson";
+import { CRIME_FILLS, INK, NO_FIGURE, SWATCH, WHITE } from "./palette";
 import { boxOf, grow, overlaps, type Box } from "./region";
 
 export const THUMB = { w: 800, h: 500 };
 
-const COLORS = {
-  paper: "#f1ede4",
-  line: "#b3ab9b",
-  fill: "#e7e1d4",
-  self: "#1a1a17",
-  selfFill: "rgba(26,26,23,0.06)",
-};
+const COLORS = { paper: WHITE, line: SWATCH.grey, fill: NO_FIGURE, self: INK, selfFill: NO_FIGURE };
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, { id: string }>;
 
@@ -65,8 +60,6 @@ export function frameOf(self: Box, w = THUMB.w, h = THUMB.h): Box {
   return [x0, y0 - extra / 2, x1, y1 + extra / 2];
 }
 
-/** Five classes of violent crime per resident, lightest to darkest (the --ramp-crime tokens). */
-export const CRIME_FILLS = ["#fde0d9", "#f6a493", "#e05a41", "#b42318", "#6c210d"];
 /** The class of a 0-100 percentile, or null for none. */
 export const fifthFill = (pct: number | null | undefined): string | null =>
   pct === null || pct === undefined || pct < 0
@@ -102,7 +95,7 @@ export function thumbSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
     `<rect width="${w}" height="${h}" fill="${COLORS.paper}"/>`;
   const outline =
-    `<path d="${own}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="${own}" fill="none" stroke="${WHITE}" stroke-width="7" stroke-linejoin="round"/>` +
     `<path d="${own}" fill="none" stroke="${COLORS.self}" stroke-width="3" stroke-linejoin="round"/>` +
     `</svg>`;
   if (fillOf) {

@@ -28,7 +28,7 @@ describe("wards", () => {
     expect(partyLabel("RISE MZANSI")).toBe("Rise Mzansi");
     expect(partyLabel("Other")).toBe("Other parties");
     expect(partyLabel("ACTIONSA")).toBe("ActionSA");
-    expect(partyLabel("UMKHONTO WESIZWE")).toBe("uMkhonto weSizwe");
+    expect(partyLabel("UMKHONTO WESIZWE")).toBe("uMkhonto weSizwe Party");
     expect(partyLabel("AL JAMA-AH")).toBe("Al Jama-ah");
   });
 

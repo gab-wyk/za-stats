@@ -7,8 +7,13 @@
 interface Props {
   /** Site-relative target, base included (from lib/paths). */
   target: string;
+  /**
+   * The old address carried a question of its own (?ids=, ?lat=): scripts/forward.ts sends it on, and
+   * `target` is only where a reader without JavaScript lands.
+   */
+  forward?: "compare" | "finder" | "spot";
 }
-const { target } = Astro.props;
+const { target, forward } = Astro.props;
 const canonical = new URL(target, Astro.site).href;
 ---
 
@@ -20,11 +25,20 @@ const canonical = new URL(target, Astro.site).href;
     <title>Moved</title>
     <meta name="robots" content="noindex" />
     <link rel="canonical" href={canonical} />
-    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    {forward ? (
+      <noscript>
+        <meta http-equiv="refresh" content={`0;url=${target}`} />
+      </noscript>
+    ) : (
+      <meta http-equiv="refresh" content={`0;url=${target}`} />
+    )}
   </head>
-  <body>
+  <body data-forward={forward}>
     <p>
       This page has moved to <a href={target}>{canonical}</a>.
     </p>
   </body>
 </html>
+{forward && <script>
+  import "../scripts/forward";
+</script>}

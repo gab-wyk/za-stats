@@ -1,0 +1,192 @@
+---
+/**
+ * The map and everything on it: search, menu, layers and the panel (scripts/mapapp.ts). The home page
+ * and every area page are this one screen. An area page passes its area and, as the slot, the area's
+ * text: what search engines and readers without JavaScript get, and what the panel opens on.
+ */
+import Logo from "./Logo.astro";
+import { searchData } from "../lib/areaspot";
+import { inlineJson } from "../lib/data";
+import { SITE_MENU } from "../lib/menu";
+import { areaHref, placeHref, url } from "../lib/paths";
+import { search, type Hit } from "../lib/search";
+import "../styles/map.css";
+
+interface Props {
+  area?: { id: string; name: string; lat: number | null; lon: number | null };
+}
+const { area } = Astro.props;
+// An area page's one h1 is the area's name.
+const Heading = area ? "h2" : "h1";
+// The examples are the search box's own answers, so tapping one and typing its name open the same spot.
+const examples = ["Sea Point", "Soweto", "Umhlanga Rocks", "Mthatha"].flatMap((q) =>
+  search(searchData(), q, 1),
+);
+const hrefOf = (h: Hit) =>
+  h.type === "group" ? url(`?g=${h.slug}`) : h.type === "area" ? areaHref(h.id) : placeHref(h, h.name);
+---
+
+{area && <script type="application/json" id="mx-area" set:html={inlineJson(area)} />}
+<div class="mx" id="mx">
+  <div id="mx-map" class="mx-map" data-layout-ignore role="region" aria-label="Map"></div>
+
+  <div class="mx-region-tip" id="mx-region-tip" aria-hidden="true" hidden></div>
+  <p class="mx-note small" id="mx-note" role="status"></p>
+  <div class="mx-top" id="mx-top">
+    <form id="mx-search" role="search" autocomplete="off" class="mx-search">
+      <button
+        type="button"
+        class="btn icon"
+        id="mx-menu-btn"
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="mx-menu"
+      >
+        <Logo />
+      </button>
+      <label for="mx-q" class="visually-hidden">
+        Type a suburb, town or street address
+      </label>
+      <input
+        id="mx-q"
+        name="q"
+        type="search"
+        placeholder="Suburb or address"
+        minlength="2"
+        aria-controls="mx-results"
+        aria-describedby="mx-status"
+      />
+      <button type="submit" class="btn icon mx-ask" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle>
+          <path d="M15.5 15.5 21 21"></path>
+        </svg>
+      </button>
+      <button type="button" class="btn icon mx-ask" id="mx-locate" aria-label="Use my location">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="7"></circle>
+          <circle cx="12" cy="12" r="1"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
+      </button>
+      <button type="button" class="btn icon" id="mx-close" aria-label="Close and start again">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
+    </form>
+    <nav id="mx-menu" class="mx-menu" aria-label="Menu" hidden>
+      <p class="mx-menu-name">za-stats</p>
+      <p class="mx-menu-tag">Official figures for any spot in South Africa.</p>
+      {SITE_MENU.map((m) => (
+        <a href={m.href} data-open={m.open ?? undefined}>
+          {m.label}
+        </a>
+      ))}
+    </nav>
+    <ul id="mx-results" class="mx-results" aria-label="Search results"></ul>
+    <p id="mx-status" class="mx-status small" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="mx-over" id="mx-over" hidden>
+    <div class="mx-views" role="group" aria-label="What the map shows">
+      <button type="button" data-show="places" aria-pressed="true">
+        Places
+      </button>
+      <button type="button" data-show="compare" aria-pressed="false">
+        Crime
+      </button>
+      <button type="button" data-show="people" aria-pressed="false">
+        People
+      </button>
+      <button type="button" data-show="lights" aria-pressed="false">
+        Night lights
+      </button>
+      <button
+        type="button"
+        class="mx-views-all"
+        id="mx-layers-btn"
+        aria-expanded="false"
+        aria-controls="mx-layers"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 2.5 8 12 13l9.5-5zM2.5 12.5 12 17.5l9.5-5M2.5 17 12 22l9.5-5"></path>
+        </svg>
+        <span>All layers</span>
+      </button>
+    </div>
+    <section class="mx-layers" id="mx-layers" aria-labelledby="mx-layers-h" hidden>
+      <h2 id="mx-layers-h">Map layers</h2>
+      <div id="mx-layer-list"></div>
+    </section>
+    <section class="mx-key" id="mx-key" aria-label="Key to the map" hidden></section>
+  </div>
+
+  <div class="mx-pick" id="mx-pick" role="status" aria-live="polite" hidden>
+    <span>
+      <span class="mx-letter">B</span> Tap the map or search for the second spot
+    </span>
+    <button type="button" class="btn" id="mx-pick-cancel">
+      Cancel
+    </button>
+  </div>
+
+  <section class="mx-sheet" id="mx-sheet" data-snap="peek" aria-label="About this place">
+    <div class="mx-grip">
+      <button
+        type="button"
+        class="mx-grip-btn"
+        id="mx-grip-btn"
+        aria-label="Show more"
+        aria-expanded="false"
+      ></button>
+    </div>
+    <div class="mx-scroll" id="mx-scroll">
+      <div class="mx-view mx-start" data-v="start" hidden={Boolean(area)}>
+        <div data-peek>
+          <Heading class="mx-start-h" tabindex="-1">
+            Pick a spot to see what’s around it
+          </Heading>
+          <p class="mx-start-p">
+            <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
+            <span class="mx-when-district">Tap a district or metro to zoom in, then tap any spot. </span>
+            <span class="mx-when-near">Tap any spot on the map, or search. </span>
+            <span class="mx-when-no-map">Search for a suburb or town. </span>
+            You see what is within 500 m, and the official figures on crime, schools, water and the council.
+          </p>
+          <ul class="mx-try" aria-label="Or try one of these">
+            {examples.map((e) => (
+              <li>
+                <a class="btn" href={hrefOf(e)} data-hit={JSON.stringify(e)}>
+                  {e.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {area && (
+        <div class="mx-view mx-static" data-v="static" data-placed={area.lat !== null ? "" : undefined}>
+          <slot />
+        </div>
+      )}
+      <div class="mx-view" data-v="spot" hidden></div>
+      <div class="mx-view" data-v="topic" hidden></div>
+      <div class="mx-view" data-v="poi" hidden></div>
+      <div class="mx-view" data-v="compare" hidden></div>
+      <div class="mx-view" data-v="browse" hidden></div>
+      <div class="mx-view" data-v="group" hidden></div>
+      <div class="mx-view" data-v="profile" hidden></div>
+    </div>
+  </section>
+
+  <p class="mx-attrib small">
+    <a href="https://openfreemap.org">OpenFreeMap</a> ©
+    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+  </p>
+</div>
+
+<script>
+  import { initMapApp } from "../scripts/mapapp";
+  void initMapApp();
+</script>

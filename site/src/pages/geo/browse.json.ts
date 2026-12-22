@@ -1,24 +1,32 @@
 import type { APIRoute } from "astro";
 import { groups } from "../../lib/rankings";
 import { allStations, getScorecard } from "../../lib/scores";
-import { districtLabel } from "../../lib/scale";
+import { districtLabel, MIN_CASES_FOR_RATIO, ratioText } from "../../lib/scale";
 
 /**
- * Every area, by metro and by province, for the map's "All areas" panel: the same groups and
- * readings as the province and area-table pages, so the map and those pages never disagree.
+ * Every police precinct, by metro and by province, for the map's "All precincts" panel, in the same words
+ * as the precinct's own pages.
  */
 export const GET: APIRoute = () => {
   const st = allStations();
-  const word = (id: string, key: "violent" | "property") => {
+  const violent = (id: string) => {
     const c = getScorecard(id);
     return (
-      c[key]?.word ??
+      c.violent?.word ??
       (c.status.status === "no_data"
         ? "No SAPS figures"
         : c.status.status === "too_small"
           ? "Not rated"
           : null)
     );
+  };
+  /** Home burglary and theft from cars, each on its own: never one reading for the two. */
+  const property = (id: string) => {
+    const r = (getScorecard(id).property?.ratios ?? []).filter(
+      (x) => x.count === null || x.count >= MIN_CASES_FOR_RATIO,
+    );
+    const text = r.map((x) => `${x.label} ${ratioText(x.ratio)}`).join(", ");
+    return text ? `${text[0]!.toUpperCase()}${text.slice(1)} the SA rate` : null;
   };
   const areas: Record<
     string,
@@ -29,8 +37,8 @@ export const GET: APIRoute = () => {
       n: s.name,
       d: districtLabel(s.district),
       pop: s.area?.population ?? null,
-      v: word(s.id, "violent"),
-      p: word(s.id, "property"),
+      v: violent(s.id),
+      p: property(s.id),
     };
   const body = {
     groups: groups().map((g) => ({ slug: g.slug, name: g.name, kind: g.kind, ids: g.ids })),

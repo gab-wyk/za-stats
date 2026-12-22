@@ -1,5 +1,5 @@
 // Fails the build when a page prints a value the data did not have: "NaN", "undefined", "null" as text,
-// a percentage with no number ("% of areas"), or an acronym lower-cased by a sentence helper ("of sa areas",
+// a percentage with no number ("% of precincts"), or an acronym lower-cased by a sentence helper ("of sa precincts",
 // "the sa rate", "Vryheidsfront Plus | Freedom Front Plus"). Run after `astro build`.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -11,10 +11,15 @@ const BAD = [
   />\s*undefined\b/,
   /\bundefined\s*</,
   />\s*null\s*</,
-  />\s*%\s*of areas/,
-  /\bsa (areas|rate)\b/,
+  />\s*%\s*of precincts/,
+  /\bsa (precincts|rate)\b/,
   /\bsaps\b(?![-./_"])/,
   />[^<]*\| Freedom Front/,
+  // One name for each thing (Dec 2026): a police precinct is never also an "area", and nothing is "better".
+  /\bpolice areas?\b/i,
+  /% of (SA )?areas\b/,
+  /\b(Better|Worse) than \d+%/,
+  /\b(this|other|all|similar|rated) areas?\b(?=[^<>]*<)/i,
 ];
 let pages = 0;
 const hits = [];

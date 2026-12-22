@@ -7,7 +7,7 @@
  *
  *  - builds the site with a placeholder base path and PUBLIC_REVIEW_COPY=1 (lib/review.ts), then
  *    makes every address relative, so it works wherever the artifact is served;
- *  - keeps every page type but only the area pages in AREAS (links to other areas say so);
+ *  - keeps the area pages in AREAS; every other area opens on the map from ?area=<id> (shim.js);
  *  - packs files that pages fetch (data, grids, ward and place files, raster tiles, and the
  *    offline basemap, relief and fonts from --assets) into 1 MiB chunks that shim.js serves
  *    back to fetch(), Range requests included;
@@ -20,6 +20,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -46,7 +47,10 @@ const ASSETS = args.assets;
 const OUT = args.out;
 if (!ASSETS || !OUT) throw new Error("usage: build.mjs --assets <dir> --out <dir> [--skip-build]");
 
-/** Area pages kept in the copy: metros, townships, suburbs, towns, rural, and no-data cases. */
+/**
+ * Area pages kept in the copy, with street detail and printable summaries: metros, townships, suburbs,
+ * towns, rural, and every precinct that is nowhere on the map (its page is all there is).
+ */
 export const AREAS = [
   "sea-point",
   "claremont",
@@ -71,6 +75,11 @@ export const AREAS = [
   "kimberley",
   "weza",
   "tafalehashe",
+  "koopmansfontein",
+  "majola",
+  "phaudi",
+  "sonskyn",
+  "sunrise-view",
 ];
 const TOKEN = "__ZR__";
 const LIVE = "https://gab-wyk.github.io/za-stats/";
@@ -99,29 +108,19 @@ const keepArea = new Set(AREAS);
 /** Decide each built file: "page" (copied, rewritten), "file" (copied), "pack", or dropped. */
 function classify(p) {
   const top = p.split("/")[0];
-  const m = /^(area|station)\/([^/]+)\//.exec(p) ?? /^geo\/(?:crime\/)?([^/.]+)\.(?:json|svg)$/.exec(p);
   if (top === "area") {
     const id = p.split("/")[1];
-    if (p.endsWith("card.json")) return "pack"; // compare can add any area
     return keepArea.has(id) ? (p.endsWith(".html") ? "page" : "pack") : null;
   }
   if (top === "station") return null; // old addresses that redirect to area pages
-  if (top === "geo") {
-    if (
-      ["geo/areas.json", "geo/browse.json", "geo/hubs.json"].includes(p) ||
-      /^geo\/[\w-]+\.geojson$/.test(p)
-    )
-      return "pack";
-    const id = m?.[1] ?? m?.[2];
-    if (!keepArea.has(id)) return null;
-    return p.endsWith(".svg") ? "file" : "pack";
-  }
+  if (top === "geo") return /^geo\/[\w-]+\.(json|geojson)$/.test(p) ? "pack" : null;
   if (top === "data") {
     const s = /^data\/(stations|amenities)\/([^/.]+)\./.exec(p);
     if (s) return keepArea.has(s[2]) ? "pack" : null;
+    if (p === "data/places.json") return null; // geo/search.json carries the same names
     return "pack";
   }
-  // Land cover is only read by the old place page, and the copy has to stay under 256 MiB.
+  // Nothing reads land cover, and the copy has to stay under 256 MiB.
   if (p === "grid/land.tif") return null;
   if (["grid", "places", "wards", "tiles"].includes(top)) return top === "tiles" ? "tile" : "pack";
   if (p === "sitemap.xml" || p === "robots.txt" || p === "stats/count.js") return null;
@@ -188,7 +187,7 @@ for (const p of all) {
     if (p === "index.html")
       html = html.replace(
         /<\/title>/i,
-        `</title><meta name="claude:search" content="A working copy of za-stats, a map-first site about South African areas built from official data. Search a suburb or tap the map to see what is around a spot, then open area profiles, reports, comparisons, rankings and the national map. Review copy with a selection of area pages.">`,
+        `</title><meta name="claude:search" content="A working copy of za-stats, a map-first site about South African areas built from official data. Search a suburb or tap the map to see what is around a spot, then open its full profile, compare two spots or list the areas of a city. Review copy.">`,
       );
     writeFileSync(dest, html);
     pages.push(p.replace(/index\.html$/, ""));
@@ -220,8 +219,10 @@ if (left.length)
   );
 
 // --- offline basemap, relief, fonts ---
-for (const f of ["basemap.pmtiles", "terrain.pmtiles", "ocean.json"])
-  packed.push([`rc/${f}`, join(ASSETS, f)]);
+for (const f of ["basemap.pmtiles", "terrain.pmtiles"]) packed.push([`rc/${f}`, join(ASSETS, f)]);
+// A plain file: the map's worker fetches it, and the worker's requests don't pass through shim.js.
+mkdirSync(join(OUT, "rc"), { recursive: true });
+copyFileSync(join(ASSETS, "ocean.json"), join(OUT, "rc/ocean.json"));
 for (const f of walk(join(ASSETS, "fonts")))
   if (f.endsWith(".pbf"))
     packed.push([`rc/fonts/${relative(join(ASSETS, "fonts"), f).split("\\").join("/")}`, f]);

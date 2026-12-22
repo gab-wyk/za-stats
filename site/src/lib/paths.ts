@@ -10,8 +10,12 @@ export function areaUrl(id: string): string {
   return url(`area/${encodeURIComponent(id)}/`);
 }
 
-export function provinceUrl(slug: string): string {
-  return url(`province/${slug}/`);
+/**
+ * An area's address in the reader's address bar and in links. The review copy (lib/review.ts) holds
+ * only some area pages, so there every area opens on the one map page instead.
+ */
+export function areaHref(id: string): string {
+  return import.meta.env.PUBLIC_REVIEW_COPY === "1" ? url(`?area=${encodeURIComponent(id)}`) : areaUrl(id);
 }
 
 export function dataUrl(file: string): string {
@@ -23,21 +27,5 @@ export function placeHref(p: { lat: number; lon: number }, label?: string): stri
   const round = (x: number) => String(Math.round(x * 1e5) / 1e5);
   const q = new URLSearchParams({ lat: round(p.lat), lon: round(p.lon) });
   if (label) q.set("label", label);
-  return url(`?${q}`);
-}
-
-/** Two spots side by side on the map: /?lat=..&lon=..&label=..&lat2=..&lon2=..&label2=.. */
-export function spotsHref(
-  a: { lat: number; lon: number },
-  aLabel: string | undefined,
-  b: { lat: number; lon: number },
-  bLabel?: string,
-): string {
-  const round = (x: number) => String(Math.round(x * 1e5) / 1e5);
-  const q = new URLSearchParams({ lat: round(a.lat), lon: round(a.lon) });
-  if (aLabel) q.set("label", aLabel);
-  q.set("lat2", round(b.lat));
-  q.set("lon2", round(b.lon));
-  if (bLabel) q.set("label2", bLabel);
   return url(`?${q}`);
 }

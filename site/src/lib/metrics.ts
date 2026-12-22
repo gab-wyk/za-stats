@@ -30,7 +30,8 @@ export const METRIC_LIST: MetricInfo[] = [
     key: "rate",
     label: "Crime per resident",
     group: "Safety",
-    blurb: "Serious crime per resident, smoothed for small areas. Each colour is a fifth of all areas.",
+    blurb:
+      "Serious crime per resident, smoothed where few people live. Each colour is a fifth of all precincts.",
     ramp: "--ramp-crime",
     scale: "percentile",
   },
@@ -39,7 +40,7 @@ export const METRIC_LIST: MetricInfo[] = [
     label: "Crime vs expected",
     group: "Safety",
     blurb:
-      "Serious crime against what a model expects for areas with the same people, density, lights and amenities.",
+      "Serious crime against what a model expects for precincts with the same people, density, lights and amenities.",
     ramp: "--ramp-diverging",
     scale: "ratio",
   },
@@ -48,7 +49,7 @@ export const METRIC_LIST: MetricInfo[] = [
     label: "Crime clusters",
     group: "Safety",
     blurb:
-      "Areas whose crime rate clusters with their neighbours' (local Moran's I, 999 permutations, p < 0.05).",
+      "Precincts whose crime rate clusters with their neighbours' (local Moran's I, 999 permutations, p < 0.05).",
     ramp: "--ramp-cluster",
     scale: "category",
   },
@@ -57,7 +58,7 @@ export const METRIC_LIST: MetricInfo[] = [
     label: "Light at night",
     group: "Living",
     blurb:
-      "How bright the area is at night from satellite (SUPR-NTL, newest year): how built-up and lit it is, not how safe.",
+      "How bright the precinct is at night, seen from space (SUPR-NTL). It shows how built-up a place is, not how safe.",
     ramp: "--ramp-lights",
     scale: "percentile",
   },
@@ -65,7 +66,7 @@ export const METRIC_LIST: MetricInfo[] = [
     key: "density",
     label: "Population density",
     group: "Living",
-    blurb: "Residents per km² from Census 2022. Each colour is a fifth of all areas.",
+    blurb: "Residents per km² from Census 2022. Each colour is a fifth of all precincts.",
     ramp: "--ramp-density",
     scale: "quintile",
     unit: "per km²",
@@ -74,7 +75,7 @@ export const METRIC_LIST: MetricInfo[] = [
     key: "amenities",
     label: "Amenities",
     group: "Living",
-    blurb: "Schools, clinics, shops, transport stops and parks mapped in OpenStreetMap inside the area.",
+    blurb: "Schools, clinics, shops, transport stops and parks mapped in OpenStreetMap inside the precinct.",
     ramp: "--ramp-amenities",
     scale: "quintile",
     unit: "places",
@@ -83,7 +84,7 @@ export const METRIC_LIST: MetricInfo[] = [
     key: "turnout",
     label: "Voter turnout",
     group: "Living",
-    blurb: "Turnout in the latest local-government ward vote. Each colour is a fifth of all areas.",
+    blurb: "Turnout in the latest local-government ward vote. Each colour is a fifth of all precincts.",
     ramp: "--ramp-turnout",
     scale: "quintile",
     unit: "%",
@@ -116,10 +117,10 @@ export const CLUSTER_NAMES: Record<string, string> = {
   cold: "Low, with low neighbours",
 };
 const CLUSTER_TEXT: Record<string, string> = {
-  hot: "High recorded crime, as in the areas around it",
+  hot: "High recorded crime, as in the precincts around it",
   "high-outlier": "High crime among low-crime neighbours",
   "low-outlier": "Low crime among high-crime neighbours",
-  cold: "Low recorded crime, as in the areas around it",
+  cold: "Low recorded crime, as in the precincts around it",
 };
 
 const fmt = new Intl.NumberFormat("en-ZA");
@@ -167,11 +168,11 @@ export function describe(p: AreaProps, k: MetricKey): string {
       : `No ${lowerText(METRICS[k].label)} figure`;
   switch (k) {
     case "rate":
-      return `More serious crime per resident than ${p.rate}% of areas`;
+      return `More serious crime per resident than ${p.rate}% of precincts`;
     case "lights":
-      return `Brighter at night than ${p.lights}% of areas`;
+      return `Brighter at night than ${p.lights}% of precincts`;
     case "excess":
-      return `${(2 ** p.excess).toFixed(1)}× the serious crime expected for an area like it`;
+      return `${(2 ** p.excess).toFixed(1)}× the serious crime expected for a precinct like it`;
     case "cluster":
       return CLUSTER_TEXT[p.cluster] ?? "";
     case "tier":

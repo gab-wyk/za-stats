@@ -122,9 +122,10 @@ const SMALL = new Set(["of", "the", "for", "and", "in", "to", "a"]);
 const STYLED: Record<string, string> = {
   ACTIONSA: "ActionSA",
   GOOD: "GOOD",
-  "UMKHONTO WESIZWE": "uMkhonto weSizwe",
+  "UMKHONTO WESIZWE": "uMkhonto weSizwe Party",
   "UMKHONTO WESIZWE PARTY": "uMkhonto weSizwe Party",
   "FREEDOM FRONT PLUS": "Freedom Front Plus",
+  "VRYHEIDSFRONT PLUS": "Freedom Front Plus",
 };
 
 /**

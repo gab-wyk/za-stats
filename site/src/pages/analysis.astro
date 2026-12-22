@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { getAnalysis, getMeta, inlineJson } from "../lib/data";
 import { lowerText, num, pct, pValue } from "../lib/format";
+import { linkShade } from "../lib/palette";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
@@ -14,7 +15,7 @@ const conc = Object.entries(a.concentration).filter(
 );
 const spatial = Object.entries(a.spatial);
 const tw = a.trends.window;
-const swatches = ["--series-1", "--series-2", "--series-3", "--ink-2"];
+const swatches = ["--series-1", "--series-2", "--series-3", "--series-4"];
 const monthsFy = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
 /** Background for a Spearman cell: red for positive, blue for negative, faint when weak. */
@@ -22,7 +23,7 @@ function heat(rho: number | null): string {
   if (rho === null) return "";
   // Capped so the page's ink stays readable on the strongest cell, light or dark theme.
   const alpha = Math.min(0.55, Math.abs(rho) * 0.75);
-  const bg = rho >= 0 ? `rgba(180,35,24,${alpha.toFixed(2)})` : `rgba(27,100,190,${alpha.toFixed(2)})`;
+  const bg = linkShade(rho, alpha);
   return `background:${bg};color:var(--ink)`;
 }
 const strong = (rho: number | null) => rho !== null && Math.abs(rho) >= 0.45;
@@ -42,53 +43,150 @@ const peaks = chartData.seasonality.map((c) => {
   const i = vals.reduce<number>((best, v, j) => ((v ?? 0) > (vals[best] ?? 0) ? j : best), 0);
   return `${lowerText(c.label)} in ${monthsFy[i]} (${num(vals[i], 2)})`;
 });
-const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, where crime clusters and ten-year trends.`;
+const share = (x: number | null | undefined) => `${num((x ?? 0) * 100, 0)}%`;
+const murder = a.concentration["murder"];
+const slope = (k: string) => a.trends.national[k]?.slope_pct ?? 0;
+/** "rose about 3,5% a year": the national ten-year change of one crime. */
+const moved = (k: string) => `${slope(k) > 0 ? "rose" : "fell"} about ${num(Math.abs(slope(k)), 1)}% a year`;
+const light = total?.effects.find((e) => e.key === "light");
+const murderHot = a.spatial["murder"]?.counts.hot ?? 0;
+const change = a.momentum?.national_change ?? null;
+const description = `How recorded crime differs between South Africa's police precincts: where it is concentrated, which way it is moving and what goes with it.`;
 ---
 
-<Base title="National analysis" description={description}>
+<Base title="How crime varies" description={description}>
   <h1>How crime varies across South Africa</h1>
-  <p class="lede" style="max-width:48rem">
-    Crime per resident in the {num(a.n)} of South Africa's {num(meta.station_count)} areas that have an
-    outline and a Census 2022 population, {meta.latest_year}: how concentrated it is, what goes with it, where
-    it clusters and which way it is moving. These are associations across areas, not causes, and crime per
-    resident counts crimes against visitors and commuters too. This page is for readers who want the
-    statistics; the area pages give the same figures in plain words.
+  <p class="lede">
+    Five things stand out when the {num(a.n)} police precincts with an outline and a census count are
+    compared, on SAPS figures for {meta.latest_year}.
   </p>
 
-  <div class="card">
-    <h2 style="margin-top:0">Key findings</h2>
-    <ul class="findings">
-      {a.findings.map((f) => (
-        <li>{f}</li>
+  <section class="part">
+    <h2 id="concentration">
+      Half of all murders are recorded where {share(murder?.pop_for_half)} of people live
+    </h2>
+    <p>
+      The precincts with the highest murder rates are home to 10% of South Africans and record{" "}
+      {share(murder?.top10_share)} of the murders. Carjacking is more concentrated still.
+    </p>
+    <p class="small muted">
+      Share of each crime (up) recorded in the precincts home to a given share of people (across), highest
+      rates first.
+    </p>
+    <div class="legend" aria-hidden="true">
+      {chartData.lorenz.map((c, i) => (
+        <span style={`--swatch: var(${swatches[i % 4]})`}>{c.label}</span>
       ))}
-    </ul>
-  </div>
-
-  <h2 id="concentration">Who bears the crime</h2>
-  <div class="grid grid-2 grid-wide">
-    <div class="card">
-      <h3>Concentration among residents</h3>
-      <p class="small muted">
-        Areas sorted from highest to lowest rate. Each curve shows what share of a crime (up) falls in areas
-        home to a given share of South Africans (across). The straighter the curve, the more evenly a crime is
-        spread.
-      </p>
-      <div class="legend" aria-hidden="true">
-        {chartData.lorenz.map((c, i) => (
-          <span style={`--swatch: var(${swatches[i % 4]})`}>{c.label}</span>
-        ))}
-        <span style="--swatch: var(--series-muted)">Even spread</span>
-      </div>
-      <div class="chart-box">
-        <canvas
-          id="lorenz"
-          role="img"
-          aria-label="Curves of the share of each crime against the share of residents, highest-rate areas first. The same figures are in the table beside it."
-        ></canvas>
-      </div>
+      <span style="--swatch: var(--series-muted)">Even spread</span>
     </div>
-    <div class="card">
-      <h3>In numbers</h3>
+    <div class="chart-box">
+      <canvas
+        id="lorenz"
+        role="img"
+        aria-label="Curves of the share of each crime against the share of residents, highest-rate precincts first. The same figures are in the table beside it."
+      ></canvas>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2 id="trends">
+      Murder {slope("murder") > 0 ? "is up" : "is down"} over ten years, and burglary and theft from cars are{" "}
+      {slope("burglary-residential") < 0 ? "down" : "up"}
+    </h2>
+    <p>
+      From {tw[0]} to {tw[1]}, murder {moved("murder")}, home burglary {moved("burglary-residential")} and
+      theft from cars {moved("theft-from-motor-vehicle")}. Part of a fall in burglary or theft can be fewer
+      people reporting it.
+    </p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Ten-year trends by crime">
+      <table class="compact">
+        <thead>
+          <tr>
+            <th>Crime</th>
+            <th class="r">South Africa</th>
+            <th class="r">Rising</th>
+            <th class="r">Falling</th>
+            <th class="r">No clear trend</th>
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k) => {
+            const n = a.trends.national[k];
+            const c = a.trends.counts[k];
+            return (
+              <tr>
+                <th scope="row">{label(k)}</th>
+                <td class="r num">{n ? pct((n.slope_pct ?? 0) / 100) : "–"}</td>
+                <td class="r num delta up">{num(c?.rising)}</td>
+                <td class="r num delta down">{num(c?.falling)}</td>
+                <td class="r num">{num(c?.["no-clear-trend"])}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">
+      Change a year in South Africa, then the number of precincts with a clear rise, a clear fall and neither,
+      after allowing for the number of tests.
+      {change !== null &&
+        ` In the last twelve months serious crime ${change < 0 ? "fell" : "rose"} ${num(Math.abs(change) * 100, 1)}% against the twelve before.`}
+    </p>
+  </section>
+
+  <section class="part">
+    <h2 id="hotspots">Precincts with high murder rates lie next to each other</h2>
+    <p>
+      {num(murderHot)} precincts have a high murder rate and neighbours with high rates too. These have the
+      highest rates among them, in murders per 100 000 residents.{" "}
+      <a href={url("?layer=compare")}>See them on the map</a> under “Crime clusters”.
+    </p>
+    <ol class="columns">
+      {(a.spatial["murder"]?.hot ?? []).map((h) => (
+        <li>
+          <a href={areaUrl(h.id)}>{h.name}</a> <span class="muted num">{num(h.rate)}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="part">
+    <h2 id="drivers">Brightly lit places record more crime per resident</h2>
+    <p>
+      Night-time light marks where people shop, work and go out. Crime against those visitors is divided by
+      the few who live there, so the rate reads high.
+      {light?.irr &&
+        ` Between precincts alike in the model's other figures, a clearly brighter one (by one standard deviation) records ${num((light.irr - 1) * 100, 0)}% more serious crime per resident.`}{" "}
+      It does not show that lighting causes crime.
+    </p>
+    <div class="chart-box">
+      <canvas
+        id="scatter-light"
+        role="img"
+        aria-label="Scatter plot of night-time light against serious crime per resident for every precinct. Brighter precincts tend to have higher rates."
+      ></canvas>
+    </div>
+    <p class="small muted">
+      One dot per precinct: serious crime per 100 000 residents against light within 5 km of its centre.
+    </p>
+  </section>
+
+  <section class="part">
+    <h2 id="unexplained">About half of the difference between precincts is not explained here</h2>
+    <p>
+      People per km², night lights, mapped places, matric, formal homes and province together account for{" "}
+      {share(total?.r2_log_rate)} of the differences in serious crime. There is no income or employment data
+      for precincts, and that could account for part of the rest. All of these are things that go together,
+      not causes.
+    </p>
+  </section>
+
+  <h2 class="contents">The statistics in full</h2>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">How concentrated each crime is</h2>
+    </summary>
+    <div class="row-body">
       <div class="table-wrap" tabindex="0" role="region" aria-label="Crime concentration">
         <table class="compact">
           <thead>
@@ -112,298 +210,218 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         </table>
       </div>
       <p class="small muted">
-        "Share in top 10%" is the share of each crime recorded in the highest-rate areas, which are home to
-        10% of residents. "Residents with half" is the share of residents living in the areas that hold half
-        of it. If crime were spread evenly, these would be 10% and 50%. Gini runs from 0 (even) to 1 (all in
-        one place).
+        “Share in top 10%” is what the highest-rate precincts, home to 10% of residents, record. “Residents
+        with half” is how many people live where half of it is recorded. Spread evenly, these would be 10% and
+        50%. Gini runs from 0 (even) to 1 (all in one place).
       </p>
     </div>
-  </div>
-
-  <h2 id="drivers">What goes with higher recorded crime per resident</h2>
-  {total && (
-    <div class="card">
-      <h3>The model</h3>
-      <p class="small muted">
-        Negative binomial regressions of each crime count on residents (exposure), density, night-time light,
-        lit land and amenities per resident, with province effects. Each cell is the rate ratio for one
-        standard deviation more of the factor, holding the others fixed: 1.30× means 30% more crime per
-        resident. Bold figures are statistically clear (p below 0.05); the range is the 95% confidence
-        interval.
-      </p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="The model">
-        <table class="compact">
-          <thead>
-            <tr>
-              <th>Factor</th>
-              {keys.map((k) => a.models[k] && <th class="r">{label(k)}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {a.factors.map((f) => (
+  </details>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">The model of what goes with crime</h2>
+    </summary>
+    <div class="row-body">
+      {total && (
+        <div class="part">
+          <p class="small muted">
+            Negative binomial regressions of each crime count on residents (exposure), density, night-time
+            light, lit land, amenities per km², matric and formal homes (both for the municipality), with
+            province effects. Each cell is the rate ratio for one standard deviation more of the factor,
+            holding the others fixed: 1,30× means 30% more crime per resident. Bold figures are statistically
+            clear (p below 0.05); the range is the 95% confidence interval.
+          </p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="The model">
+            <table class="compact">
+              <thead>
+                <tr>
+                  <th>Factor</th>
+                  {keys.map((k) => a.models[k] && <th class="r">{label(k)}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {a.factors.map((f) => (
+                  <tr>
+                    <th scope="row">
+                      {f.label}
+                      <span class="note">{f.unit}</span>
+                    </th>
+                    {keys.map((k) => {
+                      const m = a.models[k];
+                      if (!m) return null;
+                      const e = m.effects.find((x) => x.key === f.key);
+                      if (!e) return <td class="r">–</td>;
+                      const clear = e.p !== null && e.p < 0.05;
+                      return (
+                        <td class="r num">
+                          {clear ? (
+                            <strong>{num(e.irr, 2)}×</strong>
+                          ) : (
+                            <span class="muted">{num(e.irr, 2)}×</span>
+                          )}
+                          <span class="note">
+                            <span>
+                              {num(e.lo, 2)}–{num(e.hi, 2)}
+                            </span>
+                          </span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row">
+                    Variation explained
+                    <span class="note">R² of log rates, precincts with at least one case</span>
+                  </th>
+                  {keys.map(
+                    (k) =>
+                      a.models[k] && <td class="r num">{num((a.models[k]!.r2_log_rate ?? 0) * 100)}%</td>,
+                  )}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  </details>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">Correlations</h2>
+    </summary>
+    <div class="row-body">
+      <div class="part">
+        <h3>With what is known about each precinct</h3>
+        <p class="small muted">
+          Partial Spearman rank correlation between each characteristic and each crime rate per resident,
+          allowing for population size (−1 to 1). Red: higher with more crime; blue: higher with less. With
+          over a thousand precincts even weak links pass a significance test, so values within ±0,45 are
+          greyed.
+        </p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Correlations">
+          <table class="compact heat">
+            <thead>
               <tr>
-                <th scope="row">
-                  {f.label}
-                  <span class="small muted" style="display:block;font-weight:400">
-                    {f.unit}
-                  </span>
-                </th>
-                {keys.map((k) => {
-                  const m = a.models[k];
-                  if (!m) return null;
-                  const e = m.effects.find((x) => x.key === f.key);
-                  if (!e) return <td class="r">–</td>;
-                  const clear = e.p !== null && e.p < 0.05;
-                  return (
-                    <td class="r num">
-                      {clear ? (
-                        <strong>{num(e.irr, 2)}×</strong>
-                      ) : (
-                        <span class="muted">{num(e.irr, 2)}×</span>
-                      )}
-                      <span class="small muted" style="display:block">
-                        <span style="white-space:nowrap">
-                          {num(e.lo, 2)}–{num(e.hi, 2)}
-                        </span>
-                      </span>
-                    </td>
-                  );
-                })}
+                <th>Characteristic</th>
+                {a.keys.map((k) => (
+                  <th>{k.label}</th>
+                ))}
               </tr>
-            ))}
-            <tr>
-              <th scope="row">
-                Variation explained
-                <span class="small muted" style="display:block;font-weight:400">
-                  R² of log rates, areas with at least one case
-                </span>
-              </th>
-              {keys.map(
-                (k) => a.models[k] && <td class="r num">{num((a.models[k]!.r2_log_rate ?? 0) * 100)}%</td>,
-              )}
-            </tr>
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {a.correlations.factors.map((r) => (
+                <tr>
+                  <th scope="row">{r.label}</th>
+                  {r.cells.map((c) => (
+                    <td
+                      style={heat(c.rho)}
+                      class={strong(c.rho) ? "" : "weak"}
+                      title={`ρ = ${num(c.rho, 2)}, ${pValue(c.p)}, ${num(c.n)} precincts`}
+                    >
+                      {num(c.rho, 2)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3>Between crimes</h3>
+        <p class="small muted">Spearman correlation between crime rates per resident.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Correlations between crimes">
+          <table class="compact heat">
+            <thead>
+              <tr>
+                <th></th>
+                {a.keys.slice(1).map((k) => (
+                  <th>{k.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {a.correlations.crime.map((r) => (
+                <tr>
+                  <th scope="row">{label(r.key)}</th>
+                  {r.cells.map((c) => (
+                    <td style={heat(c)} class={strong(c) ? "" : "weak"}>
+                      {num(c, 2)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <p class="small muted">
-        These are associations across areas, not causes. Night-time light marks shops, offices, transport and
-        nightlife: crime that falls on the people who come there is divided by the few who live there, so
-        bright areas read high per resident. Read the light figure as a visitor effect, not as street lighting
-        doing harm. The model has no income or employment data.
-      </p>
     </div>
-  )}
-
-  <div class="grid grid-2 grid-wide" style="margin-top:1rem">
-    <div class="card">
-      <h3>Night-time light and serious crime</h3>
+  </details>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">People per km² and murder</h2>
+    </summary>
+    <div class="row-body">
       <p class="small muted">
-        One dot per area, both axes on a log scale. Serious crime per 100 000 residents (smoothed) against
-        mean night-time radiance within 5 km of the area's main centre. Bright areas draw visitors, which
-        raises crime per resident; it does not show that light brings crime.
+        Murders per 100 000 residents (smoothed) against people per km², both on a log scale. Select a dot to
+        open that precinct.
       </p>
-      <div class="chart-box tall-chart">
-        <canvas
-          id="scatter-light"
-          role="img"
-          aria-label="Scatter plot of night-time light against serious crime per resident for every area. Brighter areas tend to have higher rates."
-        ></canvas>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Density and murder</h3>
-      <p class="small muted">
-        Murder per 100 000 residents (smoothed) against people per km², log scales. Click a dot to open that
-        area.
-      </p>
-      <div class="chart-box tall-chart">
+      <div class="chart-box">
         <canvas
           id="scatter-density"
           role="img"
-          aria-label="Scatter plot of population density against murder per resident for every area."
+          aria-label="Scatter plot of population density against murder per resident for every precinct."
         ></canvas>
       </div>
     </div>
-  </div>
-
-  <div class="card" style="margin-top:1rem">
-    <h3>Correlations</h3>
-    <p class="small muted">
-      Spearman rank correlation between each area characteristic and each crime rate per resident (−1 to 1).
-      Red: higher with more crime; blue: higher with less. Rank correlation is not thrown by a few extreme
-      areas. With over a thousand areas even weak links pass a significance test, so only values beyond ±0,45
-      are shown in full; the rest are greyed.
-    </p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Correlations">
-      <table class="compact heat">
-        <thead>
-          <tr>
-            <th>Characteristic</th>
-            {a.keys.map((k) => (
-              <th>{k.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {a.correlations.factors.map((r) => (
-            <tr>
-              <th scope="row">{r.label}</th>
-              {r.cells.map((c) => (
-                <td
-                  style={heat(c.rho)}
-                  class={strong(c.rho) ? "" : "weak"}
-                  title={`ρ = ${num(c.rho, 2)}, ${pValue(c.p)}, ${num(c.n)} areas`}
-                >
-                  {num(c.rho, 2)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <h3 style="margin-top:1.25rem">Do the same places suffer every crime?</h3>
-    <p class="small muted">Spearman correlation between crime rates per resident.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Do the same places suffer every crime?">
-      <table class="compact heat">
-        <thead>
-          <tr>
-            <th></th>
-            {a.keys.slice(1).map((k) => (
-              <th>{k.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {a.correlations.crime.map((r) => (
-            <tr>
-              <th scope="row">{label(r.key)}</th>
-              {r.cells.map((c) => (
-                <td style={heat(c)} class={strong(c) ? "" : "weak"}>
-                  {num(c, 2)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <h2 id="hotspots">Where crime clusters</h2>
-  <div class="grid grid-stack">
-    <div class="card">
-      <h3>Spatial autocorrelation</h3>
-      <p class="small muted">
-        Global Moran's I on log rates over neighbouring areas (0 = no pattern, positive = similar rates sit
-        together), and how many areas fall in significant local clusters (p below 0.05, 999 permutations).
-      </p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Spatial autocorrelation">
-        <table class="compact">
-          <thead>
-            <tr>
-              <th>Crime</th>
-              <th class="r">Moran's I</th>
-              <th class="r">High-with-high areas</th>
-              <th class="r">Cold-spot areas</th>
-              <th class="r">Outliers</th>
-            </tr>
-          </thead>
-          <tbody>
-            {spatial.map(([k, s]) => (
+  </details>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">Clusters by crime</h2>
+    </summary>
+    <div class="row-body">
+      <div class="part">
+        <p class="small muted">
+          Global Moran's I on log rates over neighbouring precincts (0 = no pattern, positive = similar rates
+          sit together), and how many precincts fall in local clusters that stay significant after correction
+          (999 permutations).
+        </p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Spatial autocorrelation">
+          <table class="compact">
+            <thead>
               <tr>
-                <th scope="row">{label(k)}</th>
-                <td class="r num">
-                  {num(s.global.i, 2)} <span class="small muted p-val">{pValue(s.global.p)}</span>
-                </td>
-                <td class="r num">{num(s.counts.hot)}</td>
-                <td class="r num">{num(s.counts.cold)}</td>
-                <td class="r num">{num(s.counts["high-outlier"] + s.counts["low-outlier"])}</td>
+                <th>Crime</th>
+                <th class="r">Moran's I</th>
+                <th class="r">High among high</th>
+                <th class="r">Low among low</th>
+                <th class="r">Outliers</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="small">
-        <a href={url("")}>See the clusters on the map</a> (choose "Crime clusters").
-      </p>
-    </div>
-    <div class="card">
-      <h3>Strongest murder clusters</h3>
-      <p class="small muted">
-        Areas in significant high-high clusters, by how far their own rate sits above average.
-      </p>
-      <ol class="small" style="margin:0;padding-left:1.2rem;columns:16rem;column-gap:2rem">
-        {(a.spatial["murder"]?.hot ?? []).map((h) => (
-          <li>
-            <a href={areaUrl(h.id)}>{h.name}</a> <span class="muted num">{num(h.rate)}</span>
-          </li>
-        ))}
-      </ol>
-      <p class="small muted">Murders per 100 000 residents, smoothed.</p>
-    </div>
-  </div>
-
-  <h2 id="trends">
-    Which way it is moving, {tw[0]} to {tw[1]}
-  </h2>
-  <div class="grid grid-stack">
-    <div class="card">
-      <h3>Ten-year trends by crime</h3>
-      <p class="small muted">
-        National change per year (Theil–Sen), and how many areas show a statistically clear rise or fall
-        (Mann–Kendall, p below 0.05).
-      </p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Ten-year trends by crime">
-        <table class="compact">
-          <thead>
-            <tr>
-              <th>Crime</th>
-              <th class="r">South Africa</th>
-              <th class="r">Areas rising</th>
-              <th class="r">Areas falling</th>
-              <th class="r">No clear trend</th>
-            </tr>
-          </thead>
-          <tbody>
-            {keys.map((k) => {
-              const n = a.trends.national[k];
-              const c = a.trends.counts[k];
-              return (
+            </thead>
+            <tbody>
+              {spatial.map(([k, s]) => (
                 <tr>
                   <th scope="row">{label(k)}</th>
                   <td class="r num">
-                    {n ? pct((n.slope_pct ?? 0) / 100) : "–"}
-                    {n && <span class="small muted p-val"> {pValue(n.p)}</span>}
+                    {num(s.global.i, 2)} <span class="small muted p-val">{pValue(s.global.p)}</span>
                   </td>
-                  <td class="r num delta up">{num(c?.rising)}</td>
-                  <td class="r num delta down">{num(c?.falling)}</td>
-                  <td class="r num">{num(c?.["no-clear-trend"])}</td>
+                  <td class="r num">{num(s.counts.hot)}</td>
+                  <td class="r num">{num(s.counts.cold)}</td>
+                  <td class="r num">{num(s.counts["high-outlier"] + s.counts["low-outlier"])}</td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      {a.momentum && (
-        <p class="small" style="margin-top:.75rem">
-          Last twelve months ({a.momentum.recent[0]} to {a.momentum.recent[1]}) against the twelve before:
-          serious crime {pct(a.momentum.national_change)} nationally.
-        </p>
-      )}
     </div>
-    <div class="card">
-      <h3>Murder: clearest rises</h3>
+  </details>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">Where murder has risen most clearly</h2>
+    </summary>
+    <div class="row-body">
       <p class="small muted">
-        Areas with at least 20 murders in {meta.latest_year} where the ten-year rise is statistically clear.
+        Precincts with at least 20 murders in {meta.latest_year} and a statistically clear ten-year rise.
       </p>
-      <div
-        class="table-wrap"
-        tabindex="0"
-        role="region"
-        aria-label="Murder: clearest rises"
-        style="max-width:40rem"
-      >
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Murder: clearest rises">
         <table class="compact">
           <tbody>
             {a.trends.murder_rising.map((r) => (
@@ -418,32 +436,35 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         </table>
       </div>
     </div>
-  </div>
-
-  <div class="card" style="margin-top:1rem">
-    <h3>Seasonality</h3>
-    <p class="small muted">
-      Average month against an average month of the same year (1 = typical), from SAPS monthly figures. Peaks:{" "}
-      {peaks.join("; ")}.
-    </p>
-    <div class="legend" aria-hidden="true">
-      {chartData.seasonality.map((c, i) => (
-        <span style={`--swatch: var(${swatches[i % 4]})`}>{c.label}</span>
-      ))}
+  </details>
+  <details class="row">
+    <summary>
+      <h2 class="row-title">Months of the year</h2>
+    </summary>
+    <div class="row-body">
+      <div class="part">
+        <p class="small muted">
+          Average month against an average month of the same year (1 = typical), from SAPS monthly figures.
+          Peaks: {peaks.join("; ")}.
+        </p>
+        <div class="legend" aria-hidden="true">
+          {chartData.seasonality.map((c, i) => (
+            <span style={`--swatch: var(${swatches[i % 4]})`}>{c.label}</span>
+          ))}
+        </div>
+        <div class="chart-box">
+          <canvas
+            id="season"
+            role="img"
+            aria-label="Month-of-year index for serious crime, murder, home burglary and carjacking."
+          ></canvas>
+        </div>
+      </div>
     </div>
-    <div class="chart-box">
-      <canvas
-        id="season"
-        role="img"
-        aria-label="Month-of-year index for serious crime, murder, home burglary and carjacking."
-      ></canvas>
-    </div>
-  </div>
+  </details>
 
-  <p class="small muted" style="margin-top:2rem">
-    Methods: <a href={`${url("about/")}#analysis`}>how the analysis works</a>. Residents are Census 2022
-    counts for each area, so areas with few residents and many visitors (city centres, highway stops) have
-    high rates.
+  <p class="small muted">
+    <a href={`${url("about/")}#analysis`}>How this is worked out</a>
   </p>
 
   <script type="application/json" id="analysis-data" set:html={inlineJson(chartData)} />
@@ -462,6 +483,13 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     names: Record<string, string>;
   };
   const colours = ["--series-1", "--series-2", "--series-3", "--series-4"];
+
+  /** Charts inside a folded section are drawn when it is first opened, at their real size. */
+  const whenOpen = (el: HTMLElement, draw: () => void) => {
+    const fold = el.closest("details");
+    if (!fold || fold.open) return draw();
+    fold.addEventListener("toggle", draw, { once: true });
+  };
 
   const lorenz = document.getElementById("lorenz") as HTMLCanvasElement | null;
   if (lorenz) {
@@ -482,14 +510,16 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
 
   const season = document.getElementById("season") as HTMLCanvasElement | null;
   if (season) {
-    indexChart(
-      season,
-      d.months,
-      d.seasonality.map((c, i) => ({
-        label: c.label,
-        data: c.data,
-        colorVar: colours[i % 4] ?? "--series-1",
-      })),
+    whenOpen(season, () =>
+      indexChart(
+        season,
+        d.months,
+        d.seasonality.map((c, i) => ({
+          label: c.label,
+          data: c.data,
+          colorVar: colours[i % 4] ?? "--series-1",
+        })),
+      ),
     );
   }
 
@@ -503,19 +533,21 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     const el = document.getElementById(id) as HTMLCanvasElement | null;
     if (!el) return;
     const kept = rows.filter((r) => r[0] > 0 && r[1] > 0);
-    scatterChart(
-      el,
-      kept.map((r) => ({ x: r[0], y: r[1] })),
-      {
-        xLabel,
-        yLabel,
-        colorVar,
-        names: kept.map((r) => d.names[r[2]] ?? r[2]),
-        onClick: (i) => {
-          const row = kept[i];
-          if (row) window.location.assign(areaUrl(row[2]));
+    whenOpen(el, () =>
+      scatterChart(
+        el,
+        kept.map((r) => ({ x: r[0], y: r[1] })),
+        {
+          xLabel,
+          yLabel,
+          colorVar,
+          names: kept.map((r) => d.names[r[2]] ?? r[2]),
+          onClick: (i) => {
+            const row = kept[i];
+            if (row) window.location.assign(areaUrl(row[2]));
+          },
         },
-      },
+      ),
     );
   };
   plot("scatter-light", d.light, "Night-time light (nW/cm²/sr)", "Serious crime per 100 000", "--series-1");

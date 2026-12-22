@@ -10,29 +10,20 @@ const WIDTHS = [360, 768, 1280, 1800];
 
 export const LAYOUT_PAGES = [
   "./",
-  "./rankings/",
-  "./rankings/east-london/",
-  "./rankings/johannesburg/",
-  "./rankings/gauteng/",
+  "./?all=1",
+  "./?g=cape-town",
+  "./?layer=compare",
+  "./?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point",
+  "./?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point&lat2=-33.9806&lon2=18.4653&label2=Main%20Road%2C%20Claremont",
   "./area/sea-point/",
+  "./area/sea-point/?t=crime",
+  "./area/sea-point/?t=profile",
   "./area/moroka/",
-  "./area/weza/", // SAPS publishes nothing for it
-  "./area/hamburg/", // 0 murders
-  "./area/steve-vukile-tshwete/", // a long name
+  "./area/weza/", // nowhere on the map: its page is its text
+  "./area/steve-vukile-tshwete/?t=profile", // a long name
   "./area/sea-point/report/",
   "./area/weza/report/",
   "./area/sea-point/embed/",
-  "./suburb/bryanston/",
-  "./province/",
-  "./province/gauteng/",
-  "./compare/",
-  "./compare/?ids=sea-point,moroka,weza",
-  "./finder/",
-  "./rankings/cape-town/?murder=20&matric=80",
-  "./map/",
-  "./place/",
-  "./place/?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point",
-  "./spots/?lat=-33.9175&lon=18.387&label=Regent%20Road%2C%20Sea%20Point&lat2=-33.9806&lon2=18.4653&label2=Main%20Road%2C%20Claremont",
   "./analysis/",
   "./about/",
   "./licences/",
@@ -57,6 +48,8 @@ for (const path of LAYOUT_PAGES) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+      // The map's panel is drawn once the map has started.
+      if (await page.locator("#mx").count()) await expect(page.locator("#mx[data-view]")).toBeAttached();
       await page.waitForTimeout(150);
       for (const p of await page.evaluate(findLayoutProblems)) {
         failures.push(`${width}px ${p.kind}: ${p.a}${p.b ? ` × ${p.b}` : ""}`);

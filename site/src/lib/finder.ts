@@ -284,17 +284,7 @@ export function meetsFloors(r: FinderRow, f: Floors | undefined): boolean {
 }
 
 export const MIN_RESIDENTS = MIN_RANKED_RESIDENTS;
-
-export const METROS: { district: string; name: string; slug: string }[] = [
-  { district: "City of Cape Town District", name: "Cape Town", slug: "cape-town" },
-  { district: "Johannesburg District", name: "Johannesburg", slug: "johannesburg" },
-  { district: "eThekwini District", name: "Durban (eThekwini)", slug: "durban" },
-  { district: "Tshwane District", name: "Pretoria (Tshwane)", slug: "pretoria" },
-  { district: "Ekurhuleni District", name: "Ekurhuleni (East Rand)", slug: "ekurhuleni" },
-  { district: "Nelson Mandela District", name: "Gqeberha (Nelson Mandela Bay)", slug: "gqeberha" },
-  { district: "Buffalo City District", name: "East London (Buffalo City)", slug: "east-london" },
-  { district: "Mangaung District", name: "Bloemfontein (Mangaung)", slug: "bloemfontein" },
-];
+export { METROS } from "./metros";
 
 /**
  * May the row be ranked: `ok` (lib/scale.ts findable) and big enough. Old rows without `ok` fall back to

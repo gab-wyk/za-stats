@@ -4,12 +4,8 @@ import { getMeta, getSources } from "../lib/data";
 import { monthRange, num } from "../lib/format";
 import { url } from "../lib/paths";
 import {
-  HOME_CRIME_MAX,
-  LIVED_IN_DENSITY_PCT,
-  LIVED_IN_KINDS,
   MURDER_EST_BELOW,
   MIN_CASES_FOR_RATIO,
-  MIN_RANKED_RESIDENTS,
   MIN_RATED_RESIDENTS,
   MIN_RATED_SCHOOLS,
   VISITOR_CONTRAST,
@@ -17,22 +13,9 @@ import {
   XSA_EDGES,
   XSA_WORDS,
 } from "../lib/scale";
-import { allStations, getScorecards, VIOLENT_WEIGHTS } from "../lib/scores";
+import { VIOLENT_WEIGHTS } from "../lib/scores";
 
 const meta = getMeta();
-// What the lived-in density test does today, said with the numbers (Red Team round 3, minor 1).
-const cardsNow = getScorecards();
-const districts = [...allStations().values()].filter((s) => {
-  const st = cardsNow.get(s.id)?.status;
-  return (
-    st?.status === "ok" &&
-    st.nonres !== null &&
-    LIVED_IN_KINDS.includes(st.nonres) &&
-    (s.area?.population ?? 0) >= MIN_RANKED_RESIDENTS
-  );
-});
-const densities = districts.map((s) => s.area?.density_pct ?? -1);
-const densityOut = densities.filter((d) => d < LIVED_IN_DENSITY_PCT).length;
 const openings = meta.openings ?? { stations: [], neighbours: [] };
 const band = (i: number) =>
   i === 0
@@ -44,16 +27,16 @@ const partial = meta.partial;
 const saps = meta.sources.filter((s) => s.id.startsWith("saps-"));
 const faq = [
   {
-    q: "Which area is my address in?",
-    a: "Address search finds the area the address falls inside, using the official boundaries. If the address is outside every mapped area, it lists the closest ones instead. Typing a suburb or town name finds the area that takes it in without an address lookup.",
+    q: "Which police precinct is my address in?",
+    a: "Search the address or tap the map. The site uses the official precinct boundaries, so the answer is the precinct the spot itself falls in.",
   },
   {
     q: "How often is the data updated?",
-    a: "SAPS publishes quarterly statistics about every three months and an audited annual release once a year. A scheduled job checks for new releases every week and proposes an update.",
+    a: "SAPS publishes new figures about every three months. The site checks for them every week.",
   },
   {
     q: "Is this a professional risk assessment?",
-    a: "No. It summarises recorded crime. It is not security, insurance or investment advice.",
+    a: "No. It shows recorded crime and other public figures. It is not security, insurance or investment advice.",
   },
 ];
 const jsonLd = {
@@ -70,537 +53,308 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
 ---
 
 <Base
-  title="Sources and methods"
-  description="Where za-stats gets its data (SAPS, Stats SA, DBE, IEC, OpenStreetMap, MindEarth, Municipal Money) and how ratings, rates, models, trends and clusters are computed."
+  title="About the data"
+  description="Where the figures on za-stats come from, how crime rates are worked out, and what the figures cannot tell you."
   jsonLd={jsonLd}
 >
-  <article style="max-width:46rem">
-    <h1>Sources and methods</h1>
+  <article>
+    <h1>About the data</h1>
     <p>
-      za-stats profiles {num(meta.station_count)} areas that together cover all of South Africa: people,
-      night-time activity, amenities, local government and recorded crime. Every number on the site is
-      computed by an open pipeline from the sources listed below, except three things carried over from the
-      first version of the site, which has no build script: crime figures before 2015/16, police station
-      locations and ward election results. <a href="#areas">What counts as an area</a> is explained further
-      down.
+      Every figure on za-stats comes from a public source and is worked out by code anyone can read. Crime is
+      published for {num(meta.station_count)} police precincts, so that is the smallest place it is given for.
+      Shops, schools, driving times and ward results are read for the exact spot you pick.
     </p>
 
-    <h2 class="about-contents">Sources and methods, topic by topic</h2>
-    <details class="row about-sec">
+    <h2>What the figures cannot tell you</h2>
+    <ul>
+      <li>Crime that was never reported to the police is not counted.</li>
+      <li>A precinct's figures cover all of its streets. They say nothing about one street or building.</li>
+      <li id="census">
+        Rates per resident use Census 2022. That census missed about 31% of people before Stats SA adjusted
+        for it, and demographers question its figures for small places. Precincts that have grown since then
+        read higher than they are.
+      </li>
+      <li>SAPS revises its quarterly figures in its annual release.</li>
+      <li>Two things that go together are not cause and effect.</li>
+    </ul>
+
+    <h2 class="contents">How it is worked out</h2>
+    <details class="row">
       <summary>
         <h2 class="row-title">Which crimes are counted</h2>
       </summary>
       <div class="row-body">
         <p>
-          Headline totals, peaks and changes use SAPS's{" "}
-          <strong>community-reported serious crimes, without commercial crime</strong>: contact crimes
-          (murder, sexual offences, assault, robbery), contact-related crimes (arson, malicious damage),
-          property crimes (burglary, vehicle theft, stock theft), other theft and shoplifting. Commercial
-          crime (fraud and similar) is left out of the headline: its dockets arrive in batches at a few
-          stations and say nothing about the street (Mmametlake's 2024/25 annual figure held 358 commercial
-          cases, its quarterly figures 32). It is still shown in each area's table of every category. SAPS
-          published commercial crime separately from 2015/16, so headline totals start that year. Crimes found
-          through police action, such as drug possession, are shown per area but left out of the headline
-          total, because they measure police activity as much as crime. The tested ten-year trends and the
-          12-month comparison are computed on exactly the series the charts draw (this headline total, one
-          basis per year), so a printed trend can be recomputed from the points beside it.
+          The total is what SAPS calls community-reported serious crime, without commercial crime: murder,
+          sexual offences, assault, robbery, arson, malicious damage, burglary, vehicle theft, stock theft,
+          other theft and shoplifting.
         </p>
+        <p>
+          Commercial crime, such as fraud, is left out because its cases arrive in batches at a few stations.
+          Mmametlake's 2024/25 annual figure held 358 of them; its quarterly figures held 32. Drug and other
+          crimes found by police action are left out too, because they measure how active the police are. Both
+          are still listed in each precinct's full profile.
+        </p>
+        <p>SAPS has published commercial crime separately since 2015/16, so totals start in that year.</p>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
-        <h2 class="row-title">Years</h2>
+        <h2 class="row-title">Which years are shown</h2>
       </summary>
       <div class="row-body">
         <p>
-          SAPS reports by financial year, April to March. The latest complete year is{" "}
-          <strong>{meta.latest_year}</strong>.
+          SAPS counts from April to March. The latest complete year is <strong>{meta.latest_year}</strong>.
           {meta.basis.latest === "quarterly"
-            ? ` SAPS has not yet published its audited annual figures for ${meta.latest_year}, so that year is the sum of its four quarterly releases. ${meta.previous_year} is then shown on the same quarterly basis everywhere (counts, charts, peaks and changes), never the audited annual figure beside a quarterly one, so a year has one figure on every page.`
+            ? ` Its audited annual figures are not out yet, so it is the sum of four quarterly releases, and ${meta.previous_year} is shown on the same basis.`
             : ""}
         </p>
         {partial && (
           <p>
-            <strong>{partial.year}</strong> is in progress: {partial.months} months so far (
-            {monthRange(partial.first_month, partial.last_month)}). It is only ever compared with the same
-            months a year earlier ({monthRange(partial.previous_first_month, partial.previous_last_month)}),
-            never with a full year.
+            <strong>{partial.year}</strong> has {partial.months} months so far (
+            {monthRange(partial.first_month, partial.last_month)}). They are only compared with the same
+            months a year earlier.
           </p>
         )}
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title" id="scorecard">
-          How the ratings work
+          Crime against the SA rate
         </h2>
       </summary>
       <div class="row-body">
         <p>
-          Every area has five ratings: violent crime, break-ins and car crime, schools, shops and services at
-          the top of its page, and the council further down. Search, compare, the province lists, the finder
-          and the printable report use the same five, in the same words; there is no other safety scale on the
-          site.
-          <strong>Crime is recorded crime against the SA rate</strong>: each crime's rate per resident divided
-          by South Africa's rate, so 1× is the national rate. The word never judges whether an area is safe.
-          Schools and shops are <strong>percentiles</strong>: where the area sits among South Africa's rated
-          areas. The council rating is a category. There is no single overall score: what matters differs from
-          person to person, so the <a href={url("finder/")}>area finder</a> lets you weigh the ratings
-          yourself.
+          A rate is the cases in a year divided by the residents Census 2022 counted. Dividing it by South
+          Africa's rate gives the multiple you see: 1× is the SA rate, 2× is twice as much.
+        </p>
+        <p>
+          Where few people live, one case moves a rate a lot. So each rate is pulled towards the typical rate
+          of its province, more strongly the fewer residents it rests on (a Poisson-lognormal model). With
+          fewer than {MURDER_EST_BELOW} murders in the year, the site gives the count and says there are too
+          few cases to compare.
+        </p>
+        <h3>The words for violent crime</h3>
+        <p>
+          The word combines five crimes, each against the SA rate: murder counts {VIOLENT_WEIGHTS["murder"]}{" "}
+          times, rape {VIOLENT_WEIGHTS["rape"]}, armed robbery {VIOLENT_WEIGHTS["robbery-aggravating"]},
+          serious assault and carjacking once. If murder alone is above the SA rate, the word is never lower
+          than “About the SA rate”. It describes recorded crime. It does not say whether a place is safe.
         </p>
         <table>
           <thead>
             <tr>
-              <th>Rating</th>
-              <th>What goes in</th>
-              <th>Words</th>
+              <th scope="col">Word</th>
+              <th scope="col">Multiple of the SA rate</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Violent crime</td>
-              <td>
-                Murder, rape, armed robbery, serious assault and carjacking per resident, each smoothed for
-                small populations (empirical Bayes) and divided by the national rate, then combined with fixed
-                weights: murder {VIOLENT_WEIGHTS["murder"]}, rape {VIOLENT_WEIGHTS["rape"]}, armed robbery{" "}
-                {VIOLENT_WEIGHTS["robbery-aggravating"]}, serious assault and carjacking 1. The word comes
-                from the weighted mean of those ratios. The mean itself is never shown as a number, because
-                one crime can dominate it: the note under the word gives the murder line (always) and the
-                crime that drives the reading most, each against the SA rate. Murder guard: when the area's
-                smoothed murder rate is above the national rate, the word is never below "About the SA rate".
-                With fewer than {MURDER_EST_BELOW} murders in the year there are too few cases to compare
-                reliably: the smoothed figure is mostly the province's rate. Every chart, table and key figure
-                then shows the count with the words "too few cases to compare reliably", never a ratio or a
-                rank among areas: "murder 0 cases (too few cases to compare reliably)". Such a murder line
-                never leads the word. The smoothed figure still counts in the word itself, as every crime's
-                does.
-              </td>
-              <td>
-                {XSA_WORDS.map((w, i) => (
-                  <span>
-                    {w} ({band(i)}){i < XSA_WORDS.length - 1 ? " · " : ""}
-                  </span>
-                ))}
-              </td>
-            </tr>
-            <tr>
-              <td>Break-ins and car crime</td>
-              <td>
-                Home burglary and theft from cars per resident, same method, equal weights; the note gives
-                each of the two against the SA rate, never one combined figure (theft from cars can be 35× the
-                SA rate where home burglary is under 2×). These are crimes reported to the police: where few
-                homes are insured, many go unreported, so a low figure can mean under-reporting rather than
-                safety
-              </td>
-              <td>The same bands</td>
-            </tr>
-            <tr>
-              <td>Schools</td>
-              <td>
-                The combined matric pass rate of the area's schools, ranked against other areas. Rated only
-                where at least {MIN_RATED_SCHOOLS} schools wrote matric, <strong>and</strong> more than half
-                of the area's high schools (secondary and combined) have a public NSC result. Independent
-                schools mostly write the IEB, which publishes no school-level results, so where they are the
-                majority the tile reads "Not rated" rather than rating the area on its few public schools
-              </td>
-              <td>Low · Below average · Average · Good · Very good</td>
-            </tr>
-            <tr>
-              <td>Shops and services</td>
-              <td>
-                Clinics, pharmacies, food shops, transport stops, parks and libraries mapped in OpenStreetMap
-                in and around the area, on a log scale so a hundred bus stops can't outweigh having no clinic.
-                Schools are not counted here: they have their own rating
-              </td>
-              <td>Sparse · Limited · Fair · Good · Excellent</td>
-            </tr>
-            <tr>
-              <td>Council</td>
-              <td>
-                The municipality's latest Auditor-General outcome. In the metros, where Stats SA's household
-                survey measures it, a sound audit is marked down when one household in five or more had its
-                water cut for two days or more
-              </td>
-              <td>Clean audit · Sound, with findings · Qualified · Failed · Accounts late (a category)</td>
-            </tr>
+            {XSA_WORDS.map((w, i) => (
+              <tr>
+                <th scope="row">{w}</th>
+                <td>{band(i)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
         <p>
-          The area page and the report also give the <strong>crime trend</strong>, a category: the tested
-          ten-year trend in recorded serious crime (Theil–Sen slope, Mann–Kendall test), and whether the
-          latest 12 months moved more than normal ups and downs. Each statement names its window. Under the
-          crime ratings, the national position ("worse than 93% of areas") and the position within the area's
-          own city (for the eight metros) or province follow as secondary lines; under shops, the city or
-          province position.
+          Home burglary and theft from cars are always given separately. Many are never reported, mostly where
+          few people are insured, so a low figure can mean little reporting.
         </p>
-
-        <h3 id="openings">When a new police station opens</h3>
+        <h3>Trends</h3>
         <p>
-          A new station takes over part of its neighbours' ground, and the counts cannot say how much. So
-          every area next to a station that opened inside the ten-year trend window (
-          {num(openings.stations.length)} stations, {num(openings.neighbours.length)} neighbouring areas in
-          this release) is trended only from the first full year after the opening. Where that leaves too few
-          years, the page says so instead of giving a trend, and these areas are left out of the "clearest
-          fall" and "clearest rise" lists.
+          A trend is only given when ten years of figures show a clear direction (Theil–Sen slope,
+          Mann–Kendall test, corrected for the number of tests).
         </p>
-
-        <h3 id="visitors">The visitor rule</h3>
-        <p>
-          Crime is counted per resident, so in a place many people visit, work in or shop in, the street
-          crimes that fall on them (armed robbery, theft from cars, carjacking) read higher than the risk to
-          the people who live there. The note says so, and says that home burglary, murder, rape and assault
-          are not discounted. The note "Visitors and commuters" is added by a fixed rule, not by hand,
-          whenever any of these holds:
-        </p>
-        <ol>
-          <li>
-            the area is a business district, harbour, airport or busy commercial area (flagged in the data);
-          </li>
-          <li>
-            a crime that falls on people passing through (theft from cars, armed robbery or carjacking) is
-            recorded at {VISITOR_RATIO}× the SA rate per resident or more, on at least {MIN_CASES_FOR_RATIO}{" "}
-            cases, <em>and</em> at least {VISITOR_CONTRAST} times the area's highest ratio for murder, rape
-            and serious assault;
-          </li>
-          <li>
-            the area is in the brightest fifth of areas at night but below the 60th percentile for residential
-            density, and murder, rape and serious assault are each below twice the SA rate.
-          </li>
-        </ol>
-        <p>
-          Murder, rape, serious assault and home burglary never trigger the note: they fall mostly on
-          residents, so a high rate is residents' own risk. Where crime against the person is high too, as in
-          many dense townships, there is no note, because the figures do not overstate what residents face.
-        </p>
-        <p>The note names which test it met, for example the crime and its ratio.</p>
-
-        <h3 id="car-note">The theft-from-cars note</h3>
-        <p>
-          Some town centres miss the visitor rule because murder, rape or assault is too high for its contrast
-          test, yet theft from cars there is clearly swollen by cars parked by people who live elsewhere
-          (Point in Durban, for example). Those areas get a narrower note, "Theft from cars", by a fixed rule:
-          theft from cars is recorded at {VISITOR_RATIO}× the SA rate per resident or more, on at least{" "}
-          {MIN_CASES_FOR_RATIO} cases; it is the highest ratio of the seven rated crimes; and the visitor rule
-          does not apply. The note speaks of theft from cars only. It never changes a rating, and it says that
-          murder, rape and serious assault are not discounted, with their highest ratio.
+        <p id="openings">
+          A new police station takes over part of its neighbours' ground. For the{" "}
+          {num(openings.stations.length)} stations that opened in those ten years and the{" "}
+          {num(openings.neighbours.length)} precincts next to them, the trend starts with the first full year
+          afterwards.
         </p>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
+      <summary>
+        <h2 class="row-title" id="visitors">
+          Places with many visitors
+        </h2>
+      </summary>
+      <div class="row-body">
+        <p>
+          Crime is counted where it happens and divided by the people who live there. In a business district
+          or at a beach, much of it falls on people who live elsewhere, so the rate reads higher than the risk
+          to residents. A note says so when one of these holds:
+        </p>
+        <ol>
+          <li>The precinct is a business district, harbour, airport or busy commercial area.</li>
+          <li>
+            Theft from cars, armed robbery or carjacking is at least {VISITOR_RATIO}× the SA rate, on{" "}
+            {MIN_CASES_FOR_RATIO} cases or more, and at least {VISITOR_CONTRAST} times the highest multiple
+            for murder, rape or serious assault.
+          </li>
+          <li>
+            It is among the brightest fifth of precincts at night but below the 60th percentile for people per
+            km², and murder, rape and serious assault are each below twice the SA rate.
+          </li>
+        </ol>
+        <p>
+          Murder, rape, serious assault and home burglary never set off the note, because they fall mostly on
+          residents.
+        </p>
+        <p id="car-note">
+          A shorter note covers theft from cars alone. It appears where that crime is at least {VISITOR_RATIO}
+          × the SA rate on {MIN_CASES_FOR_RATIO} cases or more and is the highest multiple of all, but the
+          rule above does not apply. Point in Durban is an example.
+        </p>
+      </div>
+    </details>
+    <details class="row">
       <summary>
         <h2 class="row-title" id="not-rated">
-          Areas that are not rated
+          Precincts without a crime rate
         </h2>
       </summary>
       <div class="row-body">
         <ul>
           <li>
             <strong>Fewer than {num(MIN_RATED_RESIDENTS)} residents.</strong> One or two cases would swing any
-            rate per resident, so these areas get no ratings and no verdict, only the counts SAPS recorded.
+            rate, so only the counts are shown.
           </li>
           <li>
-            <strong>No SAPS figures.</strong> Some stations report nothing, or zero every year, usually
-            because they were merged or renamed. Their pages say so and point to the neighbouring station that
-            probably records their crime. We never show missing figures as zero crime.
-          </li>
-          <li>
-            <strong>Business districts, harbours and airports.</strong> Far more people work, shop or travel
-            through them than live in them, so crime per resident reads high. Their pages carry a note.
-            Harbours and airports are left out of rankings and the finder. A business district or city centre
-            where people also live (at least {num(MIN_RANKED_RESIDENTS)} residents, and residential density at
-            or above the national median) is in the finder, with the same note beside its result, and left out
-            of the crime and everyday-places rankings. In practice the rule is the residents floor: today the
-            density test leaves out {densityOut} of the {districts.length} business districts with that many
-            residents
-            {densities.length > 0 && densityOut === 0
-              ? ` (all are between the ${Math.round(Math.min(...densities))}th and ${Math.round(Math.max(...densities))}th percentile)`
-              : ""}
-            ; it stays as a guard against a district with residents spread thin. Such a district is in the
-            finder's presets and the "Best for" rankings only when none of the crimes residents bear at home
-            (murder, rape, serious assault, home burglary) is at {HOME_CRIME_MAX}× the SA rate or more,
-            because the note does not discount those. Rankings and the finder also leave out areas with fewer
-            than {num(MIN_RANKED_RESIDENTS)} residents.
-          </li>
-          <li>
-            <strong>Areas that take in a whole town centre and many suburbs</strong> carry a note too: one
-            figure covers very different streets.
+            <strong>No SAPS figures.</strong> Some stations report nothing, usually because they were merged
+            or renamed. The site says so, and names the neighbour that probably records the crime. It never
+            shows a missing figure as zero.
           </li>
         </ul>
-        <div class="callout">
-          <strong>Free.</strong> za-stats needs no account and shows no ads, and every area page and report is
-          free. Nothing is for sale. We never sell or share anything about visitors; saved areas stay in your
-          own browser.
-        </div>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
-        <h2 class="row-title">Municipal and metro figures</h2>
-      </summary>
-      <div class="row-body">
-        <p>
-          Census 2022 did not publish household services below municipal level, and Stats SA's household
-          survey only covers metros and provinces. Those figures describe the whole council, so area pages
-          label them with the council's name and compare them with other councils, not with other areas.
-        </p>
-      </div>
-    </details>
-    <details class="row about-sec">
-      <summary>
-        <h2 class="row-title" id="analysis">
-          How the analysis works
+        <h2 class="row-title" id="areas">
+          What a police precinct is
         </h2>
       </summary>
       <div class="row-body">
         <p>
-          Each area is tested against the whole country, with the same methods for all{" "}
-          {num(meta.station_count)} areas. The analysis looks at serious crime overall and at murder, rape,
-          serious assault, armed robbery, carjacking, home burglary and theft from cars. Drug-related crime is
-          left out because it mostly measures police activity.
+          It is the ground one police station covers. The country is divided into them without gaps, and each
+          has the name of its station, so a precinct often holds several suburbs or towns.
+        </p>
+        <p>
+          {meta.area?.method === "official"
+            ? "The outlines are Stats SA's police districts, the ones Census 2022 was counted in, cleaned by Adrian Frith. A few precincts created since then have no outline yet."
+            : "The outlines are approximate for now: each precinct is the land closer to its station than to any other."}{" "}
+          Its centre is its police station, which is nearly always in the main town or suburb.
+        </p>
+        <p>
+          SAPS renames precincts: Grahamstown is now Makhanda, East London is now Kugompo. The old names still
+          work in search, and old links still open the right place.
+        </p>
+        <p>The names of suburbs and towns come from OpenStreetMap and GeoNames.</p>
+      </div>
+    </details>
+    <details class="row">
+      <summary>
+        <h2 class="row-title" id="schools">
+          Schools
+        </h2>
+      </summary>
+      <div class="row-body">
+        <p>
+          The list is the Department of Basic Education's, with each school's own matric result. A precinct's
+          pass rate is all its passes over all its candidates. It is only given with at least{" "}
+          {MIN_RATED_SCHOOLS} schools and 50 candidates, and when more than half of the high schools have a
+          public result. Independent schools mostly write the IEB exams, which publishes no results by school.
+        </p>
+        <p>
+          A pass rate counts passes, not marks. Schools that hold weaker learners back in grade 11 can look
+          better than they are.
+        </p>
+      </div>
+    </details>
+    <details class="row">
+      <summary>
+        <h2 class="row-title">Everything else</h2>
+      </summary>
+      <div class="row-body">
+        <ul>
+          <li>
+            <strong>Shops, clinics, stops and parks</strong> are what volunteers have mapped on OpenStreetMap:
+            thorough in cities, patchy in some rural places.
+          </li>
+          <li>
+            <strong>Driving times</strong> follow OpenStreetMap roads at the speed limit, without traffic.
+            Distances to a beach, airport or hospital are straight lines.
+          </li>
+          <li>
+            <strong>Water cuts</strong> come from Stats SA's household survey, which covers a whole metro or
+            province. <strong>Drinking-water and sewage scores</strong> are the Department of Water and
+            Sanitation's 2023 Blue Drop and its Green Drop.
+          </li>
+          <li>
+            <strong>Council figures</strong> are the Auditor-General's outcomes and audited accounts on the
+            Treasury's Municipal Money site. They describe the whole municipality: the one most of the
+            precinct's residents live in.
+          </li>
+          <li>
+            <strong>Ward results</strong> are the Electoral Commission's, added up from voting districts.
+          </li>
+          <li>
+            <strong>Internet speed</strong> is the average of Speedtest results in the latest quarter, where
+            there were at least 30.
+          </li>
+          <li>
+            <strong>Air, flood and climate</strong> are averages over the precinct: fine dust seen by
+            satellite, land under water in a 1-in-100-year river flood, and the weather of 1981 to 2010.
+          </li>
+          {meta.nightlights && (
+            <li>
+              <strong>Night lights</strong> are MindEarth's SUPR-NTL satellite images for{" "}
+              {meta.nightlights.year}. {meta.nightlights.citation} Licensed {meta.nightlights.license}.
+            </li>
+          )}
+        </ul>
+      </div>
+    </details>
+    <details class="row">
+      <summary>
+        <h2 class="row-title" id="analysis">
+          The national analysis
+        </h2>
+      </summary>
+      <div class="row-body">
+        <p>
+          <a href={url("analysis/")}>How crime varies</a> compares all precincts with the same methods.
         </p>
         <dl class="methods">
-          <dt>Rates per resident</dt>
-          <dd>
-            Crimes per 100 000 residents, from Census 2022 counted for each area. The 95% range is an exact
-            Poisson interval: the spread that chance alone would give. Small populations make rates jumpy, so
-            rankings use <em>empirical Bayes</em> rates (Marshall's method): each rate is pulled towards the
-            national rate in proportion to how little evidence its population provides. A village with 1
-            murder among 500 people (200 per 100 000) does not outrank a township with 150 among 80 000 (188
-            per 100 000) on luck alone.
-          </dd>
+          <dt>Ranges</dt>
+          <dd>The 95% range of a rate is an exact Poisson interval: the spread chance alone would give.</dd>
           <dt>Actual against expected</dt>
           <dd>
-            A negative binomial regression for each crime type explains counts from residents (as exposure),
-            population density, night-time light, lit land near the area's main centre, mapped amenities per
-            resident and the province. The model gives each area an expected count, and its actual count is
-            placed in the model's predictive distribution. Each area gets a two-sided p-value from that
-            distribution, and "Well above expected" means it stays significant after a Benjamini-Hochberg
-            correction across all areas at a 10% false-discovery rate. Gaps that do not pass are shown as
-            "higher" or "lower, but not unusual for the model" rather than "in line", because the model
-            explains only part of the variation. The model leaves out income and unemployment, so a gap
-            between actual and expected says only that something it doesn't measure is different, not what.
-            Model coefficients and fit are on the <a href={url("analysis/")}>national analysis page</a>.
-          </dd>
-          <dt>Similar areas</dt>
-          <dd>
-            The ten nearest areas in a space of standardised residents, density, night-time light, lit land
-            and amenities per resident (Euclidean distance on z-scores). They can be anywhere in the country,
-            so a township is compared with other townships, a farming district with other farming districts.
-          </dd>
-          <dt>Trends</dt>
-          <dd>
-            Over the last ten complete years: the Theil–Sen slope (the median of all year-to-year slopes,
-            robust to one odd year such as the 2020 lockdown), expressed as a share of the area's median year,
-            and the Mann–Kendall test for whether the direction is clear (p below 0.05). The last twelve
-            months are compared with the twelve before them; a change is called notable when it stands out
-            from how much areas typically move, after allowing for the national shift.
+            A negative binomial regression explains each crime's count from residents (as exposure), density,
+            night-time light, lit land near the centre, mapped amenities per km², province, and two municipal
+            census figures: adults with matric and formal homes. A precinct is only called above or below
+            expected when it stays significant after a Benjamini–Hochberg correction. The model has no income
+            or employment data.
           </dd>
           <dt>Clusters</dt>
           <dd>
-            Local Moran's I on log rates, using neighbouring areas (ones that share an edge), with 999
-            conditional permutations. A hotspot is a high-rate area surrounded by high-rate areas, at p below
-            0.05; a cold spot the reverse; outliers differ from their surroundings. With over a thousand areas
-            some clusters are expected by chance, so treat a single borderline result with care.
+            Local Moran's I on log rates between neighbouring precincts, with 999 permutations and the same
+            correction.
           </dd>
-          <dt>Crime mix</dt>
+          <dt>Last twelve months</dt>
           <dd>
-            Location quotients: a crime's share of the area's serious crime divided by its share nationally.
-            2× means that crime makes up twice as much of local crime as it does across South Africa.
+            Compared with the twelve before. A change is notable when it stands out from how much precincts
+            typically move, after allowing for the national shift.
           </dd>
         </dl>
         <p class="small muted">
-          Residents, amenities and neighbours are worked out for each
-          {meta.area?.method === "official" ? "official" : "approximate"} police precinct outline. Every
-          figure is computed by <code>pipeline/zastats/analysis.py</code>.
+          The code is <code>pipeline/zastats/analysis.py</code>.
         </p>
       </div>
     </details>
-    <details class="row about-sec">
-      <summary>
-        <h2 class="row-title">Renamed areas</h2>
-      </summary>
-      <div class="row-body">
-        <p>
-          SAPS has renamed many of its precincts (Grahamstown is now Makhanda, East London is now Kugompo).
-          The pipeline detects a rename when a precinct disappears and a new one in the same district shows
-          identical history, and joins the two. Old names still find the area in search, and old links
-          redirect.
-        </p>
-      </div>
-    </details>
-    {meta.nightlights && (
-      <details class="row about-sec">
-        <summary>
-          <h2 class="row-title">Night-time light</h2>
-        </summary>
-        <div class="row-body">
-          <p>
-            Satellite night-time light within 1 km and 5 km of each area's main centre, from MindEarth's
-            super-resolution SUPR-NTL dataset ({meta.nightlights.year}). Light is a rough sign of how built-up
-            and lit an area is. Values under {meta.nightlights.lit_threshold} nW/cm²/sr count as unlit,
-            because the source warns that lower values are noisy.
-          </p>
-          <p class="small muted">
-            {meta.nightlights.citation} Licensed {meta.nightlights.license}.
-          </p>
-        </div>
-      </details>
-    )}
-    <details class="row about-sec">
-      <summary>
-        <h2 class="row-title" id="suburb-pilot">
-          Suburb pages (a pilot)
-        </h2>
-      </summary>
-      <div class="row-body">
-        <p>
-          SAPS publishes crime for police areas only, but people look up suburbs. A pilot of at most 50 suburb
-          pages, at most one per police area, gives a suburb its own page: its heading says whose figures they
-          are ("Bryanston: crime for the Randburg police area"), and its first sentence says they cover the
-          whole police area. What is the suburb's own, all measured from its mapped centre: where it sits in
-          the police area, the police stations nearest to it, its nearest high schools with each school's own
-          published result, and its nearest clinic, pharmacy, food shop, library and park. The suburbs are
-          chosen by a fixed rule, not by hand:
-        </p>
-        <ol>
-          <li>
-            a suburb mapped in OpenStreetMap inside a police area's boundary, whose name is not a survey
-            extension, phase or section;
-          </li>
-          <li>
-            a name that is not a police area's name, nor part of one, nor a spelling of one (search already
-            finds those);
-          </li>
-          <li>
-            a name used for no other place more than 5 km away, so a search for it means one place (Parktown
-            is in Johannesburg and Pretoria: no page). A suburb mapped in two neighbouring police areas gets
-            one page that names both;
-          </li>
-          <li>
-            well known: at least four distinct schools or mapped places within 3 km carry its name. Places are
-            counted, not listings: one school in both the Department of Basic Education list and
-            OpenStreetMap, or spelt in English and Afrikaans ("Lephoi P/S" and "Lephoi Primary School"),
-            counts once, and an entrance or gate is not a place;
-          </li>
-          <li>a police area with figures and enough residents to rate;</li>
-          <li>
-            clear placement: laid over the official police-area boundaries, the ground the suburb's mapped
-            places cover must have its largest share in the page's police area, or there is no page. Every
-            police area with 5% or more of it is named on the page with its share;
-          </li>
-          <li>
-            at least one high school within 5 km and three kinds of everyday place within 3 km, or no page;
-          </li>
-          <li>the best-known suburb of each police area, then the best known overall, up to 50.</li>
-        </ol>
-        <p>
-          A suburb's schools are never rated: where half or fewer of the high schools near it have a public
-          matric result, the page says so and compares no pass rate. Nothing on a suburb page calls a place
-          safe.
-        </p>
-      </div>
-    </details>
-    <details class="row about-sec">
-      <summary>
-        <h2 class="row-title" id="areas">
-          What counts as an area
-        </h2>
-      </summary>
-      <div class="row-body">
-        <p>
-          The country is divided along SAPS police precinct boundaries, because those are the smallest areas
-          that crime figures are published for. Every other dataset is summarised to the same areas so they
-          can be compared. An area is named after its main town or suburb (the name SAPS uses), and its page
-          lists the other towns and suburbs inside it. Where a figure needs a single point, such as amenities
-          within 1 km, the area's <em>main centre</em> is the location of its police station, which nearly
-          always sits in the main town or suburb.
-        </p>
-        <ul>
-          <li>
-            <strong>Area outlines.</strong>{" "}
-            {meta.area?.method === "official"
-              ? "Stats SA's police district boundaries: the official SAPS precincts that Census 2022 was counted in (cleaned into a gap-free set by Adrian Frith). Each is matched to the SAPS crime figures by name, checked against the police station's location. A few precincts created since then have no outline yet."
-              : "Approximate for now: each area is the land closer to its main centre than to any other (a Voronoi diagram), clipped to South Africa's outline. Real precincts follow streets and rivers, so edges can be off by a few kilometres. No free national file of SAPS precinct boundaries is available yet."}
-          </li>
-          <li>
-            <strong>Towns and suburbs.</strong> Cities, towns, suburbs, villages and neighbourhoods mapped in
-            OpenStreetMap (ODbL 1.0, extract by Geofabrik), as points or as outlines, plus populated places
-            from GeoNames (CC BY 4.0), which lists many rural villages OpenStreetMap has not named. A point
-            counts for the area it falls in; an outline counts for the area holding most of it and for any
-            area it mostly covers. They make an area findable by any of its suburbs. Where no named place lies
-            inside an area, or the area has no outline yet, the page lists the closest places to its main
-            centre instead, as "around".
-          </li>
-          <li>
-            <strong>People.</strong> Residents are Census 2022 counts for each area, which Stats SA publishes
-            through SuperWeb. Census 2022 did not release household services such as piped water below
-            municipal level.
-          </li>
-          <li>
-            <strong>Amenities.</strong> Schools, clinics and hospitals, pharmacies, food shops, bus and taxi
-            stops, parks and libraries mapped in OpenStreetMap (ODbL 1.0, extract by Geofabrik). Coverage is
-            uneven: thorough in cities, patchy in some rural areas.
-          </li>
-          <li>
-            <strong>Local government.</strong> Election results are the IEC's ward results, each ward counted
-            by the share of its ground inside the area. The municipality is the one Stats SA assigns the area
-            to. Audit outcomes are the Auditor-General's opinions, published by National Treasury on Municipal
-            Money.
-          </li>
-          <li id="schools">
-            <strong>Schools.</strong> Every open school in the Department of Basic Education's national
-            masterlist whose coordinates fall inside the area's outline, with its sector, phase, fee status
-            and learner count. Matric results are the school's own figures from the DBE's National Senior
-            Certificate school performance report. The area's pass rate is all its passes over all its
-            candidates; areas with fewer than 50 candidates or fewer than {MIN_RATED_SCHOOLS} matric schools
-            are not rated. Independent schools that write the IEB exams are not in the DBE report, and many
-            children go to school outside their own area. A pass rate counts passes, not marks, and schools
-            that hold weaker learners back in grade 11 can look better than they are.
-          </li>
-          <li>
-            <strong>Services.</strong> The share of households in the municipality with piped water, a flush
-            toilet, electricity for lighting and weekly refuse removal, plus formal housing and adult
-            education, from Stats SA's Census 2022 Municipal factsheet. These are municipal figures: Census
-            2022 did not release them for smaller areas.
-          </li>
-          <li>
-            <strong>Council finances.</strong> Audited figures from Municipal Money: the share of rates and
-            service bills the council actually collected in cash, and how many months of operating costs (less
-            depreciation and bad-debt provisions) its cash would cover.
-          </li>
-          <li>
-            <strong>Getting around.</strong> Straight-line distance from the area's main centre to the nearest
-            passenger train station, hospital, shopping centre, university or college, airport with scheduled
-            flights, beach and coastline mapped in OpenStreetMap. Roads are longer than straight lines.
-          </li>
-          <li>
-            <strong>Commute.</strong> Driving time from the area's main centre to the nearest of 30 big job
-            centres (metro business districts and regional cities), routed with OSRM on OpenStreetMap roads
-            with no traffic.
-          </li>
-          <li>
-            <strong>Internet.</strong> Average download and upload speed of Speedtest results inside the area
-            in the latest quarter Ookla publishes, weighted by the number of tests. Areas with fewer than 30
-            tests show no speed.
-          </li>
-          <li>
-            <strong>Tap water.</strong> The 2023 Blue Drop score of the water services authority that runs the
-            area's water (its own municipality, or the district), and of each supply system.
-          </li>
-          <li>
-            <strong>Household survey.</strong> Stats SA's General Household Survey, published for each metro
-            and province only: areas in a metro show the metro's figures, others their province's, labelled
-            with its name.
-          </li>
-          <li>
-            <strong>Air, flood and climate.</strong> Averages over the area's outline of satellite PM2.5
-            (about 1 km), the 1-in-100-year river flood zone (about 90 m) and 1981-2010 climate normals (about
-            1 km).
-          </li>
-        </ul>
-      </div>
-    </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Sources</h2>
       </summary>
@@ -621,39 +375,16 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </ul>
       </div>
     </details>
-    <details class="row about-sec">
-      <summary>
-        <h2 class="row-title">Limitations</h2>
-      </summary>
-      <div class="row-body">
-        <ul>
-          <li>Recorded crime is not all crime: some crimes are rarely reported.</li>
-          <li id="census">
-            Rates per resident divide by Census 2022 counts for each precinct. Census 2022 missed about 31% of
-            people before Stats SA adjusted for it, and demographers question its figures for small areas. So
-            every rate per resident carries more uncertainty than its 95% range shows, and areas that have
-            grown since 2022 read higher than they are.
-          </li>
-          <li>Quarterly figures are preliminary and SAPS revises them in its annual release.</li>
-          <li>A few new areas have no official boundary yet; their pages have no outline on the map.</li>
-          <li>SAPS occasionally publishes a count of −1 after reclassifying a case; these are shown as 0.</li>
-          <li>
-            The analysis finds associations, not causes: night-time light going with more crime does not mean
-            lighting causes crime.
-          </li>
-        </ul>
-      </div>
-    </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Questions</h2>
       </summary>
       <div class="row-body">
         {faq.map((f) => (
-          <details>
-            <summary>{f.q}</summary>
+          <>
+            <h3>{f.q}</h3>
             <p>{f.a}</p>
-          </details>
+          </>
         ))}
       </div>
     </details>

@@ -1,0 +1,879 @@
+/* The printable summary: two A4 sheets (pages/area/[id]/report.astro), and how they reflow on a narrow
+   screen. Values come from system.css; the five sizes are set again here at paper scale. */
+
+.report-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  max-width: 210mm;
+  margin: 0 auto var(--s4);
+}
+.embed {
+  max-width: 210mm;
+  margin: var(--s5) auto 0;
+}
+.embed summary {
+  min-height: var(--control);
+}
+.embed textarea {
+  width: 100%;
+  height: auto;
+  padding: var(--s2) var(--s3);
+  font-size: var(--t1);
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  :is(.site-header, .site-footer) {
+    display: none;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+}
+.rp {
+  --pw: 210mm;
+  --ph: 297mm;
+  --pad: 13mm;
+  /* The five sizes at the scale of an A4 sheet. */
+  --t1: 7pt;
+  --t2: 8pt;
+  --t3: 10pt;
+  --t4: 13pt;
+  --t5: 26pt;
+  --chart: 7px; /* inside the drawings, in their own units */
+  --chart-name: 13px;
+  --paper-lines: 1.35;
+  --good-tint: color-mix(in srgb, var(--good-fill) 30%, var(--white));
+  --fair-tint: var(--fill);
+  --poor-tint: color-mix(in srgb, var(--poor-fill) 35%, var(--white));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: var(--t2);
+  line-height: var(--paper-lines);
+  color: var(--ink);
+}
+.rp-page {
+  width: var(--pw);
+  min-height: var(--ph);
+  padding: 9mm var(--pad) 8mm;
+  background: var(--white);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3mm;
+  box-sizing: border-box;
+}
+.rp h1,
+.rp h2,
+.rp p,
+.rp ul,
+.rp ol,
+.rp dl,
+.rp figure {
+  margin: 0;
+}
+.rp .muted {
+  color: var(--ink-2);
+}
+.rp .num {
+  font-variant-numeric: tabular-nums;
+}
+.rp .tone-good {
+  color: var(--good);
+}
+.rp .tone-poor {
+  color: var(--poor);
+}
+.rp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 1.6mm;
+  font-size: var(--t2);
+  color: var(--ink-2);
+}
+.rp-brand {
+  flex: none;
+  font-size: var(--t3);
+  font-weight: var(--bold);
+  color: var(--ink);
+}
+.rp-brand .logo {
+  width: 4.2mm;
+  height: 4.2mm;
+  vertical-align: -0.6mm;
+}
+.rp-brand span {
+  font-size: var(--t2);
+  font-weight: var(--bold);
+  color: var(--ink-2);
+  margin-left: 2mm;
+}
+.rp-issue {
+  font-size: var(--t1);
+  text-align: right;
+}
+.rp-foot {
+  margin-top: 0;
+}
+.rp-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 1.6mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-size: var(--t1);
+  color: var(--ink-2);
+}
+.rp-foot b {
+  color: var(--ink);
+  font-weight: var(--bold);
+}
+.rp-sources {
+  display: block;
+  font-size: var(--t1);
+  line-height: var(--paper-lines);
+}
+.rp-sources p {
+  margin-bottom: 1mm;
+}
+.rp-foot-line {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5mm;
+}
+.rp-title h1 {
+  font-weight: var(--bold);
+  font-size: var(--t5);
+  line-height: var(--tight);
+}
+.rp-where {
+  margin-top: 1.5mm !important;
+  font-size: var(--t2);
+  color: var(--ink-2);
+}
+.rp-places {
+  margin-top: 1mm !important;
+  font-size: var(--t2);
+  color: var(--ink-2);
+}
+.rp-places b {
+  color: var(--ink);
+  font-weight: var(--bold);
+}
+.rp-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88mm;
+  gap: 6mm;
+  align-items: start;
+}
+.rp-verdict {
+  font-size: var(--t3);
+  line-height: var(--tight);
+}
+.rp-note {
+  margin-top: 2mm !important;
+  font-size: var(--t2);
+  border-left: 2px solid var(--ink);
+  padding-left: 2.5mm;
+}
+.rp-glance {
+  margin-top: 4mm !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 5mm;
+}
+.rp-glance > div {
+  border-top: 1px solid var(--line);
+  padding: 1.6mm 0 2mm;
+}
+.rp-glance dt {
+  font-weight: var(--regular);
+  font-size: var(--t1);
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-glance dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rp-glance dd b {
+  font-weight: var(--bold);
+  font-size: var(--t4);
+  line-height: var(--tight);
+}
+.rp-st {
+  font-size: var(--t1);
+}
+.rp-st.tone-fair {
+  color: var(--ink-2);
+}
+.rp-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+.rp-map .sea {
+  fill: var(--fill);
+}
+.rp-map .shape {
+  stroke: var(--white);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.rp-map .shape.tone-good {
+  fill: var(--good-tint);
+}
+.rp-map .shape.tone-fair {
+  fill: var(--fair-tint);
+}
+.rp-map .shape.tone-poor {
+  fill: var(--poor-tint);
+}
+.rp-map .shape.tone-none {
+  fill: var(--white);
+}
+.rp-map .shape.self {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+.rp-map .lbl {
+  font-size: var(--chart);
+  fill: var(--ink-2);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--white);
+  stroke-width: 2.5px;
+}
+.rp-map .lbl.self {
+  font-size: var(--chart-name);
+  font-weight: var(--bold);
+  fill: var(--ink);
+}
+.rp-map .bar rect {
+  fill: var(--ink);
+}
+.rp-map .bar text {
+  font-size: var(--chart);
+  fill: var(--ink);
+  dominant-baseline: middle;
+}
+.rp-map figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5mm 3mm;
+  margin-top: 1.5mm;
+  font-size: var(--t1);
+  color: var(--ink-2);
+}
+.rp-map .sw {
+  display: inline-block;
+  width: 2.6mm;
+  height: 2.6mm;
+  margin-right: 1mm;
+  vertical-align: -0.3mm;
+}
+.rp-map .sw.tone-good {
+  background: var(--good-tint);
+}
+.rp-map .sw.tone-fair {
+  background: var(--fair-tint);
+}
+.rp-map .sw.tone-poor {
+  background: repeating-linear-gradient(45deg, var(--poor-tint) 0 2px, var(--poor) 2px 2.8px);
+}
+.rp-map .hatch {
+  stroke: var(--poor);
+  stroke-width: 0.8;
+}
+.rp-map .shape-hatch {
+  fill: url(#rp-hatch);
+  stroke: none;
+  pointer-events: none;
+}
+.rp h2 {
+  font-size: var(--t2);
+  font-weight: var(--bold);
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 1mm;
+  margin-bottom: 1.5mm;
+}
+.rp h2 span {
+  font-weight: var(--regular);
+  color: var(--ink-2);
+  margin-left: 2mm;
+}
+.rp-topic h2 span {
+  margin: 0 1.5mm 0 0;
+  font-size: var(--t2);
+}
+.rp-ratings ul {
+  list-style: none;
+  padding: 0;
+}
+.rp-ratings li {
+  display: grid;
+  grid-template-columns: 34mm 40mm minmax(0, 1fr);
+  gap: 3mm;
+  align-items: baseline;
+  padding: 1.3mm 0;
+  border-bottom: 1px solid var(--line);
+}
+.rp-ratings .rl {
+  font-size: var(--t2);
+  color: var(--ink-2);
+}
+.rp-ratings .rw {
+  font-weight: var(--bold);
+  font-size: var(--t3);
+  line-height: var(--tight);
+}
+.rp-ratings li.tone-good .rw {
+  color: var(--good);
+}
+.rp-ratings li.tone-poor .rw {
+  color: var(--poor);
+}
+.rp-ratings .rd {
+  font-size: var(--t2);
+  color: var(--ink-2);
+  line-height: var(--tight);
+}
+.rp-ratings .rd-local {
+  color: var(--ink-2);
+}
+.rp-keys ul {
+  list-style: none;
+  padding: 0;
+  columns: 2;
+  column-gap: 7mm;
+}
+.rp-keys li {
+  break-inside: avoid;
+  padding: 1.2mm 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t2);
+  line-height: var(--paper-lines);
+}
+.rp-keys li b {
+  font-weight: var(--bold);
+}
+.rp-lede {
+  font-size: var(--t2);
+  line-height: var(--paper-lines);
+  margin-bottom: 2mm !important;
+}
+.rp-cap {
+  font-size: var(--t1);
+  color: var(--ink-2);
+  margin-top: 1mm !important;
+}
+.rp-safety-grid {
+  display: grid;
+  grid-template-columns: 118mm minmax(0, 1fr);
+  gap: 5mm;
+  align-items: start;
+}
+.rp table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t2);
+}
+.rp th {
+  font-size: var(--t1);
+  font-weight: var(--bold);
+  color: var(--ink-2);
+  text-align: left;
+  vertical-align: bottom;
+  padding: 0 1.5mm 1mm 0;
+  border-bottom: 1px solid var(--ink);
+  line-height: var(--tight);
+  white-space: normal !important;
+}
+.rp td {
+  padding: 0.9mm 1.5mm 0.9mm 0;
+  border-bottom: 1px solid var(--line);
+}
+.rp .r {
+  text-align: right;
+}
+.rp-crime {
+  table-layout: fixed;
+}
+.rp-crime th:last-child,
+.rp-crime td:last-child {
+  padding-left: 2mm;
+}
+.rp-crime tr.total td {
+  font-weight: var(--bold);
+  border-top: 1px solid var(--ink);
+}
+.rp-trend figure {
+  margin: 0;
+}
+.rp-trend {
+  font-size: var(--t1);
+}
+.rp-few {
+  font-size: var(--t1);
+  white-space: nowrap;
+}
+.rp-pos {
+  position: relative;
+  display: inline-block;
+  width: 22mm;
+  height: 2.6mm;
+  vertical-align: middle;
+}
+.rp-pos::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.2mm;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, var(--poor-tint), var(--fair-tint) 50%, var(--good-tint));
+}
+.rp-pos::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-2);
+}
+.rp-pos i {
+  position: absolute;
+  top: 50%;
+  width: 2.4mm;
+  height: 2.4mm;
+  border-radius: var(--circle);
+  transform: translate(-50%, -50%);
+  background: var(--ink);
+  border: 1px solid var(--white);
+  z-index: 1;
+}
+.rp-pos.tone-good i {
+  background: var(--good);
+}
+.rp-pos.tone-poor i {
+  background: var(--poor);
+}
+.rp-topics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 7mm;
+  align-items: start;
+}
+.rp-topics .rp-topic {
+  break-inside: avoid;
+  margin-bottom: 3mm;
+}
+.rp-figs {
+  list-style: none;
+  padding: 0;
+}
+.rp-figs li {
+  display: grid;
+  grid-template-columns: 17mm minmax(0, 1fr) 34mm;
+  column-gap: 2mm;
+  padding: 0.8mm 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.rp-figs b {
+  font-weight: var(--bold);
+  font-size: var(--t3);
+  white-space: nowrap;
+}
+.rp-figs .fl {
+  font-size: var(--t2);
+  line-height: var(--tight);
+  overflow-wrap: anywhere;
+}
+.rp-figs .fs {
+  font-size: var(--t1);
+  color: var(--ink-2);
+}
+.rp-ask ol {
+  padding-left: 4.5mm;
+  font-size: var(--t2);
+}
+.rp-ask li {
+  padding: 0.7mm 0;
+}
+.rp-crime tbody th {
+  font-size: var(--t2);
+  font-weight: var(--regular);
+  color: var(--ink);
+  vertical-align: baseline;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  padding: 0.9mm 1.5mm 0.9mm 0;
+}
+.rp-crime tr.total th {
+  font-weight: var(--bold);
+  border-top: 1px solid var(--ink);
+}
+.rp-amen {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 5mm;
+  font-size: var(--t2);
+}
+.rp-amen li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 8mm;
+  gap: 1.5mm;
+  padding: 0.7mm 0;
+  border-bottom: 1px solid var(--line);
+}
+.rp-amen li span:last-child {
+  text-align: right;
+}
+.rp-amen .rp-amen-key {
+  display: block;
+  grid-column: 1 / -1;
+  border: 0;
+  font-size: var(--t1);
+}
+.rp-trend svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rp-trend .grid {
+  stroke: var(--line);
+  stroke-width: 0.6;
+}
+.rp-trend .ytick {
+  font-size: var(--chart);
+  fill: var(--ink-2);
+  text-anchor: end;
+  dominant-baseline: middle;
+}
+.rp-trend .xtick {
+  font-size: var(--chart);
+  fill: var(--ink-2);
+}
+.rp-trend .xtick.end {
+  text-anchor: end;
+}
+.rp-trend .endval {
+  font-size: var(--chart);
+  font-weight: var(--bold);
+  fill: var(--ink);
+  text-anchor: end;
+}
+.rp-trend .mine,
+.rp-trend .prov {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rp-trend .mine {
+  stroke: var(--ink);
+}
+.rp-trend .prov {
+  stroke: var(--line-2);
+  stroke-dasharray: 3 2.5;
+}
+.rp-trend figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4mm;
+  margin-top: 1mm;
+  font-size: var(--t1);
+}
+.rp-trend .k {
+  display: inline-block;
+  width: 5mm;
+  height: 0;
+  margin-right: 1.5mm;
+  vertical-align: middle;
+  border-top: 1.8px solid var(--ink);
+}
+.rp-trend .k.prov {
+  border-top: 1.8px dashed var(--line-2);
+}
+.rp-ask ol {
+  columns: 2;
+  column-gap: 7mm;
+}
+.rp-ask li {
+  break-inside: avoid;
+}
+@media screen and (max-width: 860px) {
+  .rp {
+    align-items: flex-start;
+    overflow-x: auto;
+  }
+}
+@media print {
+  .rp {
+    gap: 0;
+    display: block;
+  }
+  .rp-page {
+    border: 0;
+    min-height: 296mm;
+    break-after: page;
+  }
+  .rp-page:last-child {
+    break-after: auto;
+  }
+  .rp-page.rp-shrunk {
+    zoom: var(--fit, 1);
+  }
+}
+.rp-page.rp-shrunk {
+  width: calc(var(--pw) / var(--fit, 1));
+  min-height: calc(var(--ph) / var(--fit, 1));
+}
+@media print {
+  .rp-page.rp-shrunk {
+    min-height: calc(296mm / var(--fit, 1));
+  }
+}
+
+/* The report on screen. Wide screens show the two A4 sheets as they print. Narrow screens and
+   high browser zoom get the same content reflowed as one readable column (WCAG 1.4.4 and
+   1.4.10): no scaling down, so text grows with the browser's zoom. Print is untouched: the
+   sheets print at exactly A4 (report.css). While scripts/reportscale.ts measures the A4 layout
+   it sets .rp-measure, which switches the reflow off. */
+@media screen and (max-width: 860px) {
+  .rp:not(.rp-measure) {
+    display: block;
+    overflow: visible;
+  }
+  .rp:not(.rp-measure) .rp-page,
+  .rp:not(.rp-measure) .rp-page.rp-shrunk {
+    width: auto;
+    min-height: 0;
+    zoom: 1.2;
+    padding: 1rem 0.9rem 1.25rem;
+    margin: 0 0 1.25rem;
+  }
+  .rp:not(.rp-measure) :is(.rp-intro, .rp-keys, .rp-topics, .rp-safety-grid) {
+    display: block;
+  }
+  .rp:not(.rp-measure) :is(.rp-keys, .rp-topics) > * + * {
+    margin-top: 4mm;
+  }
+  .rp:not(.rp-measure) .rp-keys ul {
+    columns: 1;
+  }
+  .rp:not(.rp-measure) .rp-map {
+    margin-top: 4mm;
+  }
+  .rp:not(.rp-measure) .rp-map svg {
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+  .rp:not(.rp-measure) .rp-glance {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .rp:not(.rp-measure) .rp-glance dd {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .rp:not(.rp-measure) .rp-st {
+    white-space: normal;
+  }
+  .rp:not(.rp-measure) .rp-ratings li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.5mm;
+  }
+  .rp:not(.rp-measure) .rp-ratings .rl {
+    grid-column: 1 / -1;
+  }
+  .rp:not(.rp-measure) .rp-ratings .rd {
+    grid-column: 1 / -1;
+  }
+  .rp:not(.rp-measure) .rp-ask ol {
+    columns: 1;
+  }
+  /* No sideways scrolling on a phone: headings wrap and the figures tighten up. */
+  .rp:not(.rp-measure) .rp-crime {
+    width: 100%;
+    table-layout: auto;
+    font-size: var(--t1);
+  }
+  .rp:not(.rp-measure) .rp-crime col {
+    width: auto !important; /* the print layout fixes them in mm */
+  }
+  .rp:not(.rp-measure) .rp-crime .rp-pos {
+    width: 12mm;
+  }
+  .rp:not(.rp-measure) .rp-crime td.num {
+    white-space: nowrap;
+  }
+  .rp:not(.rp-measure) .rp-crime th,
+  .rp:not(.rp-measure) .rp-crime td {
+    white-space: normal;
+    padding-inline: 1mm;
+  }
+  .rp:not(.rp-measure) .rp-trend {
+    margin-top: 4mm;
+  }
+  .rp:not(.rp-measure) .rp-issue {
+    text-align: left;
+  }
+  .rp:not(.rp-measure) .rp-head {
+    flex-wrap: wrap;
+  }
+  .report-tools {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}
+.report-tools > a,
+.report-tools .btn {
+  white-space: nowrap;
+}
+/* A sheet scaled to fit one page shows at A4 size on a wide screen, as it prints. */
+@media screen and (min-width: 861px) {
+  .rp-page.rp-shrunk {
+    zoom: var(--fit, 1);
+  }
+}
+
+/* On a phone the national rate column gives way: the dot against all areas says the same. */
+@media screen and (max-width: 480px) {
+  .rp:not(.rp-measure) .rp-crime tr > :nth-child(5),
+  .rp:not(.rp-measure) .rp-crime col:nth-child(5) {
+    display: none;
+  }
+}
+
+/* The smallest phones have no room for the 1.2 zoom. */
+@media screen and (max-width: 400px) {
+  .rp:not(.rp-measure) .rp-page,
+  .rp:not(.rp-measure) .rp-page.rp-shrunk {
+    zoom: 1.05;
+  }
+  .rp-toolbar {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---- the picture shown when an area page is shared (pages/area/[id]/share.astro): 1200 x 630 ---- */
+.og {
+  --t1: 18px;
+  --t2: 22px;
+  --t3: 34px;
+  --t5: 84px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 48px;
+  width: 1200px;
+  height: 630px;
+  padding: 72px 100px 56px;
+  overflow: hidden;
+  background: var(--white);
+}
+.og h1 {
+  font-size: var(--t5);
+  line-height: 1;
+}
+.og-where {
+  margin: 12px 0 34px;
+  color: var(--ink-2);
+  font-size: var(--t2);
+}
+.og ul {
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+.og li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--t2);
+  line-height: var(--tight);
+}
+.og li > span:first-child {
+  grid-column: 1 / -1;
+}
+.og li b {
+  color: var(--ink);
+  font-size: var(--t3);
+  white-space: nowrap;
+}
+.og li.tone-good b {
+  color: var(--good);
+}
+.og li.tone-poor b {
+  color: var(--poor);
+}
+.og-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.og-side img {
+  display: block;
+  width: 380px;
+  height: 238px;
+  object-fit: cover;
+}
+.og-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.og-key i {
+  width: 26px;
+  height: 12px;
+}
+.og-brand {
+  display: flex;
+  gap: 12px;
+  font-size: var(--t3);
+  font-weight: var(--bold);
+  line-height: var(--tight);
+}
+.og-brand .logo {
+  width: 40px;
+  height: 40px;
+}
+.og-brand small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t1);
+  font-weight: var(--regular);
+}

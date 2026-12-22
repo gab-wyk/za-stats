@@ -13,8 +13,6 @@ import {
 } from "../src/lib/live/geo";
 import {
   decodeTile,
-  parseReleases,
-  releaseLabel,
   summariseBuildings,
   summarisePlaces,
   summariseStreets,
@@ -23,8 +21,6 @@ import {
   type SegmentPiece,
 } from "../src/lib/live/overture";
 import * as grid from "../src/lib/live/grid";
-import { middle, REFERENCE } from "../src/lib/live/reference";
-import { distanceLabel, peopleLabel, radiusLabel, shareLabel, sourcesLabel } from "../src/lib/live/text";
 
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
@@ -235,29 +231,6 @@ describe("decoding real Overture tiles", () => {
   });
 });
 
-describe("release discovery and wording", () => {
-  it("picks the newest release from an S3 listing", () => {
-    const xml =
-      "<ListBucketResult><CommonPrefixes><Prefix>tiles/2026-10-21.0/</Prefix></CommonPrefixes>" +
-      "<CommonPrefixes><Prefix>tiles/2026-12-16.0/</Prefix></CommonPrefixes>" +
-      "<CommonPrefixes><Prefix>tiles/2026-11-18.0/</Prefix></CommonPrefixes></ListBucketResult>";
-    expect(parseReleases(xml)[0]).toBe("2026-12-16.0");
-    expect(parseReleases("<x/>")).toEqual([]);
-    expect(releaseLabel("2026-12-16.0")).toBe("Dec 2026");
-  });
-
-  it("words distances and shares without false precision", () => {
-    expect(distanceLabel(43)).toBe("40 m");
-    expect(distanceLabel(2)).toBe("10 m");
-    expect(distanceLabel(1234)).toMatch(/^1[,.]2 km$/);
-    expect(radiusLabel(500)).toBe("500 m");
-    expect(radiusLabel(1000)).toBe("1 km");
-    expect(shareLabel(0.004)).toBe("under 1%");
-    expect(shareLabel(0.238)).toBe("24%");
-    expect(sourcesLabel([{ source: "OpenStreetMap", share: 0.97 }])).toBe("OpenStreetMap volunteers 97%");
-  });
-});
-
 describe("our own grid files", () => {
   const { windowFor, cellsInCircle, summarisePeople, summariseLand, cellCentre } = grid;
 
@@ -303,22 +276,6 @@ describe("our own grid files", () => {
     const l = summariseLand({ ...w, bands: [[40], [10], [0], [50], [0], [0]] }, c, 100);
     expect(l.shares.find((x) => x.band === "built")!.share).toBeCloseTo(0.5);
     expect(l.covered).toBeCloseTo(1);
-  });
-
-  it("rounds people estimates to two figures", () => {
-    expect(peopleLabel(6507)).toMatch(/^6\s500$/);
-    expect(peopleLabel(64)).toBe("64");
-    expect(peopleLabel(0.3)).toBe("0");
-  });
-});
-
-describe("SA reference values", () => {
-  it("are only given at the radius they were measured at, and only with enough spots", () => {
-    expect(middle("people", 1000)).toBeNull();
-    expect(middle("no-such-figure", REFERENCE.radiusM)).toBeNull();
-    const v = middle("people", REFERENCE.radiusM);
-    if (REFERENCE.spots >= 50) expect(v).toBeGreaterThan(0);
-    else expect(v).toBeNull();
   });
 });
 

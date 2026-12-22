@@ -1,8 +1,8 @@
 /**
  * The suburb pilot (Sprint 2): at most 50 suburb pages, chosen in the pipeline by a fixed rule
  * (pipeline/zastats/pilots.py, published on /about/#suburb-pilot). The words each page leads with live here,
- * pure, so tests can hold them to the ruling: H1 "[Suburb]: crime for the [Precinct] police area", a first
- * sentence that names the precinct and says the figures cover the whole police area, and never "safe".
+ * pure, so tests can hold them to the ruling: H1 "[Suburb]: crime for the [Precinct] police precinct", a first
+ * sentence that names the precinct and says the figures cover the whole police precinct, and never "safe".
  */
 import { num } from "./format";
 
@@ -48,18 +48,18 @@ export interface PilotLink {
 export const pilotPath = (slug: string) => `suburb/${slug}/`;
 
 export const pilotH1 = (p: Pick<Pilot, "name">, precinct: string) =>
-  `${p.name}: crime for the ${precinct} police area`;
+  `${p.name}: crime for the ${precinct} police precinct`;
 
 const km = (x: number) => (x < 1 ? "under 1 km" : `${num(x, 1)} km`);
 
-/** The first sentence: names the precinct, and says the figures are for the whole police area. */
+/** The first sentence: names the precinct, and says the figures are for the whole police precinct. */
 export function pilotLead(p: Pick<Pilot, "name">, precinct: string): string {
-  return `${p.name} is in the ${precinct} police area, and the crime figures on this page are for the whole ${precinct} police area, not for ${p.name} alone.`;
+  return `${p.name} is in the ${precinct} police precinct, and the crime figures on this page are for the whole ${precinct} police precinct, not for ${p.name} alone.`;
 }
 
 /**
- * Every police area the suburb spans, by share: "Mapped places carrying the name Bryanston spread over ground
- * that is mostly in the Randburg police area (81%), with parts in Sandton (11%) and Douglasdale (8%) ...".
+ * Every police precinct the suburb spans, by share: "Mapped places carrying the name Bryanston spread over ground
+ * that is mostly in the Randburg police precinct (81%), with parts in Sandton (11%) and Douglasdale (8%) ...".
  * Null when it lies in one.
  */
 export function pilotSpans(p: Pick<Pilot, "name" | "spans">, nameOf: (id: string) => string): string | null {
@@ -68,7 +68,7 @@ export function pilotSpans(p: Pick<Pilot, "name" | "spans">, nameOf: (id: string
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const rest = sp.slice(1).map((x) => `${nameOf(x.id)} (${pct(x.share)})`);
   const list = rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0];
-  return `${p.name} spans more than one police area: the ground its mapped places cover is ${sp[0]!.share >= 0.5 ? "mostly" : "largely"} in the ${nameOf(sp[0]!.id)} police area (${pct(sp[0]!.share)}), with parts in ${list}. Crime in those parts is counted by those stations.`;
+  return `${p.name} spans more than one police precinct: the ground its mapped places cover is ${sp[0]!.share >= 0.5 ? "mostly" : "largely"} in the ${nameOf(sp[0]!.id)} police precinct (${pct(sp[0]!.share)}), with parts in ${list}. Crime in those parts is counted by those stations.`;
 }
 
 /** Where the suburb sits: from the precinct's police station, and which stations are nearest to it. */

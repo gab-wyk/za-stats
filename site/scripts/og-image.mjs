@@ -28,36 +28,34 @@ const ring = (r) => {
   }
   return pts.length > 2 ? `M${pts.join("L")}Z` : "";
 };
-const shades = ["#e4dfd3", "#d9cfbd", "#cdbfa5", "#c0ab8b", "#b39672"];
+const shades = ["#e6e6e6", "#c4c4c4", "#9b9b9b", "#6b6b6b", "#3f3f3f"]; // the grey ramp in system.css
+const logo = readFileSync(new URL("../public/favicon.svg", import.meta.url), "utf-8");
 const paths = areas.features
   .filter((f) => f.geometry)
   .map((f) => {
     const g = f.geometry;
     const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
     const r = f.properties.rate;
-    const fill = r >= 0 ? shades[Math.min(4, Math.floor(r / 20))] : "#ece7da";
+    const fill = r >= 0 ? shades[Math.min(4, Math.floor(r / 20))] : "#f1f1f1";
     return `<path d="${rings.map(ring).join("")}" fill="${fill}"/>`;
   })
   .join("");
 
 const html = `<!doctype html><html><head><style>
-@font-face{font-family:N;src:url(data:font/woff2;base64,${font("newsreader.woff2")}) format("woff2");font-weight:400 600}
 @font-face{font-family:F;src:url(data:font/woff2;base64,${font("libre-franklin.woff2")}) format("woff2");font-weight:400 700}
-html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#fbfaf6;color:#1a1a17}
-.card{position:relative;width:${W}px;height:${H}px;box-sizing:border-box;border-top:14px solid #1a1a17}
-svg{position:absolute;inset:0}
-.text{position:absolute;left:72px;top:92px;width:520px}
-.brand{font:700 30px F;letter-spacing:.02em}
-.brand small{font:500 20px F;color:#5f5a50;margin-left:.5rem;letter-spacing:.08em;text-transform:uppercase}
-h1{font:600 64px/1.05 N;margin:46px 0 24px}
-p{font:400 26px/1.35 F;color:#4f4b43;margin:0}
-.foot{position:absolute;left:72px;bottom:56px;font:600 20px F;letter-spacing:.08em;text-transform:uppercase;color:#5f5a50}
+html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#fff;color:#141414;font-family:F}
+.card{position:relative;width:${W}px;height:${H}px}
+.map{position:absolute;inset:0}
+.text{position:absolute;left:72px;top:72px;width:500px}
+.brand{display:flex;align-items:center;gap:14px;font-weight:600;font-size:34px}
+.brand svg{width:48px;height:48px}
+h1{font-weight:600;font-size:60px;line-height:1.08;letter-spacing:-.01em;margin:64px 0 24px}
+p{font-size:26px;line-height:1.4;color:#595959;margin:0}
 </style></head><body><div class="card">
-<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g stroke="#fbfaf6" stroke-width=".6" stroke-linejoin="round">${paths}</g></svg>
-<div class="text"><div class="brand">za-stats <small>Area profiles</small></div>
+<svg class="map" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g stroke="#fff" stroke-width=".6" stroke-linejoin="round">${paths}</g></svg>
+<div class="text"><div class="brand">${logo} za-stats</div>
 <h1>Understand any area in South Africa.</h1>
 <p>Crime per resident, schools, services and the council, from official public data.</p></div>
-<div class="foot">Public data · Plain words</div>
 </div></body></html>`;
 
 const browser = await chromium.launch(

@@ -53,6 +53,48 @@ def _change(new: Any, old: Any) -> float | None:
 
 
 # First digit of an IEC ward id: the province it is in.
+# The police district each metro is, and back: the site names and lists areas by these.
+METRO_DISTRICTS = {
+    "CPT": "City of Cape Town District",
+    "JHB": "Johannesburg District",
+    "ETH": "eThekwini District",
+    "TSH": "Tshwane District",
+    "EKU": "Ekurhuleni District",
+    "NMA": "Nelson Mandela District",
+    "BUF": "Buffalo City District",
+    "MAN": "Mangaung District",
+}
+
+
+def shown_district(district: str, muni: dict[str, Any] | None, home: dict[str, str] | None = None) -> str:
+    """The district an area is shown and listed under.
+
+    Police districts don't follow the metros' borders: Ivory Park, Rabie Ridge and Orange Farm are in
+    Johannesburg but policed from other districts, and Devon is the other way round. The municipality
+    most residents live in decides; airports and harbours keep their own groups. ``home`` is the police
+    district of each municipality outside the metros, for a precinct like Devon.
+    """
+    if "ports of entry" in district.lower() or not muni:
+        return district
+    code = muni.get("code")
+    if code in METRO_DISTRICTS:
+        return METRO_DISTRICTS[code]
+    if district in METRO_DISTRICTS.values():
+        return (home or {}).get(str(code)) or district
+    return district
+
+
+def home_districts(districts: pd.Series, munis: dict[str, dict[str, Any] | None]) -> dict[str, str]:
+    """The police district most precincts of each municipality are in, leaving the metros' own out."""
+    seen: dict[str, dict[str, int]] = {}
+    for sid, district in districts.items():
+        code = (munis.get(str(sid)) or {}).get("code")
+        if code and code not in METRO_DISTRICTS and district not in METRO_DISTRICTS.values():
+            seen.setdefault(str(code), {}).setdefault(str(district), 0)
+            seen[str(code)][str(district)] += 1
+    return {code: max(n, key=lambda d: n[d]) for code, n in seen.items()}
+
+
 def district_population(src: Path, stations: pd.DataFrame) -> pd.DataFrame:
     """Residents per SAPS police district: the sum of its precincts' Census 2022 counts.
 
@@ -104,6 +146,7 @@ def load_area_data(src: Path) -> dict[str, Any]:
     return {
         "areas_geo": json.loads(geo.read_text(encoding="utf-8")) if geo.exists() else None,
         "areas": csv("areas.csv"),
+        "area_munis": csv("area_munis.csv"),
         "area_population": csv("area_population.csv"),
         "amenities": csv("amenities.csv"),
         "amenity_points": pd.read_parquet(pts) if pts.exists() else None,
@@ -200,13 +243,18 @@ def desc_rank(values: pd.Series) -> pd.Series:
 
 # Misspellings in the OpenStreetMap place names.
 PLACE_NAME_FIXES = {"Aukland Park": "Auckland Park"}
+# GeoNames still lists farms and hamlets under names that carry a racial slur: they are left out.
+SLUR = r"kaff[ei]r"
 CURATED_PLACES = Path(__file__).resolve().parents[1] / "curated" / "places.csv"
 
 
 def with_curated_places(places: pd.DataFrame | None, path: Path = CURATED_PLACES) -> pd.DataFrame | None:
     """Well-known suburbs OpenStreetMap places in the wrong area or misses, checked against the official
     outlines (``pipeline/curated/places.csv``), listed first in their area."""
-    if places is None or not path.exists():
+    if places is None:
+        return None
+    places = places[~places["name"].str.contains(SLUR, case=False, regex=True, na=False)]
+    if not path.exists():
         return places
     places = places.assign(name=places["name"].replace(PLACE_NAME_FIXES))
     extra = pd.read_csv(path)
@@ -406,6 +454,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         lights_meta = {"year": nl_year, "citation": CITATION, "lit_threshold": LIT_THRESHOLD, "license": "CC BY 4.0"}
 
     profile = area_profiles(canonical, ids)
+    home = home_districts(stations["district"], profile["municipality"])
 
     elec = {sid: grp for sid, grp in electoral.groupby("station_id")}
 
@@ -601,7 +650,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "nonresidential": nonres.get(sid),
             "neighbour": neighbour.get(sid),
             "province": meta["province"],
-            "district": district,
+            "district": shown_district(district, profile["municipality"].get(sid), home),
             "lat": _num(meta["lat"], 5) if has_xy else None,
             "lon": _num(meta["lon"], 5) if has_xy else None,
             "aliases": aliases.get(sid, []),
@@ -643,7 +692,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                 "id": sid,
                 "name": doc["name"],
                 "province": doc["province"],
-                "district": district,
+                "district": doc["district"],
                 "lat": doc["lat"],
                 "lon": doc["lon"],
                 "score": sc,
@@ -740,6 +789,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "pilots": suburb_pilots,
+        "places": place_index(canonical.get("places")),
         "meta": meta_doc,
         "index": index_rows,
         "stations": docs,
@@ -889,6 +939,24 @@ def per_resident_ratios(
 PLACES_PER_AREA = 100
 
 
+def place_index(places: pd.DataFrame | None) -> list[list[Any]]:
+    """Every named place for the site's search: name, kind, lat, lon, the area it lies in (None for a place
+    only near one) and residents where a source gives them."""
+    if places is None or not len(places):
+        return []
+    return [
+        [
+            str(r.name),
+            str(r.kind),
+            round(float(r.lat), 5),
+            round(float(r.lon), 5),
+            str(r.station_id) if r.how == "inside" else None,
+            None if pd.isna(r.population) else int(r.population),
+        ]
+        for r in places.dropna(subset=["lat", "lon"]).itertuples(index=False)
+    ]
+
+
 def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     """Per-station area, population, amenities and municipality, from the optional tables."""
     areas: pd.DataFrame | None = canonical.get("areas")
@@ -996,11 +1064,15 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
 
     from .municipal import METRO_NAMES, plain_label
 
-    # One source: the official precinct file names each precinct's municipality. No fallback.
+    # The municipality most of a precinct's residents live in (area_munis.py); the precinct file's own
+    # code only where nobody is mapped.
     codes = pd.Series(dtype=str)
     if areas is not None and "muni_code" in areas:
         own = areas.dropna(subset=["muni_code"]).set_index("station_id")["muni_code"].astype(str)
         codes = own[own != ""]
+    lived: pd.DataFrame | None = canonical.get("area_munis")
+    if lived is not None and len(codes):
+        codes = lived.set_index("station_id")["muni_code"].astype(str).combine_first(codes)
     from .living import residents_for, residents_lookup
 
     resident_rows, meta["residents"] = residents_lookup(canonical.get("satisfaction"))
@@ -1208,6 +1280,7 @@ def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
     dump(out / "meta.json", result["meta"])
     dump(out / "index.json", result["index"])
     dump(out / "pilots.json", result.get("pilots") or [])
+    dump(out / "places.json", result.get("places") or [])
     if result.get("analysis"):
         dump(out / "analysis.json", result["analysis"])
     for sid, doc in result["stations"].items():

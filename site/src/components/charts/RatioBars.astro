@@ -1,8 +1,8 @@
 ---
 /**
- * Main crimes against the national average per resident: one bar each, a
- * reference line at "same as the average area", the multiple at the bar's end.
- * Bars to the right of the line are worse than average.
+ * Main crimes against the SA rate per resident: one bar each, a
+ * reference line at the SA rate, the multiple at the bar's end.
+ * Bars to the right of the line are higher.
  */
 import { num } from "../../lib/format";
 import { FEW_CASES_NOTE } from "../../lib/scale";
@@ -21,7 +21,7 @@ interface Props {
   caption: string;
 }
 const { name, rows, caption } = Astro.props;
-// One fixed log scale on every page (⅛× to 8×), centred on the national rate, so "half" and
+// One fixed log scale on every page (⅛× to 8×), centred on the SA rate, so "half" and
 // "double" sit the same distance from the line and a bar means the same on Sea Point as on
 // Moroka. Anything beyond is drawn to the edge with an arrow and its real multiple.
 const lim = 3;
@@ -42,7 +42,7 @@ const TICKS = [
 <figure
   class="rb"
   role="img"
-  aria-label={`${name}: ${rows.map((r) => (r.few ? `${r.label} ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}` : `${r.label} ${num(r.ratio, 1)} times the national rate`)).join("; ")}.`}
+  aria-label={`${name}: ${rows.map((r) => (r.few ? `${r.label} ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}` : `${r.label} ${num(r.ratio, 1)} times the SA rate`)).join("; ")}.`}
 >
   <figcaption class="chart-title">{caption}</figcaption>
   <ul>
@@ -62,7 +62,9 @@ const TICKS = [
       // The multiple sits just past the bar's end; near the edge it sits on the bar in an ink chip.
       const inside = worse ? at > 80 : at < 20;
       return (
-        <li title={`${r.label}: ${num(r.count)} cases, ${num(r.ratio, 2)}× the national rate`}>
+        <li
+          title={`${r.label}: ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${num(r.ratio, 2)}× the SA rate`}
+        >
           <span class="rb-label">{r.label}</span>
           <span class="rb-track">
             {TICKS.map((t) => (
@@ -106,126 +108,10 @@ const TICKS = [
   </div>
   <p class="rb-key">
     <span>
-      <i class="sw worse" /> Above the national rate
+      <i class="sw worse" /> Above the SA rate
     </span>
     <span>
       <i class="sw better" /> Below
     </span>
   </p>
 </figure>
-
-<style>
-  .rb {
-    margin: 0;
-  }
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .rb-few {
-    color: var(--ink-2);
-  }
-  .rb-val.inside {
-    color: #ffffff;
-    background: var(--ink);
-    padding: 0 0.25rem;
-  }
-  .rb-grid {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    border-left: 1px solid var(--rule-soft);
-  }
-  li,
-  .rb-axis {
-    display: grid;
-    grid-template-columns: minmax(6rem, 9.5rem) minmax(0, 1fr);
-    gap: 0.75rem;
-    align-items: center;
-  }
-  li {
-    min-height: 1.6rem;
-  }
-  .rb-label {
-    font-size: 0.82rem;
-    color: var(--ink-2);
-    line-height: 1.15;
-  }
-  .rb-track {
-    position: relative;
-    height: 1.6rem;
-    background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 1px 100% no-repeat;
-  }
-  .rb-bar {
-    position: absolute;
-    top: 0.45rem;
-    height: 0.7rem;
-  }
-  .rb-bar.worse {
-    background: var(--poor-fill);
-  }
-  .rb-bar.better {
-    background: var(--good-fill);
-  }
-  .rb-val {
-    position: absolute;
-    top: 0.2rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--ink);
-    font-variant-numeric: lining-nums tabular-nums;
-    white-space: nowrap;
-  }
-  /* Two lines: the multiples, then "SA rate" under the centre line, so the label never meets ½× or 2×
-     on a narrow phone. */
-  .rb-axis {
-    border-top: 1px solid var(--rule);
-    margin-top: 0.2rem;
-    height: 2.4rem;
-  }
-  .rb-ticks {
-    position: relative;
-    height: 100%;
-    font-size: 0.75rem;
-    color: var(--soft);
-  }
-  .rb-ticks i {
-    position: absolute;
-    top: 0.25rem;
-    transform: translateX(-50%);
-    font-style: normal;
-    white-space: nowrap;
-  }
-  .rb-ticks i:first-child {
-    transform: none;
-  }
-  .rb-ticks i:nth-last-child(2) {
-    transform: translateX(-100%);
-  }
-  .rb-ticks .rb-sa {
-    top: 1.3rem;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .rb-key {
-    display: flex;
-    gap: 1.25rem;
-    font-size: 0.74rem;
-    color: var(--soft);
-    margin: 0.4rem 0 0;
-  }
-  .sw {
-    display: inline-block;
-    width: 0.7rem;
-    height: 0.7rem;
-    vertical-align: -0.05rem;
-    margin-right: 0.25rem;
-  }
-  .sw.worse {
-    background: var(--poor-fill);
-  }
-  .sw.better {
-    background: var(--good-fill);
-  }
-</style>

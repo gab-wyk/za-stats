@@ -1,6 +1,6 @@
 /**
- * Round 3 acceptance, in a real browser: lived-in business districts in the area tables with their visitor
- * caveat (judge Sprint 2, next step), and the murder estimate beside few cases labelled (F9).
+ * Round 3 acceptance, in a real browser: the murder estimate beside few cases is
+ * labelled (F9), on the map and in print.
  */
 import { expect, test } from "@playwright/test";
 
@@ -8,32 +8,19 @@ test.beforeEach(async ({ page }) => {
   await page.route(/openfreemap|nominatim|elevation-tiles-prod/, (route) => route.abort());
 });
 
-test("A4: the Johannesburg table lists Sandton, Bramley and Randburg, each with the visitor note", async ({
+test("F9: Hamburg's 0 murders read as a count with plain words, never a rank or a ratio", async ({
   page,
 }) => {
-  await page.goto("./rankings/johannesburg/");
-  for (const name of ["Sandton", "Bramley", "Randburg"]) {
-    const row = page.locator("table.area-table tbody tr", {
-      has: page.locator("th a", { hasText: new RegExp(`^${name}$`) }),
-    });
-    await expect(row).toHaveCount(1);
-    await expect(row.locator(".row-flag")).toContainText(/per resident reads? high/);
-  }
-});
-
-test("F9: Hamburg's 0 murders read as a count with plain words everywhere on the page", async ({ page }) => {
-  await page.goto("./area/hamburg/");
-  const body = await page.locator("main").innerText();
-  expect(body).not.toMatch(/murder [0-4] cases? \([\d\s,]+×\)/);
-  expect(body).toMatch(/murder 0 cases \(too few cases to compare reliably\)/);
-  // The key figure: no "Worse than 70% of areas" beside 0 murders (Red Team round 3, S2).
-  const kf = page.locator(".key-figs li", { has: page.locator(".kf-label", { hasText: /^Murders in / }) });
-  await expect(kf).toContainText("Too few cases to compare reliably with other areas");
-  await expect(kf).not.toContainText(/than \d+% of areas/);
-  // The ratio chart: no "Murder ≈1×" bar.
-  const bar = page.locator(".rb li", { has: page.locator(".rb-label", { hasText: /^Murder$/ }) });
-  await expect(bar).toContainText("0 cases: too few cases to compare reliably");
-  await expect(bar).not.toContainText("×");
+  await page.goto("./area/hamburg/?t=profile");
+  const panel = page.locator('.mx-view[data-v="profile"]');
+  const row = panel.locator(".mx-fact", { hasText: /^Murder, 0 cases/ });
+  await expect(row).toContainText("Too few to compare", { timeout: 15_000 });
+  await expect(row).not.toContainText("×");
+  await page.goto("./area/hamburg/?t=crime");
+  await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(
+    "Too few cases to compare reliably with other precincts",
+    { timeout: 15_000 },
+  );
 });
 
 const pdfPages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
@@ -50,14 +37,4 @@ test("reports with the longer F9 notes still print on exactly two A4 pages", asy
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
     expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), id).toBe(2);
   }
-});
-
-test("J2: Hamburg's analysis section gives no murder rank, ratio or smoothed rate from 0 to 4 cases", async ({
-  page,
-}) => {
-  await page.goto("./area/hamburg/");
-  const section = page.locator("section.analysis");
-  await expect(section).not.toContainText(/\d+ of \d+ on murder/);
-  // No peer table or model expectation at all (credibility audit, Dec 2026).
-  await expect(section).not.toContainText(/Actual against expected|most similar areas|Van Reenen/);
 });

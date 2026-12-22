@@ -16,7 +16,7 @@ export function embedSnippet(id: string, name: string, site: URL | string | unde
   const src = new URL(`${areaUrl(id)}embed/`, site).href;
   const loader = new URL(url("embed.js"), site).href;
   return (
-    `<iframe src="${attr(src)}" title="${attr(name)} area scorecard by za-stats" width="100%" ` +
+    `<iframe src="${attr(src)}" title="${attr(name)} official figures by za-stats" width="100%" ` +
     `height="${EMBED_FALLBACK_HEIGHT}" style="border:0;width:100%;max-width:640px" loading="lazy" data-za-stats></iframe>\n` +
     `<script async src="${attr(loader)}"></script>`
   );

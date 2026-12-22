@@ -11,7 +11,7 @@ import { polylabel } from "./polylabel";
 import { amenityKinds, getScorecards, type Scorecard } from "./scores";
 import type { areaTopics } from "./topics";
 import { num } from "./format";
-import { betterShare, displayName } from "./scale";
+import { displayName, shareText } from "./scale";
 import type { Station } from "./types";
 
 /** A key figure placed among all areas. pos: share of areas with a lower figure (0-100). */
@@ -30,23 +30,14 @@ export function place(k: KeyNum): PlacedFig {
   if (!sp) return blank;
   const m = measureOf(k.dist);
   const pos = Math.max(1, Math.min(99, shareBelow(sp, k.v)));
-  const of = m.of ?? "areas";
-  if (m.better === null) {
-    const hi = Math.round(pos);
-    return {
-      ...k,
-      pos,
-      better: null,
-      text: hi >= 50 ? `Higher than ${hi}% of ${of}` : `Lower than ${100 - hi}% of ${of}`,
-      tone: "fair",
-    };
-  }
+  const text = shareText(pos, m.of ?? "precincts", m.words);
+  if (m.better === null) return { ...k, pos, better: null, text, tone: "fair" };
   const better = Math.round(m.better === "high" ? pos : 100 - pos);
   return {
     ...k,
     pos,
     better,
-    text: betterShare(better, of),
+    text,
     tone: better >= 60 ? "good" : better <= 40 ? "poor" : "fair",
   };
 }
@@ -61,7 +52,7 @@ export interface Point {
 const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string; poor: string }>> = {
   // Crime: the text is the reading's own per-crime line (lib/scale.ts violentNote, propertyNote).
   violent: { label: "Violent crime", good: "", poor: "" },
-  property: { label: "Break-ins and car crime", good: "", poor: "" },
+  property: { label: "Burglary and theft from cars", good: "", poor: "" },
   direction: {
     label: "Crime trend",
     good: "Recorded crime is falling.",
@@ -69,8 +60,8 @@ const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string
   },
   schools: {
     label: "Schools",
-    good: "Matric results at the area's schools are better than in most areas.",
-    poor: "Matric results at the area's schools are weaker than in most areas.",
+    good: "More matric candidates pass here than in most precincts.",
+    poor: "Fewer matric candidates pass here than in most precincts.",
   },
   // Shops and services: the text names only the kinds of place that are there (see highlights).
   convenience: { label: "Shops and services", good: "", poor: "" },
@@ -98,8 +89,8 @@ export function convenienceText(tone: "good" | "poor", kinds: string[]): string 
   const all = ["food shops", "health facilities", "transport stops"];
   const few = all.filter((k) => !kinds.includes(k));
   return few.length
-    ? `No ${listed(few)} mapped in or near the area, and few other everyday places.`
-    : "Few everyday places mapped in and around the area.";
+    ? `No ${listed(few)} mapped in or near the precinct, and few other everyday places.`
+    : "Few everyday places mapped in and around the precinct.";
 }
 
 export function highlights(
@@ -200,8 +191,10 @@ const QUESTIONS: Record<string, string> = {
   collection: "Ask how quickly the municipality fixes water, power and road faults here.",
   cash: "Ask how quickly the municipality fixes water, power and road faults here.",
   "piped-water": "Check that the home has piped water inside, and how reliable it is.",
-  matric: "Visit the schools you would use: area pass rates hide big differences between schools.",
-  schools: "Visit the schools you would use: area pass rates hide big differences between schools.",
+  matric:
+    "Visit the schools you would use: one pass rate for the precinct hides big differences between schools.",
+  schools:
+    "Visit the schools you would use: one pass rate for the precinct hides big differences between schools.",
 };
 
 export function questions(watch: Point[], n = 5): string[] {
@@ -211,9 +204,9 @@ export function questions(watch: Point[], n = 5): string[] {
     if (q && !out.includes(q)) out.push(q);
   }
   const general = [
-    "Look at the exact street, not only the area: crime and services vary block by block.",
+    "Look at the exact street: crime and services vary block by block.",
     "Ask the seller or landlord for recent municipal bills, to check rates and service charges.",
-    "Visit on a weekday evening and on a weekend to hear what the area is like.",
+    "Visit on a weekday evening and on a weekend.",
   ];
   for (const g of general) if (out.length < n) out.push(g);
   return out.slice(0, n);
@@ -394,8 +387,8 @@ export function healthOutside(s: Station): string | null {
   const km = c.nearest_km < 1 ? "under 1 km" : `${num(c.nearest_km, 1)} km`;
   // clinics.count: clinics inside the boundary on the clinic step's wider tags (healthcare=clinic too).
   if ((c.count ?? 0) > 0)
-    return `${num(c.count)} ${c.count === 1 ? "clinic is" : "clinics are"} mapped inside the area under a tag this count leaves out; the nearest, ${c.nearest}, is ${km} from the centre.`;
-  return `No clinic or hospital is mapped inside the boundary; the nearest mapped clinic, ${c.nearest}, is ${km} from the centre, outside the area.`;
+    return `${num(c.count)} ${c.count === 1 ? "clinic is" : "clinics are"} mapped inside the precinct under a tag this count leaves out; the nearest, ${c.nearest}, is ${km} from the centre.`;
+  return `No clinic or hospital is mapped inside the boundary; the nearest mapped clinic, ${c.nearest}, is ${km} from the centre, outside the precinct.`;
 }
 
 /**
