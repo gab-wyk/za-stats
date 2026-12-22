@@ -28,15 +28,10 @@ const hrefOf = (h: Hit) =>
 
 {area && <script type="application/json" id="mx-area" set:html={inlineJson(area)} />}
 <div class="mx" id="mx">
-  <div
-    id="mx-map"
-    class="mx-map"
-    data-layout-ignore
-    role="region"
-    aria-label="Map of South Africa: tap anywhere to pick a spot"
-  ></div>
+  <div id="mx-map" class="mx-map" data-layout-ignore role="region" aria-label="Map"></div>
 
   <div class="mx-region-tip" id="mx-region-tip" aria-hidden="true" hidden></div>
+  <p class="mx-note small" id="mx-note" role="status"></p>
   <div class="mx-top" id="mx-top">
     <form id="mx-search" role="search" autocomplete="off" class="mx-search">
       <button
@@ -149,11 +144,14 @@ const hrefOf = (h: Hit) =>
     <div class="mx-scroll" id="mx-scroll">
       <div class="mx-view mx-start" data-v="start" hidden={Boolean(area)}>
         <div data-peek>
-          <Heading class="mx-start-h">Pick a spot to see what’s around it</Heading>
+          <Heading class="mx-start-h" tabindex="-1">
+            Pick a spot to see what’s around it
+          </Heading>
           <p class="mx-start-p">
             <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
             <span class="mx-when-district">Tap a district or metro to zoom in, then tap any spot. </span>
             <span class="mx-when-near">Tap any spot on the map, or search. </span>
+            <span class="mx-when-no-map">Search for a suburb or town. </span>
             You see what is within 500 m, and the official figures on crime, schools, water and the council.
           </p>
           <ul class="mx-try" aria-label="Or try one of these">

@@ -128,7 +128,12 @@ interface SpotInfo {
   places: PlacesSummary | null;
   grid: GridResult | null;
   wards: WardLookup | null;
+  /** The parts that could not be read; "Try again" reads them once more. */
   failed: Set<string>;
+  /** In the sea, a lake or another country: no precinct covers it, so it has no figures at all. */
+  outside: boolean;
+  /** Some parts are still on their way after SLOW_MS. */
+  slow: boolean;
 }
 
 type View = "start" | "static" | "spot" | "topic" | "compare" | "poi" | "browse" | "group" | "profile";
@@ -139,9 +144,14 @@ interface State {
   topic: string | null;
   /** The metro or province open in the "All precincts" panel. */
   g?: string | null;
+  /** How many steps into the visit this is: 0 is the page the reader arrived on, with nothing of ours behind it. */
+  n?: number;
 }
 
 const RADIUS = 500;
+const NOWHERE = "No figures here: this is the sea, a lake or another country.";
+/** After this long without an answer, say that the connection is slow. */
+const SLOW_MS = 6000;
 /** Below this zoom (with no spot picked) a tap picks a province instead of a spot. */
 const PROVINCE_ZOOM = 6.3;
 /** Below this (until the reader flies somewhere), a tap picks a district municipality or metro. */
@@ -283,6 +293,8 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
     }
     case "schools":
       if (!i.places) return i.failed.has("places") ? null : undefined;
+      // Whether none here means none, or a province without locations, is in the precinct's file.
+      if (!d && !schoolsNear(i).length) return noData;
       if (d?.schools.unplaced && !schoolsNear(i).length)
         return { label: "Schools", sub: `No locations published for ${d.province}`, value: "Not known" };
       return {
@@ -402,14 +414,13 @@ type FactKey = (typeof FACTS)[number][0];
 const READING = "Reading…";
 /** Topics whose figures come with the precinct's own file. */
 const precinctBlank = (i: SpotInfo) =>
-  i.data ? null : i.failed.has("data") ? "This spot is not in a police precinct." : READING;
+  i.data ? null : i.failed.has("data") ? "These figures didn't load." : READING;
 
 const TOPICS: Topic[] = [
   {
     key: "around",
     title: "Shops and other places",
-    blank: (i) =>
-      i.failed.has("places") ? "The places couldn't be read just now." : i.places ? null : READING,
+    blank: (i) => (i.failed.has("places") ? "The places didn't load." : i.places ? null : READING),
     how: "Places come from OpenStreetMap, schools from the Department of Basic Education's list. A place nobody has mapped is not counted.",
   },
   {
@@ -426,7 +437,7 @@ const TOPICS: Topic[] = [
   {
     key: "schools",
     title: "Schools",
-    blank: (i) => (i.places || i.data ? null : READING),
+    blank: (i) => (i.places || i.data ? null : precinctBlank(i)),
     how: "The Department of Basic Education's list of schools, and its latest matric results for each school.",
     caveat: "Children often go to school outside the precinct they live in.",
   },
@@ -434,11 +445,7 @@ const TOPICS: Topic[] = [
     key: "people",
     title: "People living here",
     blank: (i) =>
-      i.failed.has("grid")
-        ? "The population grid couldn't be read just now."
-        : i.grid?.people
-          ? null
-          : READING,
+      i.failed.has("grid") ? "The population estimate didn't load." : i.grid?.people ? null : READING,
     how: "WorldPop spreads the census count over buildings on a fine grid; the cells inside the circle are added up. For a circle this small, treat the result as an estimate.",
   },
   {
@@ -470,7 +477,7 @@ const TOPICS: Topic[] = [
     title: "Ward and elections",
     blank: (i) =>
       i.failed.has("wards")
-        ? "The ward results couldn't be read just now."
+        ? "The ward results didn't load."
         : !i.wards
           ? READING
           : latestWard(i)
@@ -660,6 +667,8 @@ export async function initMapApp(): Promise<void> {
 
   /* ---- the map ---- */
   let map: MlMap | null = null;
+  /** The map's own layers are in place, so a spot can be drawn on it. */
+  let mapReady = false;
   let ml: ML | null = null;
   const markers: Marker[] = [];
   /** Keep what the map centres on clear of the panel. */
@@ -720,12 +729,15 @@ export async function initMapApp(): Promise<void> {
       addLayers(map);
       wireMap(map, ml);
       void addLayerPanel(map);
+      mapReady = true;
       showLevel();
       if (debugMap) (window as unknown as { zaMap: MlMap }).zaMap = map;
       padMap();
       if (current.view === "start") fitCountry(0);
     } catch (err) {
       console.warn("Map failed", err);
+      map = null;
+      root!.classList.add("mx-no-map");
       box.classList.add("mx-map-failed");
       box.textContent = "The map didn't load. Search still works.";
     }
@@ -770,7 +782,7 @@ export async function initMapApp(): Promise<void> {
         [b[0]!, b[1]!],
         [b[2]!, b[3]!],
       ],
-      { padding: 30, duration: 1200 },
+      { padding: 30, duration: flight && 1200 },
     );
     map.once("moveend", () => {
       const z = map!.getZoom();
@@ -1171,8 +1183,11 @@ export async function initMapApp(): Promise<void> {
     hubsP ??= fetch(
       new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/hubs.json`, location.origin).href,
     )
-      .then((r) => (r.ok ? (r.json() as Promise<Hub[]>) : []))
-      .catch(() => []);
+      .then((r) => (r.ok ? (r.json() as Promise<Hub[]>) : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .catch(() => {
+        hubsP = null; // read again the next time it is asked for
+        return [];
+      });
     return hubsP;
   }
 
@@ -1183,9 +1198,16 @@ export async function initMapApp(): Promise<void> {
       new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/municipalities.geojson`, location.origin)
         .href,
     )
-      .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : EMPTY))
+      .then((r) =>
+        r.ok
+          ? (r.json() as Promise<GeoJSON.FeatureCollection>)
+          : Promise.reject(new Error(`HTTP ${r.status}`)),
+      )
       .then((fc) => fc.features)
-      .catch(() => []);
+      .catch(() => {
+        munisP = null;
+        return [];
+      });
     return munisP;
   }
 
@@ -1477,12 +1499,11 @@ export async function initMapApp(): Promise<void> {
       const zoom = await src.getClusterExpansionZoom(Number(f.properties?.["cluster_id"]));
       m.easeTo({ center: f.geometry.coordinates as [number, number], zoom: Math.min(zoom, 19) });
     });
-    m.on("click", (e) => {
-      if (m.queryRenderedFeatures(e.point, { layers: ["place-icons", "place-clusters"] }).length) return;
+    const tapAt = (point: { x: number; y: number }, at: { lng: number; lat: number }) => {
       // Zoomed far out a 500 m circle means nothing: a tap picks the province or district and flies there.
       const level = regionLevel();
       if (level) {
-        const r = m.queryRenderedFeatures(e.point, {
+        const r = m.queryRenderedFeatures([point.x, point.y], {
           layers: [level === "province" ? "prov-fill" : "dist-fill"],
         })[0];
         if (r) {
@@ -1496,10 +1517,54 @@ export async function initMapApp(): Promise<void> {
           else flyToRegion(r.properties?.["bbox"], level);
           return;
         }
+        // The outlines are drawn and the tap is on none of them.
+        if (m.queryRenderedFeatures({ layers: [level === "province" ? "prov-fill" : "dist-fill"] }).length)
+          return noteAt(point, NOWHERE);
       }
-      const p = { lat: e.lngLat.lat, lon: e.lngLat.lng };
-      if (!inSouthAfrica(p)) return;
-      pick({ ...p, label: null });
+      const p = { lat: at.lat, lon: at.lng };
+      if (isElsewhere(p)) noteAt(point, NOWHERE);
+      else pick({ ...p, label: null });
+    };
+    m.on("click", (e) => {
+      if (m.queryRenderedFeatures(e.point, { layers: ["place-icons", "place-clusters"] }).length) return;
+      tapAt(e.point, e.lngLat);
+    });
+    // The precinct outlines are needed by the first tap: fetch them as soon as someone uses the map.
+    m.once("mousedown", () => void warmAreas());
+    m.once("touchstart", () => void warmAreas());
+    m.on("mousedown", hideNote);
+    m.on("touchstart", hideNote);
+    m.on("movestart", hideNote);
+
+    // Without a mouse: arrow keys pan (MapLibre's own), a cross marks the middle, and Enter picks it.
+    const canvas = m.getCanvas();
+    canvas.setAttribute(
+      "aria-label",
+      "Map of South Africa. Arrow keys move it, plus and minus zoom, Enter picks the spot in the middle.",
+    );
+    const aim = el("div", "mx-aim");
+    aim.setAttribute("aria-hidden", "true");
+    aim.append(el("span", undefined, "Arrow keys move, Enter picks"));
+    aim.hidden = true;
+    m.getCanvasContainer().append(aim);
+    const middle = () => m.project(m.getCenter());
+    const placeAim = () => {
+      const c = middle();
+      aim.style.transform = `translate(${c.x}px, ${c.y}px)`;
+    };
+    canvas.addEventListener("focus", () => {
+      if (!canvas.matches(":focus-visible")) return;
+      void warmAreas();
+      placeAim();
+      aim.hidden = false;
+    });
+    canvas.addEventListener("blur", () => (aim.hidden = true));
+    m.on("mousedown", () => (aim.hidden = true));
+    m.on("move", placeAim);
+    canvas.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      tapAt(middle(), m.getCenter());
     });
     // The province or district under the pointer lights up, with its name beside the pointer.
     const tip = $("mx-region-tip");
@@ -1554,7 +1619,8 @@ export async function initMapApp(): Promise<void> {
   }
 
   /* ---- state and history ---- */
-  let current: State = { view: "start", a: null, b: null, topic: null };
+  const START: State = { view: "start", a: null, b: null, topic: null };
+  let current: State = START;
   let picking = false;
   const info = new Map<string, SpotInfo>();
   const keyOf = (s: Spot) => `${round5(s.lat)},${round5(s.lon)}${s.area ? `,${s.area}` : ""}`;
@@ -1589,17 +1655,26 @@ export async function initMapApp(): Promise<void> {
     x && x.lat !== null && x.lon !== null ? { lat: x.lat, lon: x.lon, label: x.name, area: x.id } : null;
   async function linkedArea(key: string): Promise<Spot | null> {
     const id = new URLSearchParams(location.search).get(key);
-    return id ? spotOf(await findArea(id).catch(() => undefined)) : null;
+    if (!id) return null;
+    const s = spotOf(await findArea(id).catch(() => undefined));
+    if (!s) badLink = true;
+    return s;
   }
+  /** The address named a place that can't be opened: say so, rather than quietly show the whole country. */
+  let badLink = false;
   const areaA = spotOf(pageArea) ?? (await linkedArea("area"));
   const areaB = await linkedArea("area2");
   function readUrl(): State {
     const q = new URLSearchParams(location.search);
     const get = (sfx: string): Spot | null => {
-      const lat = Number(q.get(`lat${sfx}`));
-      const lon = Number(q.get(`lon${sfx}`));
-      if (!q.has(`lat${sfx}`) || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-      return inSouthAfrica({ lat, lon }) ? { lat, lon, label: q.get(`label${sfx}`) } : null;
+      if (!q.has(`lat${sfx}`)) return null;
+      const lat = Number(q.get(`lat${sfx}`) || NaN);
+      const lon = Number(q.get(`lon${sfx}`) || NaN);
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) {
+        badLink = true;
+        return null;
+      }
+      return { lat, lon, label: q.get(`label${sfx}`) };
     };
     const a = get("") ?? areaA;
     const b = a ? (get("2") ?? areaB) : null;
@@ -1626,22 +1701,32 @@ export async function initMapApp(): Promise<void> {
   }
   function go(s: State, push = true) {
     const url = toUrl(s);
-    if (push) history.pushState(s, "", url);
-    else history.replaceState(s, "", url);
+    const n = steps() + (push ? 1 : 0);
+    if (push) history.pushState({ ...s, n }, "", url);
+    else history.replaceState({ ...s, n }, "", url);
     render(s);
   }
-  window.addEventListener("popstate", (e) => render((e.state as State | null) ?? readUrl()));
+  const steps = () => (history.state as State | null)?.n ?? 0;
+  /** The browser's own Back where the last page is one of ours, else to `up`: never off the site. */
+  const back = (up: State) => (steps() > 0 ? history.back() : go(up, false));
+  window.addEventListener("popstate", (e) => {
+    stopPicking();
+    render((e.state as State | null) ?? readUrl());
+  });
 
-  /** A tap, an address or a suggestion: a new spot, or the second one while comparing. */
-  function pick(s: Spot, push = current.view === "start" || !current.a) {
+  /**
+   * A tap, an address or a suggestion: a new spot, or the second one while comparing. Each is a step
+   * of its own, so Back returns to the last one.
+   */
+  function pick(s: Spot) {
     if (picking && current.a) {
       stopPicking();
       go({ view: "compare", a: current.a, b: s, topic: null });
       return;
     }
-    go({ view: "spot", a: s, b: null, topic: null }, push);
+    go({ view: "spot", a: s, b: null, topic: null });
   }
-  /** A name from the search box or a list. Each is a step of its own, so Back returns to the last one. */
+  /** A name from the search box or a list. */
   function openHit(h: Hit) {
     if (h.type === "group") {
       if (picking) stopPicking();
@@ -1651,7 +1736,7 @@ export async function initMapApp(): Promise<void> {
       location.assign(areaUrl((h as { id: string }).id));
     } else {
       const area = h.type === "area" ? { area: h.id } : {};
-      pick({ lat: h.lat, lon: h.lon, label: h.name, ...area }, true);
+      pick({ lat: h.lat, lon: h.lon, label: h.name, ...area });
     }
   }
   function stopPicking() {
@@ -1660,7 +1745,110 @@ export async function initMapApp(): Promise<void> {
     $("mx-pick")!.hidden = true;
   }
 
+  /* ---- spots with no figures: the sea, a lake, another country ---- */
+  let areasNow: Awaited<ReturnType<typeof loadAreas>>["features"] | null = null;
+  const warmAreas = () =>
+    loadAreas().then(
+      (fc) => (areasNow = fc.features),
+      () => null, // a tap still opens the spot, and that says what didn't load
+    );
+  /** Known to be outside every precinct; false while the outlines are still on their way. */
+  const isElsewhere = (p: Point) => !inSouthAfrica(p) || Boolean(areasNow && !containingArea(p, areasNow));
+
+  /** A few words at the point that was tapped. They go when the map is next touched or moved. */
+  function noteAt(at: { x: number; y: number }, text: string) {
+    const n = $("mx-note");
+    if (!n) return;
+    n.textContent = text;
+    const [w, h] = [n.offsetWidth, n.offsetHeight];
+    const room = root!.clientWidth - w - 8;
+    const y = at.y - h - 12;
+    n.style.transform = `translate(${Math.max(8, Math.min(room, at.x - w / 2))}px, ${y < 8 ? at.y + 12 : y}px)`;
+  }
+  const hideNote = () => {
+    const n = $("mx-note");
+    if (n?.textContent) n.textContent = "";
+  };
+
   /* ---- reading a spot ---- */
+  /** Each part of a spot's figures is read on its own, so one that fails leaves the rest standing. */
+  const READERS: Record<string, (i: SpotInfo) => Promise<void>> = {
+    data: async (i) => {
+      const { features } = await loadAreas();
+      areasNow = features;
+      const inside = i.spot.area
+        ? features.find((f) => f.properties.id === i.spot.area)
+        : containingArea(i.spot, features);
+      if (!inside) {
+        i.outside = true;
+        if (onScreen(i)) void drawMap(current, true);
+        return;
+      }
+      i.areaId = inside.properties.id;
+      i.areaGeom = (inside.geometry as GeoJSON.Geometry | undefined) ?? null;
+      const ap = inside.properties as { lights?: number; density?: number; muni?: string };
+      i.areaMuni = typeof ap.muni === "string" && ap.muni ? ap.muni : null;
+      i.areaLights = typeof ap.lights === "number" && ap.lights >= 0 ? ap.lights : null;
+      i.areaDensity = typeof ap.density === "number" && ap.density >= 0 ? ap.density : null;
+      refresh(i);
+      layerPanel?.refresh();
+      const r = await fetch(url(`spot/${encodeURIComponent(i.areaId)}.json`));
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      i.data = (await r.json()) as SpotData;
+    },
+    essentials: async (i) => {
+      i.essentials = await nearestEssentials(i.spot);
+    },
+    drive: async (i) => {
+      i.drive = await driveToHub([i.spot.lon, i.spot.lat], await loadHubs());
+      if (!i.drive) throw new Error("no route");
+    },
+    places: async (i) => {
+      i.places = summarisePlaces(await readOsmPlaces(i.spot, RADIUS), i.spot, RADIUS);
+    },
+    grid: async (i) => {
+      const g = await lookupGrid(i.spot, RADIUS, import.meta.env.BASE_URL);
+      if (!g.people) throw new Error("no grid");
+      i.grid = g;
+    },
+    wards: async (i) => {
+      const w = await lookupWards(
+        i.spot.lat,
+        i.spot.lon,
+        new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}wards/`, location.origin).href,
+      );
+      if (w.results.every((r) => r.error)) throw new Error("no ward files");
+      i.wards = w;
+    },
+  };
+  /** Parts with a stand-in or an explanation of their own: the precinct's drive, the Getting around list. */
+  const QUIET = ["drive", "essentials"];
+  const didntLoad = (i: SpotInfo) => [...i.failed].filter((k) => !QUIET.includes(k));
+
+  function read(i: SpotInfo, parts: string[]) {
+    let waiting = parts.length;
+    const slow = window.setTimeout(() => {
+      i.slow = true;
+      refresh(i);
+    }, SLOW_MS);
+    for (const part of parts) {
+      i.failed.delete(part);
+      void READERS[part]!(i)
+        .catch((e) => {
+          console.warn(`${part} didn't load`, e);
+          i.failed.add(part);
+        })
+        .finally(() => {
+          if (!--waiting) {
+            window.clearTimeout(slow);
+            i.slow = false;
+          }
+          refresh(i);
+          const travel = QUIET.includes(part) && current.view === "topic" && current.topic === "living";
+          if (travel && onScreen(i)) void drawMap(current, true);
+        });
+    }
+  }
   function load(s: Spot): SpotInfo {
     const k = keyOf(s);
     const have = info.get(k);
@@ -1682,72 +1870,26 @@ export async function initMapApp(): Promise<void> {
       grid: null,
       wards: null,
       failed: new Set(),
+      outside: !s.area && !inSouthAfrica(s),
+      slow: false,
     };
     info.set(k, i);
-    const done = () => refresh(i);
-    void loadAreas()
-      .then(async (areas) => {
-        const inside = s.area
-          ? areas.features.find((f) => f.properties.id === s.area)
-          : containingArea(s, areas.features);
-        if (!inside) throw new Error("outside");
-        i.areaId = inside.properties.id;
-        i.areaGeom = (inside.geometry as GeoJSON.Geometry | undefined) ?? null;
-        const ap = inside.properties as { lights?: number; density?: number; muni?: string };
-        i.areaMuni = typeof ap.muni === "string" && ap.muni ? ap.muni : null;
-        i.areaLights = typeof ap.lights === "number" && ap.lights >= 0 ? ap.lights : null;
-        i.areaDensity = typeof ap.density === "number" && ap.density >= 0 ? ap.density : null;
-        done();
-        layerPanel?.refresh();
-        const r = await fetch(url(`spot/${encodeURIComponent(i.areaId)}.json`));
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        i.data = (await r.json()) as SpotData;
-      })
-      .catch((e) => {
-        console.warn("area lookup failed", e);
-        i.failed.add("data");
-      })
-      .finally(done);
-    void nearestEssentials(s)
-      .then((e) => (i.essentials = e))
-      .catch(() => i.failed.add("essentials"))
-      .finally(() => {
-        done();
-        if (current.view === "topic" && current.topic === "living") void drawMap(current, false);
-      });
-    void loadHubs()
-      .then((hubs) => driveToHub([s.lon, s.lat], hubs))
-      .then((r) => {
-        i.drive = r;
-        if (!r) i.failed.add("drive");
-      })
-      .catch(() => i.failed.add("drive"))
-      .finally(() => {
-        done();
-        if (current.view === "topic" && current.topic === "living") void drawMap(current, true);
-      });
-    void readOsmPlaces(s, RADIUS)
-      .then((list) => (i.places = summarisePlaces(list, s, RADIUS)))
-      .catch(() => i.failed.add("places"))
-      .finally(done);
-    void lookupGrid(s, RADIUS, import.meta.env.BASE_URL)
-      .then((g) => (i.grid = g))
-      .catch(() => i.failed.add("grid"))
-      .finally(done);
-    void lookupWards(
-      s.lat,
-      s.lon,
-      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}wards/`, location.origin).href,
-    )
-      .then((w) => (i.wards = w))
-      .catch(() => i.failed.add("wards"))
-      .finally(done);
+    if (!i.outside) read(i, Object.keys(READERS));
     return i;
   }
+  const onScreen = (i: SpotInfo) => [current.a, current.b].some((s) => s && keyOf(s) === keyOf(i.spot));
+  /** Read what failed once more. */
+  function retry(i: SpotInfo) {
+    read(i, [...i.failed]);
+    refresh(i);
+  }
+  // Back online: what failed is read again without being asked.
+  window.addEventListener("online", () => {
+    for (const s of [current.a, current.b]) if (s && load(s).failed.size) retry(load(s));
+  });
   /** A lookup came back: redraw what shows it, without moving the reader. */
   function refresh(i: SpotInfo) {
-    const shown = [current.a, current.b].filter(Boolean).map((s) => keyOf(s!));
-    if (!shown.includes(keyOf(i.spot))) return;
+    if (!onScreen(i)) return;
     const top = scroll!.scrollTop;
     drawView(current, false);
     scroll!.scrollTop = top;
@@ -1756,10 +1898,13 @@ export async function initMapApp(): Promise<void> {
   }
 
   /* ---- the map for a state ---- */
+  /** The place in a link is simply there; from then on the map flies. */
+  let flight = 0;
   async function drawMap(s: State, move: boolean) {
-    if (!map || !ml) return;
+    if (!map || !ml || !mapReady) return;
     for (const mk of markers.splice(0)) mk.remove();
-    const spots = [s.a, s.view === "compare" ? s.b : null].filter((x): x is Spot => Boolean(x));
+    const asked = [s.a, s.view === "compare" ? s.b : null].filter((x): x is Spot => Boolean(x));
+    const spots = asked.filter((x) => !load(x).outside);
     const infos = spots.map((x) => load(x));
     const letters = spots.length > 1 ? ["A", "B"] : [undefined];
     spots.forEach((x, n) => {
@@ -1901,8 +2046,8 @@ export async function initMapApp(): Promise<void> {
     else clearRoute();
     if (!move) return;
     padMap();
-    if (s.view === "start" || s.view === "static" || s.view === "browse") {
-      fitCountry(600);
+    if (s.view === "start" || s.view === "static" || s.view === "browse" || (asked.length && !spots.length)) {
+      fitCountry(flight);
       return;
     }
     if (group.length) {
@@ -1948,7 +2093,7 @@ export async function initMapApp(): Promise<void> {
           [Math.max(...xs), Math.max(...ys)],
         ],
         {
-          duration: 600,
+          duration: flight,
           maxZoom: 16,
           // Two pins sit at the edges of the view, and a pin stands above its own point.
           padding: { top: spots.length > 1 ? 56 : 24, right: 24, bottom: 24, left: 24 },
@@ -2081,7 +2226,7 @@ export async function initMapApp(): Promise<void> {
         [Math.min(...xs), Math.min(...ys)],
         [Math.max(...xs), Math.max(...ys)],
       ],
-      { duration: 600 },
+      { duration: flight },
     );
   }
 
@@ -2110,6 +2255,8 @@ export async function initMapApp(): Promise<void> {
   function render(s: State) {
     const prev = current;
     current = s;
+    hideNote();
+    if (prev.view !== "start" && prev.view !== "static") opened = true;
     if (s.view !== "topic" || s.topic !== "around") familyFilter = s.view === "poi" ? familyFilter : null;
     if (s.view !== "poi") poiIndex = null;
     root!.dataset["view"] = s.view;
@@ -2146,30 +2293,41 @@ export async function initMapApp(): Promise<void> {
         : s.view === "browse"
           ? "All precincts"
           : s.view === "group"
-            ? (views.group.querySelector("h2")?.textContent ?? "")
-            : s.view === "compare" && s.a && s.b
-              ? `${spotName(load(s.a))} and ${spotName(load(s.b))}`
-              : s.a
-                ? spotName(load(s.a))
-                : "";
+            ? (views.group.dataset["name"] ?? "")
+            : s.a && s.view !== "compare" && load(s.a).outside
+              ? ""
+              : s.view === "compare" && s.a && s.b
+                ? `${spotName(load(s.a))} and ${spotName(load(s.b))}`
+                : s.a
+                  ? spotName(load(s.a))
+                  : "";
     if (s.view !== "static") document.title = name ? `${name} | za-stats` : "za-stats";
     if (!picking) box?.show(s.view === "browse" || s.view === "compare" ? "" : name);
   }
 
+  /** Something has been opened since the page loaded. */
+  let opened = false;
   function drawView(s: State, fresh: boolean) {
     for (const [k, v] of Object.entries(views)) v.hidden = k !== s.view;
     const v = views[s.view];
     if (!v) return;
-    if (s.view === "start" || s.view === "static") return;
+    if (s.view === "start" || s.view === "static") {
+      // Closing the panel took the focused button with it: go on from the heading.
+      if (fresh && opened && !document.activeElement?.closest("#mx-q, #mx-results"))
+        v.querySelector<HTMLElement>("h1, h2")?.focus({ preventScroll: true });
+      return;
+    }
     const onHeading = !fresh && v.querySelector("h2") === document.activeElement;
     v.replaceChildren();
-    if (s.view === "spot" && s.a) spotView(v, load(s.a));
-    if (s.view === "topic" && s.a && s.topic) topicView(v, load(s.a), s.topic);
+    const nowhere = s.a && ["spot", "topic", "profile"].includes(s.view) && load(s.a).outside;
+    if (nowhere) outsideView(v);
+    else if (s.view === "spot" && s.a) spotView(v, load(s.a));
+    else if (s.view === "topic" && s.a && s.topic) topicView(v, load(s.a), s.topic);
     if (s.view === "compare" && s.a && s.b) compareView(v, load(s.a), load(s.b));
     if (s.view === "poi" && s.a) poiView(v);
     if (s.view === "browse") browseView(v);
     if (s.view === "group" && s.g) groupView(v, s.g);
-    if (s.view === "profile" && s.a) profileView(v, load(s.a));
+    else if (s.view === "profile" && s.a) profileView(v, load(s.a));
     if (fresh) {
       scroll!.scrollTop = 0;
       // Unless someone is already typing: the page may still be starting under their hands.
@@ -2178,9 +2336,47 @@ export async function initMapApp(): Promise<void> {
     } else if (onHeading) v.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   }
 
-  const spotName = (i: SpotInfo) =>
-    i.spot.label ??
-    (i.data ? `A spot in ${i.data.name}` : i.failed.has("data") ? "A dropped pin" : "This spot");
+  const spotName = (i: SpotInfo) => i.spot.label ?? (i.data ? `A spot in ${i.data.name}` : "This spot");
+
+  /** Something didn't load: what, and a way to try again. */
+  function sorry(text: string, again: () => void): HTMLElement {
+    const p = el("p", "mx-sorry");
+    const b = el("button", "btn", "Try again");
+    b.type = "button";
+    b.addEventListener("click", again);
+    p.append(el("span", undefined, text), b);
+    return p;
+  }
+  /** What to say about the figures that are missing or late; null when all is well. */
+  function trouble(i: SpotInfo): HTMLElement | null {
+    if (i.failed.size && didntLoad(i).length)
+      return sorry(navigator.onLine ? "Some figures didn’t load." : "You seem to be offline.", () =>
+        retry(i),
+      );
+    return i.slow ? el("p", "mx-late small muted", "Still reading. The connection is slow.") : null;
+  }
+  /** A spot no precinct covers has no figures: say so and offer the way back, not a list of zeros. */
+  function outsideView(v: HTMLElement) {
+    const head = el("header", "mx-head");
+    head.dataset["peek"] = "";
+    const h = el("h2", "mx-title", "No figures here");
+    h.tabIndex = -1;
+    head.append(h);
+    const b = el("button", "btn primary", "Pick another spot");
+    b.type = "button";
+    b.addEventListener("click", () => back(START));
+    const actions = el("div", "mx-actions");
+    actions.append(b);
+    v.append(
+      head,
+      el(
+        "p",
+        undefined,
+        "This spot is outside every South African police precinct: in the sea, in a lake or in another country.",
+      ),
+      actions,
+    );
+  }
 
   /* level 1 and 2: the glance and one line per topic */
   function spotView(v: HTMLElement, i: SpotInfo) {
@@ -2215,6 +2411,8 @@ export async function initMapApp(): Promise<void> {
       actions.append(prof);
     }
     v.append(actions);
+    const bad = trouble(i);
+    if (bad) v.append(bad);
 
     // Level 1: the spot's facts, as a plain sheet: one line each, a label and its figure, the ones
     // people ask about first at the top. Every topic the data has is here, none picked for the
@@ -2222,16 +2420,14 @@ export async function initMapApp(): Promise<void> {
     // covers when it is more than this spot.
     const list = el("ul", "mx-facts");
     list.setAttribute("aria-label", "Facts about this spot");
+    list.setAttribute("aria-busy", String(FACTS.some(([key]) => factOf(key, i) === undefined)));
     for (const [key, topic, name] of FACTS) {
       const f = factOf(key, i);
       if (f === null) continue;
       const li = el("li");
       const b = el("button", `mx-fact${f === undefined ? " is-loading" : ""}`);
       b.type = "button";
-      b.append(
-        factText(f?.label ?? name, f?.sub ?? "Reading…"),
-        el("span", "mx-fact-value", f?.value ?? "…"),
-      );
+      b.append(factText(f?.label ?? name, f?.sub ?? "\u00a0"), el("span", "mx-fact-value", f?.value ?? "…"));
       b.addEventListener("click", () => go({ ...current, view: "topic", topic }));
       li.append(b);
       list.append(li);
@@ -2248,8 +2444,12 @@ export async function initMapApp(): Promise<void> {
   let browseData: Promise<Browse | null> | null = null;
   const loadBrowse = () =>
     (browseData ??= fetch(url("geo/browse.json"))
-      .then((r) => (r.ok ? (r.json() as Promise<Browse>) : null))
-      .catch(() => null));
+      .then((r) => (r.ok ? (r.json() as Promise<Browse>) : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .catch(() => {
+        browseData = null; // so that Try again asks again
+        return null;
+      }));
+  const listFailed = () => sorry("The list of precincts didn’t load.", () => render(current));
   /** The police precincts of a metro or province, as map features. */
   async function groupAreas(slug: string): Promise<GeoJSON.Feature[]> {
     const [b, fc] = await Promise.all([loadBrowse(), loadAreas()]);
@@ -2262,14 +2462,22 @@ export async function initMapApp(): Promise<void> {
   async function openArea(id: string) {
     const x = await findArea(id).catch(() => undefined);
     if (x) openHit({ type: "area", id, name: x.name, sub: "", lat: x.lat, lon: x.lon });
+    else location.assign(areaHref(id));
   }
-  const toStart = () => go({ view: "start", a: null, b: null, topic: null });
+  const toStart = () => {
+    stopPicking();
+    go(START);
+  };
 
   function browseView(v: HTMLElement) {
-    backBar(v, "All precincts", () => (history.length > 1 ? history.back() : toStart()), "Back to the map");
+    backBar(v, "All precincts", () => back(START), "Back to the map");
     v.append(el("p", "mx-answer", "Pick a city or province to see every police precinct in it."));
+    const wait = el("p", "muted", READING);
+    v.append(wait);
     void loadBrowse().then((b) => {
-      if (!b || current.view !== "browse") return;
+      if (current.view !== "browse" || !wait.isConnected) return;
+      if (!b) return wait.replaceWith(listFailed());
+      wait.remove();
       for (const [kind, head] of [
         ["metro", "Cities"],
         ["province", "Provinces"],
@@ -2296,21 +2504,25 @@ export async function initMapApp(): Promise<void> {
   }
 
   function groupView(v: HTMLElement, slug: string) {
-    const bar = el("div");
-    v.append(bar);
+    backBar(
+      v,
+      "Police precincts",
+      () => go({ view: "browse", a: null, b: null, topic: null }),
+      "All precincts",
+    );
+    const wait = el("p", "muted", READING);
+    v.append(wait);
+    v.dataset["name"] = "";
     void loadBrowse().then((b) => {
-      if (current.view !== "group" || current.g !== slug) return;
-      const g = b?.groups.find((x) => x.slug === slug);
-      if (!b || !g) {
-        backBar(
-          bar,
-          "Not found",
-          () => go({ view: "browse", a: null, b: null, topic: null }),
-          "All precincts",
-        );
+      if (current.view !== "group" || current.g !== slug || !wait.isConnected) return;
+      if (!b) return wait.replaceWith(listFailed());
+      const g = b.groups.find((x) => x.slug === slug);
+      if (!g) {
+        wait.textContent = "This link doesn’t match a city or province. Go back for the full list.";
         return;
       }
-      backBar(bar, g.name, () => go({ view: "browse", a: null, b: null, topic: null }), "All precincts");
+      wait.remove();
+      v.dataset["name"] = v.querySelector("h2")!.textContent = g.name;
       const rows = g.ids
         .map((id) => ({ id, a: b.areas[id] }))
         .filter((x): x is { id: string; a: Browse["areas"][string] } => Boolean(x.a))
@@ -2366,7 +2578,7 @@ export async function initMapApp(): Promise<void> {
     const d = i.data;
     backBar(v, d ? d.name : "Full profile", backToSpot, "Back to this spot");
     if (!d) {
-      v.append(el("p", "mx-answer", precinctBlank(i) ?? READING));
+      v.append(trouble(i) ?? el("p", "mx-answer", READING));
       return;
     }
     v.append(
@@ -2416,7 +2628,10 @@ export async function initMapApp(): Promise<void> {
     const more = el("div", "mx-more");
     v.append(more);
     void loadProfile(d.id).then((p) => {
-      if (!p) return;
+      if (!p) {
+        more.append(sorry("The longer tables didn’t load.", () => drawView(current, false)));
+        return;
+      }
       for (const n of p.notes) notes.append(el("p", "mx-lede", n));
       profileMore(more, p);
     });
@@ -2435,8 +2650,13 @@ export async function initMapApp(): Promise<void> {
     const have = profiles.get(id);
     if (have) return have;
     const p = fetch(url(`profile/${encodeURIComponent(id)}.json`))
-      .then((r) => (r.ok ? (r.json() as Promise<AreaProfile>) : null))
-      .catch(() => null);
+      .then((r) =>
+        r.ok ? (r.json() as Promise<AreaProfile>) : Promise.reject(new Error(`HTTP ${r.status}`)),
+      )
+      .catch(() => {
+        profiles.delete(id);
+        return null;
+      });
     profiles.set(id, p);
     return p;
   }
@@ -2606,11 +2826,7 @@ export async function initMapApp(): Promise<void> {
     if (note) v.append(note);
   }
 
-  /** Back: the browser's own back when the previous entry is ours, so history stays tidy. */
-  const backToSpot = () => {
-    if ((history.state as State | null)?.view && current.a) history.back();
-    else go({ view: "spot", a: current.a, b: null, topic: null }, false);
-  };
+  const backToSpot = () => back({ view: "spot", a: current.a, b: null, topic: null });
 
   function figs(v: HTMLElement, list: Fig[]) {
     if (!list.length) return;
@@ -2647,7 +2863,8 @@ export async function initMapApp(): Promise<void> {
     if (!t) return;
     backBar(v, t.title, backToSpot, "Back to everything here", howInfo(t, i));
     const blank = t.blank(i);
-    if (blank) v.append(el("p", "mx-answer", blank));
+    if (blank && blank !== READING && didntLoad(i).length) v.append(sorry(blank, () => retry(i)));
+    else if (blank) v.append(el("p", "mx-answer", i.slow ? "Still reading. The connection is slow." : blank));
     const d = i.data;
     if (key === "around") aroundDetail(v, i);
     if (key === "crime" && d) {
@@ -2928,8 +3145,9 @@ export async function initMapApp(): Promise<void> {
     root!.classList.add("mx-picking");
     const bar = $("mx-pick");
     if (bar) bar.hidden = false;
-    if (!wide.matches) setSnap("peek");
-    $<HTMLInputElement>("mx-q")?.focus();
+    // On a phone the keyboard would cover the map that is to be tapped.
+    if (wide.matches) $<HTMLInputElement>("mx-q")?.focus();
+    else setSnap("peek");
   }
   $("mx-pick-cancel")?.addEventListener("click", () => {
     stopPicking();
@@ -2962,6 +3180,14 @@ export async function initMapApp(): Promise<void> {
 
   function compareView(v: HTMLElement, a: SpotInfo, b: SpotInfo) {
     backBar(v, "Two spots side by side", backToSpot, "Close the comparison");
+    const none = [a, b].findIndex((i) => i.outside);
+    if (none >= 0) {
+      const w = `Spot ${"AB"[none]} is in the sea, in a lake or in another country, so there is nothing to compare it on.`;
+      v.append(el("p", "mx-answer", w), another());
+      return;
+    }
+    const bad = trouble([a, b].find((i) => didntLoad(i).length) ?? (a.slow ? a : b));
+    if (bad) v.append(bad);
     const table = el("table", "mx-cmp");
     const thead = el("thead");
     const hr = el("tr");
@@ -3031,13 +3257,16 @@ export async function initMapApp(): Promise<void> {
         "Crime is per resident, for each spot's whole police precinct. Drives are without traffic.",
       ),
     );
+    v.append(another());
+  }
+  function another(): HTMLElement {
     const again = el("button", "btn", "Pick a different second spot");
     again.type = "button";
     again.addEventListener("click", () => {
       go({ view: "spot", a: current.a, b: null, topic: null }, false);
       startPicking();
     });
-    v.append(again);
+    return again;
   }
 
   /* ---- menu: the mark opens the site's other pages ---- */
@@ -3077,7 +3306,8 @@ export async function initMapApp(): Promise<void> {
   /* ---- search: names, addresses and "my location" all open here, on the map ---- */
   box = initSearch({
     onHit: openHit,
-    onSpot: (p, label) => pick({ lat: p.lat, lon: p.lon, label }, true),
+    isElsewhere,
+    onSpot: (p, label) => pick({ lat: p.lat, lon: p.lon, label }),
   });
   // The examples on the start view open exactly what typing their name does.
   root.querySelectorAll<HTMLAnchorElement>("a[data-hit]").forEach((a) =>
@@ -3089,15 +3319,19 @@ export async function initMapApp(): Promise<void> {
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || (e.target as HTMLElement).closest("input")) return;
     if (picking) $("mx-pick-cancel")?.click();
-    else if (current.view === "topic" || current.view === "poi" || current.view === "compare") history.back();
+    else if (current.view === "topic" || current.view === "poi" || current.view === "compare") backToSpot();
   });
 
   /* ---- start ---- */
   const first = readUrl();
-  history.replaceState(first, "", toUrl(first));
+  history.replaceState({ ...first, n: steps() }, "", toUrl(first));
   setSnap("peek", false);
-  await startMap();
+  // The figures don't wait for the map: on a slow line they are there first.
   render(first);
+  if (badLink && first.view === "start")
+    box.say("This link didn’t open a place. Search for it, or pick a spot on the map.");
+  await startMap();
+  void drawMap(current, true).then(() => (flight = 600));
   // Keep the head of the sheet in view once its size is known (fonts, first figures).
   new ResizeObserver(() => setSnap(snap, false)).observe(views.start);
 }

@@ -368,6 +368,59 @@ body.app-map {
   color: var(--ink-2);
   font-size: var(--t1);
 }
+/* A few words at a tap that opens nothing. */
+.mx-note {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  max-width: min(17rem, calc(100vw - 1rem));
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+.mx-note:empty {
+  padding: 0;
+  box-shadow: none;
+}
+/* The middle of the map, for someone moving it with the arrow keys. */
+.mx-aim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.mx-aim::before,
+.mx-aim::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+  outline: 1px solid var(--white);
+}
+.mx-aim::before {
+  left: -12px;
+  top: -1px;
+  width: 24px;
+  height: 2px;
+}
+.mx-aim::after {
+  left: -1px;
+  top: -12px;
+  width: 2px;
+  height: 24px;
+}
+.mx-aim span {
+  position: absolute;
+  top: 20px;
+  transform: translateX(-50%);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-size: var(--t1);
+  white-space: nowrap;
+}
 .mx-region-tip {
   position: absolute;
   z-index: 5;
@@ -465,7 +518,7 @@ body.app-map {
   font-size: var(--t4);
   overflow-wrap: break-word;
 }
-.mx-view h2:focus-visible {
+.mx-view :is(h1, h2):focus-visible {
   outline: 0;
 }
 .mx-view h3 {
@@ -505,12 +558,15 @@ body.app-map {
 }
 .mx-when-country,
 .mx-when-district,
+.mx-when-no-map,
+.mx-no-map .mx-when-near,
 .mx-country .mx-when-near,
 .mx-district .mx-when-near {
   display: none;
 }
 .mx-country .mx-when-country,
-.mx-district .mx-when-district {
+.mx-district .mx-when-district,
+.mx-no-map .mx-when-no-map {
   display: inline;
 }
 .mx-view[data-v="spot"] {
@@ -537,6 +593,12 @@ body.app-map {
 }
 .mx-answer {
   font-weight: var(--bold);
+}
+.mx-sorry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
 }
 .mx-caveat {
   padding: var(--s3);

@@ -13,16 +13,20 @@ export interface SearchOptions {
   onHit: (hit: Hit) => void;
   /** An address or the reader's own location was found. */
   onSpot: (p: { lat: number; lon: number }, label: string) => void;
+  /** Known to be in the sea or another country. */
+  isElsewhere: (p: { lat: number; lon: number }) => boolean;
 }
 export interface SearchBox {
   /** Show what is open on the map in the box, and close the list. */
   show: (name: string) => void;
+  /** A line under the box. */
+  say: (msg: string) => void;
 }
 
 const hrefOf = (h: Hit) =>
   h.type === "group" ? url(`?g=${h.slug}`) : h.type === "area" ? areaHref(h.id) : placeHref(h, h.name);
 
-export function initSearch({ onHit, onSpot }: SearchOptions): SearchBox {
+export function initSearch({ onHit, onSpot, isElsewhere }: SearchOptions): SearchBox {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const form = get<HTMLFormElement>("mx-search");
   const input = get<HTMLInputElement>("mx-q");
@@ -166,7 +170,7 @@ export function initSearch({ onHit, onSpot }: SearchOptions): SearchBox {
 
   locate.addEventListener("click", () => {
     if (!("geolocation" in navigator)) {
-      say("Your browser can't share its location.");
+      say("Your browser can't share its location. Search for your suburb instead.");
       return;
     }
     locate.disabled = true;
@@ -174,15 +178,20 @@ export function initSearch({ onHit, onSpot }: SearchOptions): SearchBox {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         locate.disabled = false;
+        const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        if (isElsewhere(p)) {
+          say("You seem to be outside South Africa. Search for a suburb or town instead.");
+          return;
+        }
         close();
-        onSpot({ lat: pos.coords.latitude, lon: pos.coords.longitude }, "Your location");
+        onSpot(p, "Your location");
       },
       (err) => {
         locate.disabled = false;
         say(
           err.code === err.PERMISSION_DENIED
-            ? "Location permission was denied."
-            : "Couldn't get your location.",
+            ? "Your browser is set not to share your location with this site. Search for your suburb instead."
+            : "Your location couldn't be found. Search for your suburb instead.",
         );
       },
       { timeout: 10_000, maximumAge: 300_000 },
@@ -198,6 +207,7 @@ export function initSearch({ onHit, onSpot }: SearchOptions): SearchBox {
   }
 
   return {
+    say,
     show: (name) => {
       // Figures keep arriving while someone types the next name: leave their words and the list alone.
       const at = document.activeElement;
