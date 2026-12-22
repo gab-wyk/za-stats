@@ -8,6 +8,9 @@
  */
 const PAGE_PX = (296 * 96) / 25.4; // a hair under A4, as in report.css
 
+/** About 4 mm kept free: printers and browsers break lines a little differently, and one more line must still fit. */
+const ROOM_PX = 16;
+
 export function fitPages(root: HTMLElement): void {
   // Measure the A4 layout even on a phone, where the screen shows the reflowed column.
   root.classList.add("rp-measure");
@@ -18,7 +21,7 @@ export function fitPages(root: HTMLElement): void {
     page.style.minHeight = "0";
     const h = page.scrollHeight;
     page.style.minHeight = "";
-    const fit = h > PAGE_PX - 4 ? Math.floor(((PAGE_PX - 4) / h) * 1000) / 1000 : 1;
+    const fit = h > PAGE_PX - ROOM_PX ? Math.floor(((PAGE_PX - ROOM_PX) / h) * 1000) / 1000 : 1;
     page.style.setProperty("--fit", String(fit));
     page.classList.toggle("rp-shrunk", fit < 1);
   }
