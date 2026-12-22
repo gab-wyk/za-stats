@@ -11,7 +11,6 @@ import { SITE_MENU } from "../lib/menu";
 import { areaHref, placeHref, url } from "../lib/paths";
 import { search, type Hit } from "../lib/search";
 import "../styles/map.css";
-import "../styles/mapapp.css";
 
 interface Props {
   area?: { id: string; name: string; lat: number | null; lon: number | null };
@@ -38,46 +37,17 @@ const hrefOf = (h: Hit) =>
   ></div>
 
   <div class="mx-region-tip" id="mx-region-tip" aria-hidden="true" hidden></div>
-  <div class="mx-layers-wrap" id="mx-layers-wrap" hidden>
-    <button
-      type="button"
-      class="mx-layers-btn"
-      id="mx-layers-btn"
-      aria-expanded="false"
-      aria-controls="mx-layers"
-    >
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path
-          d="M12 3 2.5 8 12 13l9.5-5zM2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linejoin="round"
-        ></path>
-      </svg>
-      Layers
-    </button>
-    <section class="mx-layers" id="mx-layers" aria-labelledby="mx-layers-h" hidden>
-      <h2 class="mx-layers-h" id="mx-layers-h">
-        Map layers
-      </h2>
-      <div id="mx-layer-list"></div>
-    </section>
-  </div>
   <div class="mx-top" id="mx-top">
     <form id="mx-search" role="search" autocomplete="off" class="mx-search">
       <button
         type="button"
-        class="mx-brand"
+        class="btn icon"
         id="mx-menu-btn"
         aria-label="Menu"
         aria-expanded="false"
         aria-controls="mx-menu"
       >
         <Logo />
-        <svg class="mx-brand-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true">
-          <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"></path>
-        </svg>
       </button>
       <label for="mx-q" class="visually-hidden">
         Type a suburb, town or street address
@@ -91,25 +61,22 @@ const hrefOf = (h: Hit) =>
         aria-controls="mx-results"
         aria-describedby="mx-status"
       />
-      <button type="submit" class="mx-icon-btn" aria-label="Search">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
-          <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      <button type="submit" class="btn icon mx-ask" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle>
+          <path d="M15.5 15.5 21 21"></path>
         </svg>
       </button>
-      <button type="button" class="mx-icon-btn" id="mx-locate" aria-label="Use my location">
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
+      <button type="button" class="btn icon mx-ask" id="mx-locate" aria-label="Use my location">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="7"></circle>
-          <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1"></circle>
           <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
+      </button>
+      <button type="button" class="btn icon" id="mx-close" aria-label="Close and start again">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"></path>
         </svg>
       </button>
     </form>
@@ -122,8 +89,42 @@ const hrefOf = (h: Hit) =>
         </a>
       ))}
     </nav>
-    <ul id="mx-results" class="mx-results results" aria-label="Search results"></ul>
+    <ul id="mx-results" class="mx-results" aria-label="Search results"></ul>
     <p id="mx-status" class="mx-status small" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="mx-over" id="mx-over" hidden>
+    <div class="mx-views" role="group" aria-label="What the map shows">
+      <button type="button" data-show="places" aria-pressed="true">
+        Places
+      </button>
+      <button type="button" data-show="compare" aria-pressed="false">
+        Crime
+      </button>
+      <button type="button" data-show="people" aria-pressed="false">
+        People
+      </button>
+      <button type="button" data-show="lights" aria-pressed="false">
+        Night lights
+      </button>
+      <button
+        type="button"
+        class="mx-views-all"
+        id="mx-layers-btn"
+        aria-expanded="false"
+        aria-controls="mx-layers"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 2.5 8 12 13l9.5-5zM2.5 12.5 12 17.5l9.5-5M2.5 17 12 22l9.5-5"></path>
+        </svg>
+        <span>All layers</span>
+      </button>
+    </div>
+    <section class="mx-layers" id="mx-layers" aria-labelledby="mx-layers-h" hidden>
+      <h2 id="mx-layers-h">Map layers</h2>
+      <div id="mx-layer-list"></div>
+    </section>
+    <section class="mx-key" id="mx-key" aria-label="Key to the map" hidden></section>
   </div>
 
   <div class="mx-pick" id="mx-pick" role="status" aria-live="polite" hidden>
@@ -158,7 +159,7 @@ const hrefOf = (h: Hit) =>
           <ul class="mx-try" aria-label="Or try one of these">
             {examples.map((e) => (
               <li>
-                <a href={hrefOf(e)} data-hit={JSON.stringify(e)}>
+                <a class="btn" href={hrefOf(e)} data-hit={JSON.stringify(e)}>
                   {e.name}
                 </a>
               </li>

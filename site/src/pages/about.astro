@@ -57,7 +57,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
   description="Where za-stats gets its data (SAPS, Stats SA, DBE, IEC, OpenStreetMap, MindEarth, Municipal Money) and how ratings, rates, models, trends and clusters are computed."
   jsonLd={jsonLd}
 >
-  <article style="max-width:46rem">
+  <article>
     <h1>About the data</h1>
     <p>
       za-stats profiles {num(meta.station_count)} areas that together cover all of South Africa: people,
@@ -66,8 +66,8 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
       is explained further down.
     </p>
 
-    <h2 class="about-contents">Topic by topic</h2>
-    <details class="row about-sec">
+    <h2 class="contents">Topic by topic</h2>
+    <details class="row">
       <summary>
         <h2 class="row-title">Which crimes are counted</h2>
       </summary>
@@ -88,7 +88,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </p>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Years</h2>
       </summary>
@@ -110,7 +110,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         )}
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title" id="scorecard">
           How the ratings work
@@ -265,7 +265,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </p>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title" id="not-rated">
           Areas that are not rated
@@ -297,7 +297,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </div>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Municipal and metro figures</h2>
       </summary>
@@ -309,7 +309,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </p>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title" id="analysis">
           How the analysis works
@@ -379,7 +379,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </p>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Renamed areas</h2>
       </summary>
@@ -393,7 +393,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
       </div>
     </details>
     {meta.nightlights && (
-      <details class="row about-sec">
+      <details class="row">
         <summary>
           <h2 class="row-title">Night-time light</h2>
         </summary>
@@ -410,7 +410,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </div>
       </details>
     )}
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title" id="areas">
           What counts as an area
@@ -510,7 +510,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </ul>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Sources</h2>
       </summary>
@@ -531,7 +531,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </ul>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Limitations</h2>
       </summary>
@@ -554,7 +554,7 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
         </ul>
       </div>
     </details>
-    <details class="row about-sec">
+    <details class="row">
       <summary>
         <h2 class="row-title">Questions</h2>
       </summary>

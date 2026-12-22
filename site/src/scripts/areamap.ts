@@ -18,14 +18,13 @@ import {
   METRICS,
   RATIO_BREAKS,
   RATIO_LABELS,
-  TIERS,
-  TIER_NAMES,
   hasValue,
   niceBreak,
   quintileBreaks,
   type MetricKey,
 } from "../lib/metrics";
-import { LIGHT, SLOT_LINES, type Palette } from "./mapstyle";
+import { BASEMAP, NO_FIGURE } from "../lib/palette";
+import { SLOT_LINES, type Palette } from "./mapstyle";
 import { cssVar } from "./theme";
 
 export { quintileBreaks };
@@ -108,26 +107,9 @@ function tick(x: number, unit?: string): string {
 
 export function classify(key: MetricKey, fc: Areas, noData: string): Classified {
   const m = METRICS[key];
-  if (key === "tier") {
-    const colors = TIERS.map((t) => cssVar(`--tier-${t}`) || "#999");
-    const expr = ["match", ["get", "tier"]] as unknown[];
-    TIERS.forEach((t, i) => expr.push(t, colors[i]));
-    expr.push(noData);
-    return {
-      color: expr as ExpressionSpecification,
-      missing: ["==", ["get", "tier"], "none"],
-      legend: {
-        kind: "categorical",
-        items: TIERS.map((t, i) => ({ color: colors[i] as string, label: TIER_NAMES[t] as string })),
-        rest: "No figure",
-      },
-      classOf: (p) => TIERS.indexOf(p.tier as (typeof TIERS)[number]),
-      colorOf: (p) => colors[TIERS.indexOf(p.tier as (typeof TIERS)[number])] ?? noData,
-    };
-  }
   if (key === "cluster") {
     const colors = ramp(m.ramp);
-    const none = cssVar("--cluster-none") || "#eceae4";
+    const none = NO_FIGURE;
     const expr = ["match", ["get", "cluster"]] as unknown[];
     CLUSTERS.forEach((t, i) => expr.push(t, colors[i] ?? noData));
     expr.push(none);
@@ -285,7 +267,7 @@ export async function maplibre() {
 
 // The site is light only, so the map is too.
 export function palette(): Palette {
-  return LIGHT;
+  return BASEMAP;
 }
 
 // ---------------------------------------------------------------------------

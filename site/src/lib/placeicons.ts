@@ -6,17 +6,18 @@
  * better than 4.5:1, and groups never rely on red against green alone: the drawing tells them apart.
  * Pure strings, so the map (as images), the key and the counts list all use the same drawings.
  */
+import { PLACE, WHITE } from "./palette";
 import type { PlaceGroup } from "./live/categories";
 
 export type Family = "food" | "shop" | "health" | "learn" | "comm" | "other";
 
 export const FAMILIES: { key: Family; label: string; colour: string; glyph: Glyph }[] = [
-  { key: "food", label: "Food, groceries and drink", colour: "#b45309", glyph: "food" },
-  { key: "shop", label: "Shops, banks and services", colour: "#2c5aa0", glyph: "shop" },
-  { key: "health", label: "Health care", colour: "#b42318", glyph: "clinic" },
-  { key: "learn", label: "Schools and colleges", colour: "#6b3fa0", glyph: "school" },
-  { key: "comm", label: "Parks, sport, worship and community", colour: "#2f6b45", glyph: "park" },
-  { key: "other", label: "Transport, lodging and other", colour: "#57534e", glyph: "bus" },
+  { key: "food", label: "Food, groceries and drink", colour: PLACE.food, glyph: "food" },
+  { key: "shop", label: "Shops, banks and services", colour: PLACE.shop, glyph: "shop" },
+  { key: "health", label: "Health care", colour: PLACE.health, glyph: "clinic" },
+  { key: "learn", label: "Schools and colleges", colour: PLACE.learn, glyph: "school" },
+  { key: "comm", label: "Parks, sport, worship and community", colour: PLACE.comm, glyph: "park" },
+  { key: "other", label: "Transport, lodging and other", colour: PLACE.other, glyph: "bus" },
 ];
 
 export const FAMILY_OF: Record<PlaceGroup, Family> = {
@@ -115,9 +116,9 @@ export function markerSvg(glyph: Glyph, colour: string, size = 28): string {
   const s = (g / 24).toFixed(4);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-    `<circle cx="${c}" cy="${c}" r="${r}" fill="${colour}" stroke="#ffffff" stroke-width="2"/>` +
+    `<circle cx="${c}" cy="${c}" r="${r}" fill="${colour}" stroke="${WHITE}" stroke-width="2"/>` +
     `<g transform="translate(${(c - g / 2).toFixed(2)} ${(c - g / 2).toFixed(2)}) scale(${s})">` +
-    `<path d="${GLYPHS[glyph]}" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${GLYPHS[glyph]}" fill="none" stroke="${WHITE}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>` +
     `</g></svg>`
   );
 }

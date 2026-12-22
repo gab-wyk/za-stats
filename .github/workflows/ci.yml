@@ -75,6 +75,8 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run check
+      # One design system: no size, colour, corner or shadow outside src/styles/system.css.
+      - run: npm run check:design
       - run: npm test
       - run: npm run build
       - run: node scripts/check-html.mjs dist

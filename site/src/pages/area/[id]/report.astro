@@ -27,8 +27,7 @@ import {
 import { embedSnippet } from "../../../lib/embed";
 import { areaUrl } from "../../../lib/paths";
 import { whatsappHref } from "../../../lib/share";
-import "../../../styles/report.css";
-import "../../../styles/report-screen.css";
+import "../../../styles/paper.css";
 
 export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
@@ -267,6 +266,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 <Base
   title={`${s.name}: printable summary`}
   description={`A two-page printable summary for ${s.name}: ${verdictText}`}
+  paper
 >
   <div class="report-tools no-print">
     <a href={areaUrl(id)}>← {s.name}</a>
@@ -662,7 +662,12 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     <label for="embed-code" class="small muted">
       Copy this code
     </label>
-    <textarea id="embed-code" readonly rows="3">{embedSnippet(id, s.name, Astro.site)}</textarea>
+    <textarea
+      class="field"
+      id="embed-code"
+      readonly
+      rows="3"
+    >{embedSnippet(id, s.name, Astro.site)}</textarea>
     <p class="small">
       <a href={`${areaUrl(id)}embed/`}>Preview the widget</a>
     </p>

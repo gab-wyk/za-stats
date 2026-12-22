@@ -1,516 +1,979 @@
-/* za-stats maps: the frame, the on-map key, tooltip and area card. */
+/* The map screen: the map, the search box, the map views and the panel (components/MapApp.astro,
+   scripts/mapapp.ts). Phones get a sheet that slides up from the bottom; from 48rem up it is a
+   column down the left. Values come from system.css. */
 
-.zmap {
-  --zmap-h: min(78vh, 680px);
-  position: relative;
-  border-radius: var(--radius);
+body.app-map {
   overflow: hidden;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  isolation: isolate;
+  overscroll-behavior: none;
 }
-.zmap-profile {
-  --zmap-h: min(70vh, 560px);
-  container: zmap / inline-size;
-}
-/* Inside the home page's map + sidebar row. */
-.explore > .zmap {
-  flex: 999 1 34rem;
-  min-width: 0;
-}
-.zmap-stage {
-  position: relative;
-}
-.zmap-canvas {
-  height: var(--zmap-h);
-  width: 100%;
-}
-.zmap:fullscreen,
-.zmap:fullscreen .zmap-canvas {
-  height: 100vh;
-  border-radius: 0;
-}
-.zmap-wait {
-  margin: 0;
-  padding: 1rem;
-  color: var(--ink-2);
-  font-size: 0.9rem;
-}
-/* Until the national map draws, its message sits in the middle, clear of the key in the corner. Laid over
-   the frame, not in the flow, so it never pushes the map down; the map draws on top of it. */
-.zmap-explore .zmap-canvas > .zmap-wait {
-  position: absolute;
+.mx {
+  --gap: var(--s3);
+  --panel: clamp(22rem, 33vw, 26rem);
+  /* How much of the sheet shows on a phone (scripts/mapapp.ts keeps it up to date). */
+  --sheet: 0px;
+  position: fixed;
   inset: 0;
+  background: var(--fill);
+}
+.mx-half {
+  --panel: 50vw;
+}
+.mx-map {
+  width: 100%;
+  height: 100%;
+}
+.mx-map-failed {
   display: grid;
   place-items: center;
-  text-align: center;
-  pointer-events: none;
+  color: var(--ink-2);
+}
+.mx-picking .mx-map canvas {
+  cursor: copy !important;
 }
 
-/* Floating panels share one look: paper with an ink hairline, square, no shadow. */
-.zmap-panel,
-.zmap-card,
-.zmap-tip {
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-  color: var(--ink);
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  box-shadow: none;
+/* Everything that floats over the map is one kind of box. */
+.mx-search,
+.mx-menu,
+.mx-results,
+.mx-status:not(:empty),
+.mx-pick,
+.mx-views,
+.mx-key,
+.mx-layers,
+.mx .maplibregl-ctrl-group {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow);
 }
 
-/* The key, top left. */
-.zmap-panel {
+/* ---- search and menu ---- */
+.mx-top {
+  position: absolute;
+  z-index: 4;
+  top: max(var(--gap), env(safe-area-inset-top, 0px));
+  left: max(var(--gap), env(safe-area-inset-left, 0px));
+  right: max(var(--gap), env(safe-area-inset-right, 0px));
+}
+.mx-search {
+  display: flex;
+  align-items: center;
+  height: var(--control);
+}
+.mx-search:focus-within {
+  outline: 2px solid var(--ink);
+}
+.mx-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--s1);
+  border: 0;
+  outline: 0;
+  background: none;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+.mx-search input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.mx-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.mx-search .logo {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+/* With something open, the box holds its name and a cross; before that, search and "my location". */
+#mx-close,
+.mx:not([data-view="start"], [data-view="static"], .mx-picking)
+  .mx-search:not(:has(input:focus, .mx-ask:focus, .mx-ask:active))
+  .mx-ask {
+  display: none;
+}
+.mx:not([data-view="start"], [data-view="static"], .mx-picking)
+  .mx-search:not(:has(input:focus, .mx-ask:focus, .mx-ask:active))
+  #mx-close {
+  display: grid;
+}
+.mx-search .btn.icon {
+  place-items: center;
+}
+.mx-menu {
+  width: min(18rem, 100%);
+  margin-top: var(--s1);
+  padding: var(--s3) 0 var(--s2);
+}
+.mx-menu-name {
+  padding: 0 var(--s4);
+  font-weight: var(--bold);
+}
+.mx-menu-tag {
+  padding: 0 var(--s4) var(--s3);
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-menu a,
+.mx-results a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--control);
+  padding: var(--s1) var(--s4);
+  line-height: var(--tight);
+  text-decoration: none;
+}
+.mx-menu a:hover,
+.mx-menu a:focus-visible,
+.mx-results a:hover,
+.mx-results a:focus-visible {
+  outline-offset: -2px;
+  background: var(--fill);
+}
+.mx-results {
+  max-height: min(60vh, 28rem);
+  margin-top: var(--s1);
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.mx-results:empty {
+  display: none;
+}
+.mx-results .where {
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-status:not(:empty) {
+  width: fit-content;
+  margin-top: var(--s1);
+  padding: var(--s2) var(--s3);
+}
+
+/* ---- picking the second spot of a comparison ---- */
+.mx-pick {
   position: absolute;
   z-index: 3;
-  top: 12px;
-  left: 12px;
-  width: 17.5rem;
-  max-height: calc(100% - 24px);
-  overflow: auto;
-  padding: 0.8rem 0.9rem 0.75rem;
-  font-size: 0.85rem;
+  top: calc(max(var(--gap), env(safe-area-inset-top, 0px)) + var(--control) + var(--s2));
+  left: var(--gap);
+  right: var(--gap);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  line-height: var(--tight);
 }
-.zmap-pick {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-  margin-bottom: 0.3rem;
-}
-.zmap-panel select {
-  width: 100%;
-  min-height: 40px;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23778' stroke-width='1.6'/%3E%3C/svg%3E")
-    no-repeat right 0.7rem center;
-  border: 1px solid var(--axis);
-  border-radius: 0;
-  padding: 0.4rem 2rem 0.4rem 0.6rem;
-  appearance: none;
-  cursor: pointer;
-}
-.zmap-panel select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.zmap-blurb {
-  margin: 0.55rem 0 0.7rem;
-  color: var(--ink-2);
-  line-height: 1.4;
-  font-size: 0.8rem;
+.mx-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: var(--s1);
+  border-radius: var(--circle);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--t1);
+  font-weight: var(--bold);
 }
 
-/* Legend: a stepped bar with class edges, or a list of categories. */
-.zl-caption {
-  margin: 0 0 0.3rem;
-  font-size: 0.75rem;
+/* ---- the map's views, the key to the one that is on, and the list of every layer ---- */
+.mx-over {
+  container-type: inline-size;
+  position: absolute;
+  z-index: 3;
+  top: calc(max(var(--gap), env(safe-area-inset-top, 0px)) + var(--control) + var(--s2));
+  left: max(var(--gap), env(safe-area-inset-left, 0px));
+  right: max(var(--gap), env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  pointer-events: none;
+}
+.mx-over > * {
+  pointer-events: auto;
+}
+.mx-picking .mx-over,
+.mx[data-snap="full"] .mx-over {
+  display: none;
+}
+.mx-views {
+  display: flex;
+  max-width: 100%;
+  overflow: hidden;
+}
+.mx-views button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: var(--control);
+  padding: 0 var(--s3);
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  font-weight: var(--bold);
+  white-space: nowrap;
+}
+.mx-views button:first-child {
+  border-left: 0;
+}
+.mx-views button:hover {
+  background: var(--fill);
+}
+.mx-views button:focus-visible {
+  outline-offset: -4px;
+}
+.mx-views button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.mx-views button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--white);
+}
+.mx-views button[aria-expanded="true"] {
+  background: var(--fill);
+}
+.mx-views svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.mx-key {
+  width: 20rem;
+  max-width: 100%;
+  padding: var(--s3);
+  font-size: var(--t1);
+  line-height: var(--tight);
+}
+.mx-key > * + * {
+  margin-top: var(--s2);
+}
+.mx-key .field {
+  font-size: var(--t2);
+}
+.mx-key p {
   color: var(--ink-2);
+}
+.mx-bar,
+.zl-bar {
+  height: 0.75rem;
 }
 .zl-bar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 2px;
-  height: 12px;
 }
-.zl-bar span {
-  border-radius: 0;
-  position: relative;
-  transition: transform 0.12s ease;
+.mx-bar-words,
+.zl-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s1);
 }
-.zl-bar span.on {
-  transform: scaleY(1.35);
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 3.5px var(--ink);
-  z-index: 1;
+.zl-caption {
+  margin-bottom: var(--s1);
 }
 .zl-ticks {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  margin-top: var(--s1);
   padding: 0 10%;
-  margin-top: 0.4rem;
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-}
-.zl-ticks span {
   text-align: center;
   white-space: nowrap;
 }
-.zl-light {
-  height: 12px;
-  border-radius: 0;
+.zl-cats {
+  display: grid;
+  gap: var(--s1);
+  padding: 0;
+  list-style: none;
 }
-.zl-lticks {
-  position: relative;
-  height: 1.1rem;
-  margin-top: 0.25rem;
-  font-size: 0.72rem;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.zl-lticks span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-.zl-ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.4rem;
-  font-size: 0.72rem;
-  color: var(--ink-2);
-}
+.zl-cats li,
 .zl-rest {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin: 0.55rem 0 0;
-  font-size: 0.72rem;
-  color: var(--ink-2);
+  gap: var(--s2);
 }
-.zl-cats {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.3rem 0.6rem;
-  font-size: 0.8rem;
-}
-.zl-cats li {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 0;
-}
-.zl-cats li.on {
-  font-weight: 700;
+.zl-rest {
+  margin-top: var(--s2);
 }
 .zl-sw {
   flex: none;
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border-radius: 0;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
-}
-.zl-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--surface);
+  width: 0.75rem;
+  height: 0.75rem;
 }
 .zl-hatch {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--surface-2) 0 3px,
-    color-mix(in srgb, var(--ink-2) 45%, transparent) 3px 4.5px
-  ) !important;
+  border: 1px solid var(--line-2);
 }
-.zmap-self {
-  display: flex;
+.mx-layers {
+  width: 20rem;
+  max-width: 100%;
+  max-height: calc(100dvh - 9rem);
+  padding: var(--s3) var(--s4);
+  overflow-y: auto;
+}
+.mx-layers h2 {
+  font-size: var(--t3);
+}
+.mx-layer-cap {
+  margin-top: var(--s4);
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-layer-group ul {
+  padding: 0;
+  list-style: none;
+}
+.mx-layer-group li {
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 0.45rem;
-  margin: 0.6rem 0 0;
-  font-weight: 700;
-  font-size: 0.85rem;
+  border-bottom: 1px solid var(--line);
 }
-.zmap-self:empty {
-  display: none;
+.mx-layer-group li:last-child {
+  border-bottom: 0;
 }
-.zmap-pins {
-  margin-top: 0.8rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--border);
-}
-.zmap-pins.off .zl-cats {
-  opacity: 0.45;
-}
-.zmap-check {
-  display: flex;
+.mx-layer-group label {
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: var(--s3);
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  margin-bottom: 0.45rem;
+  min-height: var(--control);
+  padding: var(--s1) 0;
+  line-height: var(--tight);
   cursor: pointer;
-  min-height: 32px;
 }
-.zmap-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
+.mx-layer-group input {
+  grid-row: 1;
+  grid-column: 2;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 0 0 var(--s3);
+  accent-color: var(--ink);
+  cursor: pointer;
 }
-.zl-icon {
-  flex: none;
-  display: inline-flex;
-  width: 18px;
-  height: 18px;
+.mx-layer-swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--line);
 }
-.zl-dots {
-  font-size: 0.75rem;
+.mx-layer-text > * {
+  display: block;
+}
+.mx-layer-note {
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-region-tip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--t1);
+  font-weight: var(--bold);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mx-attrib {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--s2);
+  background: var(--white);
+}
+.mx .maplibregl-ctrl-group button {
+  width: var(--control);
+  height: var(--control);
+}
+.mx .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
 }
 
-/* Tooltip that follows the pointer. */
-.zmap-tip {
+/* ---- the panel ---- */
+.mx-sheet {
   position: absolute;
-  z-index: 4;
-  top: 0;
+  z-index: 3;
   left: 0;
-  pointer-events: none;
-  max-width: 16rem;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  display: grid;
-  gap: 0.15rem;
+  right: 0;
+  bottom: 0;
+  height: calc(100% - var(--control) - 2 * var(--gap) - env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--white);
+  box-shadow: var(--shadow);
+  touch-action: none;
+  will-change: transform;
 }
-.zmap-tip[hidden] {
+.mx-sheet.mx-anim {
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mx-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 1.75rem;
+  cursor: grab;
+}
+.mx-grip-btn {
+  position: relative;
+  width: 3.5rem;
+  height: 1.5rem;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+.mx-grip-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0.625rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--line-2);
+}
+.mx-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--s4) calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.mx[data-view="spot"] .mx-scroll {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.mx-sheet[data-snap="peek"] .mx-scroll {
+  overflow: hidden;
+}
+.mx-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.mx-view h2,
+.mx-title,
+.mx-start-h {
+  min-width: 0;
+  font-size: var(--t4);
+  overflow-wrap: break-word;
+}
+.mx-view h2:focus-visible {
+  outline: 0;
+}
+.mx-view h3 {
+  margin-top: var(--s2);
+}
+.mx-view h3 + * {
+  margin-top: calc(-1 * var(--s2));
+}
+.mx-sub,
+.mx-lede,
+.mx-start-p {
+  color: var(--ink-2);
+}
+.mx-start-p {
+  margin-top: var(--s1);
+}
+.mx-start-h {
+  text-wrap: balance;
+}
+.mx-try,
+.mx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding: 0;
+  list-style: none;
+}
+.mx-try {
+  margin-top: var(--s4);
+}
+.mx-try .btn,
+.mx-actions .btn {
+  padding: 0 var(--s3);
+}
+.mx-try .btn {
+  font-weight: var(--regular);
+}
+.mx-when-country,
+.mx-when-district,
+.mx-country .mx-when-near,
+.mx-district .mx-when-near {
   display: none;
 }
-.zmap-tip strong {
-  font-size: 0.92rem;
+.mx-country .mx-when-country,
+.mx-district .mx-when-district {
+  display: inline;
 }
-.zt-sub {
-  color: var(--ink-2);
-  font-size: 0.74rem;
+.mx-view[data-v="spot"] {
+  gap: var(--s3);
+}
+.mx-head,
+.mx-dhead {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.mx-head h2,
+.mx-dhead h2 {
+  flex: 1;
+}
+.mx-title.is-long {
+  font-size: var(--t3);
+}
+.mx-back {
+  margin-left: calc(-1 * var(--s3));
+}
+.mx-wider {
+  display: none;
+}
+.mx-answer {
+  font-weight: var(--bold);
+}
+.mx-caveat {
+  padding: var(--s3);
+  border-radius: var(--radius);
+  background: var(--fill);
+}
+.mx-caveat > * + * {
+  margin-top: var(--s2);
+}
+.mx-how-head {
+  font-weight: var(--bold);
+}
+.mx-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* One kind of list: a line between rows, what it is on the left, the figure on the right. */
+.mx-facts,
+.mx-figs,
+.mx-fams,
+.mx-near,
+.mx-areas {
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+:is(.mx-facts, .mx-figs, .mx-fams, .mx-near, .mx-areas) > li {
+  border-bottom: 1px solid var(--line);
+}
+.mx-view[data-v="spot"] .mx-facts > li:last-child {
+  border-bottom: 0;
+}
+.mx-fact,
+.mx-fam,
+.mx-near-row,
+.mx-area {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--s1) 0;
+  border: 0;
+  background: none;
+  line-height: var(--tight);
+  text-align: left;
+}
+:is(.mx-fam, .mx-near-row)[aria-pressed="true"] {
+  /* The shade runs past the text to the panel's edges. */
+  background: var(--fill);
+  box-shadow:
+    calc(-1 * var(--s4)) 0 var(--fill),
+    var(--s4) 0 var(--fill);
+}
+@media (hover: hover) {
+  button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):hover {
+    background: var(--fill);
+    box-shadow:
+      calc(-1 * var(--s4)) 0 var(--fill),
+      var(--s4) 0 var(--fill);
+  }
+}
+:is(.mx-fam, .mx-near-row)[aria-pressed="true"] :is(.mx-fam-label, .mx-near-name) {
+  font-weight: var(--bold);
+}
+.mx-fact-text,
+.mx-fact > .mx-fact-label,
+.mx-fam-label,
+.mx-near-text,
+.mx-area-text {
+  flex: 1;
+  min-width: 0;
+}
+.mx-fact-text > *,
+.mx-near-text > *,
+.mx-area-text > * {
+  display: block;
+}
+.mx-near-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.zt-val {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-weight: 600;
-}
-.zt-hint {
+.mx-fact-sub,
+.mx-near-cat,
+.mx-near-d,
+.mx-area-sub {
   color: var(--ink-2);
-  font-size: 0.72rem;
+  font-size: var(--t1);
+}
+.mx-fact-value,
+.mx-fam-n {
+  flex: none;
+  max-width: 50%;
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.mx-fact.is-loading .mx-fact-value {
+  color: var(--ink-2);
+}
+.mx-fam-ico svg {
+  display: block;
+}
+.mx-ess-dot {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--circle);
+}
+.mx-walk {
+  font-weight: var(--bold);
 }
 
-/* The clicked area, bottom right on the national map. */
-.zmap-card {
-  position: absolute;
-  z-index: 3;
-  right: 12px;
-  bottom: 34px;
-  width: 20rem;
-  max-height: calc(100% - 72px);
-  overflow: auto;
-  padding: 0.85rem 1rem 0.9rem;
-  font-size: 0.85rem;
-}
-.zmap-card[hidden] {
-  display: none;
-}
-.zc-head {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.zc-head h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  line-height: 1.2;
-}
-.zc-close {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  margin: -6px -8px 0 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-2);
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.zc-close:hover {
-  background: var(--surface-2);
-}
-.zc-where {
-  margin: 0.15rem 0 0;
-  color: var(--ink-2);
-  font-size: 0.78rem;
-}
-.zc-places {
-  margin: 0.45rem 0 0;
-  font-size: 0.8rem;
-}
-.zc-lead {
-  margin: 0.6rem 0 0;
-  font-weight: 600;
-}
-.zc-figs {
+/* A figure in a topic: the number, what it counts, and where it stands. */
+.mx-figs > li {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 0.75rem;
-  margin: 0.7rem 0 0.8rem;
-  font-size: 0.78rem;
+  padding: var(--s3) 0;
 }
-.zc-figs dt {
+.mx-fig-value {
+  font-size: var(--t4);
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tight);
+}
+.mx-fig-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s2) 0 var(--s1);
+}
+.mx-end {
   color: var(--ink-2);
-  margin: 0;
 }
-.zc-figs dd {
-  margin: 0;
+.mx-fig-standing:not(.tone-good, .tone-poor) {
+  color: var(--ink-2);
+}
+.mx-strip {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: var(--line-2);
+}
+.mx-strip-mid {
+  position: absolute;
+  left: 50%;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 2px;
+  background: var(--line-2);
+}
+.mx-strip-dot {
+  position: absolute;
+  top: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--circle);
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+.mx-strip.tone-good .mx-strip-dot {
+  background: var(--good);
+}
+.mx-strip.tone-poor .mx-strip-dot {
+  background: var(--poor);
+}
+.mx-ratios,
+.mx-parties {
+  display: grid;
+  gap: var(--s2);
+  padding: 0;
+  list-style: none;
+}
+.mx-ratios li,
+.mx-parties li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 4rem;
+  gap: var(--s3);
+  align-items: center;
+  line-height: var(--tight);
+}
+.mx-ratio-bar,
+.mx-party-bar {
+  position: relative;
+  height: 0.75rem;
+}
+.mx-party-bar {
+  background: var(--fill);
+}
+.mx-ratio-bar > *,
+.mx-party-bar > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.mx-ratio-mid {
+  left: 50%;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 1px;
+  background: var(--ink);
+}
+.mx-ratio-bar .up {
+  background: var(--poor-fill);
+}
+.mx-ratio-bar .down {
+  background: var(--good-fill);
+}
+.mx-party-bar > * {
+  left: 0;
+  background: var(--ink-2);
+}
+.mx-ratio-x,
+.mx-party-pct {
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.mx-poi {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+/* Two spots side by side. */
+.mx-cmp-wrap {
+  overflow-x: auto;
+}
+.mx-cmp {
+  line-height: var(--tight);
+}
+.mx-cmp thead th {
+  width: 33%;
+  color: var(--ink);
+  font-size: var(--t2);
+  font-weight: var(--bold);
+}
+.mx-cmp-name {
+  display: block;
+  margin-top: var(--s1);
+}
+.mx-cmp tbody th {
+  color: var(--ink-2);
+}
+.mx-cmp td {
+  font-weight: var(--bold);
+}
+
+/* More of an area, folded. */
+.mx-more > p {
+  margin-bottom: var(--s3);
+}
+.mx-fold {
+  border-top: 1px solid var(--line);
+}
+.mx-fold:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.mx-fold > summary {
+  min-height: var(--control);
+  padding: var(--s3) 0;
+  line-height: var(--tight);
+}
+.mx-fold > :not(summary) {
+  margin-bottom: var(--s4);
+}
+.mx-more :is(th, td):not(:first-child) {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.zc-figs .on {
-  font-weight: 700;
-  color: var(--ink);
+
+/* An area page's own text: what readers without JavaScript and search engines get. */
+.js .mx-static[data-placed] .mx-static-more {
+  display: none;
 }
-.zc-go {
-  display: block;
+.mx-static-more > * + * {
+  margin-top: var(--s4);
+}
+.mx-static-more h2 {
+  margin-top: var(--s5);
+  font-size: var(--t3);
+}
+
+/* ---- pins ---- */
+.spot-pin {
+  position: relative;
+  width: 30px;
+  height: 42px;
+  color: var(--white);
+  font-weight: var(--bold);
+  line-height: 30px;
   text-align: center;
-  padding: 0.6rem 0.8rem;
-  border-radius: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-  text-decoration: none;
+  pointer-events: none;
 }
-.zc-go:hover {
-  filter: brightness(1.1);
+.spot-pin::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ink);
+  clip-path: path("M15 42C13.4 36.5 0 29 0 15A15 15 0 0 1 30 15C30 29 16.6 36.5 15 42z");
 }
-
-/* MapLibre controls, restyled to match. */
-.zmap .maplibregl-ctrl-group {
-  border-radius: 0;
-  box-shadow: none;
-  border: 1px solid var(--ink);
-  background: var(--surface);
-}
-.zmap .maplibregl-ctrl-group button {
-  width: 34px;
-  height: 34px;
-}
-.zmap .maplibregl-ctrl-group button + button {
-  border-top-color: var(--border);
-}
-.zmap-home {
-  background: no-repeat center / 18px
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z' fill='%23333'/%3E%3C/svg%3E") !important;
-}
-.zmap .maplibregl-ctrl-scale {
-  border-color: var(--ink-2);
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  color: var(--ink);
-  font-size: 0.7rem;
-}
-.zmap .maplibregl-ctrl-attrib {
-  font-size: 0.68rem;
+.spot-pin:not(.spot-pin-letter)::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--circle);
+  background: var(--white);
 }
 
-/* Phones: the key and card move under the map instead of covering it. */
-@media (max-width: 640px) {
-  .zmap {
-    --zmap-h: 62vh;
+.home-noscript {
+  position: fixed;
+  z-index: 5;
+  left: var(--s4);
+  right: var(--s4);
+  bottom: var(--s4);
+  padding: var(--s4);
+  background: var(--white);
+}
+html:not(.js) .mx-scroll {
+  overflow-y: auto !important;
+}
+html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
+  display: none;
+}
+
+/* Where the map has little room, smaller names and only the icon for the full list. */
+@container (max-width: 30rem) {
+  .mx-views button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 var(--s2);
+    font-size: var(--t1);
   }
-  .zmap-panel,
-  .zmap-card {
-    position: static;
-    width: auto;
-    max-height: none;
-    border-radius: 0;
-    border-width: 1px 0 0;
+  .mx-views .mx-views-all {
+    flex: none;
+    width: var(--control);
+  }
+  .mx-views-all span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .mx .maplibregl-ctrl-top-right {
+    display: none;
+  }
+  .mx-attrib {
+    bottom: var(--sheet);
+  }
+  .mx[data-snap="full"] .mx-attrib {
+    visibility: hidden;
+  }
+  .mx-over > * {
+    width: 100%;
+  }
+  .mx-key > p {
+    display: none;
+  }
+  /* Down to the sheet, never under it. */
+  .mx-layers {
+    max-height: calc(100dvh - var(--sheet) - 4 * var(--gap) - 2 * var(--control));
+  }
+}
+
+@media (min-width: 48rem) {
+  /* The search box heads the column; the map's own controls start where the column ends. */
+  .mx-top {
+    left: var(--s4);
+    right: auto;
+    width: calc(var(--panel) - 2 * var(--s4));
+  }
+  .mx-search {
+    background: var(--fill);
     box-shadow: none;
-    backdrop-filter: none;
-    background: var(--surface);
   }
-  .zl-cats {
-    grid-template-columns: 1fr 1fr 1fr;
+  .mx-search .btn.icon:hover,
+  .mx-search .btn.icon[aria-expanded="true"] {
+    background: var(--line);
+  }
+  .mx-sheet {
+    top: 0;
+    right: auto;
+    width: var(--panel);
+    height: auto;
+    padding-top: calc(var(--control) + 2 * var(--gap));
+    border-radius: 0;
+    transform: none !important;
+    touch-action: auto;
+  }
+  .mx-grip {
+    display: none;
+  }
+  /* Nothing chosen yet: only as tall as its few words. */
+  .mx[data-view="start"] .mx-sheet {
+    bottom: auto;
+    max-height: 100%;
+    border-radius: 0 0 var(--radius) 0;
+  }
+  .mx-sheet[data-snap="peek"] .mx-scroll {
+    overflow-y: auto;
+  }
+  .mx-wider {
+    display: grid;
+  }
+  .mx-over {
+    top: var(--gap);
+    left: calc(var(--panel) + var(--gap));
+    right: calc(var(--control) + 2 * var(--gap));
+  }
+  .mx[data-snap="full"]:not(.mx-picking) .mx-over {
+    display: flex;
+  }
+  .mx-pick {
+    top: var(--gap);
+    left: calc(var(--panel) + var(--gap));
+    right: auto;
+  }
+  .mx .maplibregl-ctrl-group {
+    margin: var(--gap) var(--gap) 0 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zl-bar span {
+  .mx-sheet.mx-anim {
     transition: none;
   }
-}
-
-/* Area map layer list. */
-.zmap-note {
-  margin: -0.2rem 0 0.45rem;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--ink-2);
-}
-.zl-cats.zl-one {
-  grid-template-columns: 1fr;
-}
-
-/* The static picture a map shows until a live map is asked for (lib/thumb.ts, scripts/mapslot.ts). */
-.zmap-canvas,
-.tmap-canvas {
-  position: relative;
-  overflow: hidden;
-}
-.zmap-thumb {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.zmap-load {
-  position: absolute;
-  left: 50%;
-  bottom: 1rem;
-  transform: translateX(-50%);
-  z-index: 2;
-  white-space: nowrap;
-  background: var(--surface, #fff);
-  border: 1px solid var(--ink);
-  box-shadow: none;
-}
-/* With the key beside the map (sheet.css), centre the button in the map part. */
-@container zmap (min-width: 50rem) {
-  .zmap-profile .zmap-load {
-    left: calc(50% + 8.5rem);
-  }
-}
-
-/* Reserve the key's final height so nothing below moves when the map draws it (CLS). */
-.zmap-explore .zmap-legend {
-  min-height: 4rem;
-}
-/* Credits stay hidden until they have folded behind their (i) button, so they never jump. */
-.maplibregl-ctrl-attrib.maplibregl-compact:not(.zmap-attrib-ready) {
-  visibility: hidden;
-}
-/* A narrow map (phones, tablets): the layer keys go under it, and only once the live map is asked for,
-   since they describe a map that is not there yet. */
-@container zmap (max-width: 49.99rem) {
-  .zmap-profile:not(.is-live) .zmap-panel {
-    display: none;
-  }
-  .zmap-profile .zmap-panel {
-    position: static;
-    width: auto;
-    max-height: none;
-    border-width: 1px 0 0;
-    background: var(--surface);
-  }
-}
-/* A map that is loading says so inside its frame. */
-.zmap-canvas[aria-busy="true"]::after,
-.tmap-canvas[aria-busy="true"]::after {
-  content: "Loading the map…";
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  background: var(--page);
-  border-top: 1px solid var(--rule);
 }

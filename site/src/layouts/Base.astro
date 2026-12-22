@@ -1,9 +1,8 @@
 ---
 import { JS_FLAG, MENU } from "../lib/inlinescripts.mjs";
-import "../styles/global.css";
-import "../styles/product.css";
-import "../styles/sheet.css";
-import "../styles/answer.css";
+import "../styles/system.css";
+import "../styles/pages.css";
+import { WHITE } from "../lib/palette";
 import { SITE_MENU } from "../lib/menu";
 import { url } from "../lib/paths";
 import Logo from "../components/Logo.astro";
@@ -23,9 +22,11 @@ interface Props {
   ogImageAlt?: string;
   /** The full-screen map (components/MapApp.astro), which carries the menu itself: no header or footer. */
   map?: boolean;
+  /** The printable summary, which sets its own type (styles/paper.css). */
+  paper?: boolean;
 }
 
-const { title, description, jsonLd, ogImage = "og.png", map = false } = Astro.props;
+const { title, description, jsonLd, ogImage = "og.png", map = false, paper = false } = Astro.props;
 const meta = getMeta();
 const current = Astro.url.pathname;
 const canonical = new URL(current, Astro.site);
@@ -63,7 +64,7 @@ const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical.href} />}
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
     <link rel="preload" href={url("fonts/libre-franklin.woff2")} as="font" type="font/woff2" crossorigin />
-    <meta name="theme-color" content="#1a1a17" />
+    <meta name="theme-color" content={WHITE} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="za-stats" />
     <meta property="og:locale" content="en_ZA" />
@@ -96,15 +97,10 @@ const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.
             <span>za-stats</span>
           </a>
           <div class="bar-tools">
-            <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="main-nav">
+            <button type="button" class="btn icon menu-btn" aria-expanded="false" aria-controls="main-nav">
               <span class="visually-hidden">Menu</span>
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                <path
-                  d="M3 6h18M3 12h18M3 18h18"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M3 12h18M3 18h18" />
               </svg>
             </button>
           </div>
@@ -119,12 +115,12 @@ const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.
       </header>
     )}
     <script is:inline set:html={MENU} />
-    <main id="main">
+    <main id="main" class={map ? undefined : paper ? "page" : "page text"}>
       <slot />
     </main>
     {!map && (
       <footer class="site-footer">
-        <div class="inner footer-row">
+        <div class="footer-row">
           <span class="footer-brand">
             <Logo /> za-stats
           </span>

@@ -1,0 +1,581 @@
+/* The pages of text (about, analysis, licences, privacy, 404), the figures on an area page's own text,
+   and the card other sites embed. Values come from system.css. */
+
+/* ---- header, column, footer ---- */
+main {
+  --measure: 46rem;
+}
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--s6) var(--s4);
+}
+.site-header .bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--s2) var(--s4);
+}
+.site-header {
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control);
+  margin-right: auto;
+  font-size: var(--t3);
+  font-weight: var(--bold);
+  text-decoration: none;
+}
+.brand .logo {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.site-header nav {
+  display: flex;
+  gap: 0 var(--s5);
+}
+.site-header nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  text-decoration: none;
+}
+.site-header nav a:hover {
+  text-decoration: underline;
+}
+.site-header nav a[aria-current="page"] {
+  font-weight: var(--bold);
+}
+.bar-tools {
+  display: none;
+}
+.site-footer {
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.footer-row {
+  display: grid;
+  align-items: start;
+  gap: var(--s4);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--s5) var(--s4) var(--s6);
+}
+.footer-row p {
+  max-width: 48rem;
+  margin-top: var(--s2);
+}
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink);
+  font-weight: var(--bold);
+}
+.footer-links {
+  display: flex;
+  gap: var(--s5);
+}
+.footer-links a {
+  color: var(--ink);
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: var(--s4);
+  top: var(--s4);
+  z-index: 10;
+  padding: var(--s2) var(--s4);
+  background: var(--white);
+}
+@media (min-width: 60rem) {
+  .footer-row {
+    grid-template-columns: 14rem 1fr;
+  }
+}
+@media (max-width: 53.75rem) {
+  .bar-tools {
+    display: block;
+  }
+  .js .site-header nav {
+    display: none;
+  }
+  .site-header nav,
+  .js .site-header.menu-open nav {
+    display: block;
+    width: 100%;
+    padding-bottom: var(--s2);
+  }
+  .site-header nav a {
+    border-top: 1px solid var(--line);
+  }
+  .page {
+    padding-top: var(--s5);
+  }
+}
+
+/* ---- text ---- */
+article {
+  max-width: var(--measure);
+}
+article.wide {
+  max-width: 60rem;
+}
+.text :is(p, ul, ol, dl, .table-wrap, table) {
+  margin-top: var(--s4);
+}
+.text > :is(p, .lede) {
+  max-width: var(--measure);
+}
+.text h2 {
+  margin-top: var(--s6);
+}
+.text h3 {
+  margin-top: var(--s5);
+}
+.text li + li {
+  margin-top: var(--s1);
+}
+.text :is(ul, ol),
+.mx-static-more > ul {
+  padding-left: 1.25rem;
+}
+.lede {
+  color: var(--ink-2);
+}
+.methods dt {
+  margin-top: var(--s4);
+}
+.methods dd {
+  margin: 0;
+}
+.callout {
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--fill);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.text th[scope="row"] {
+  min-width: 9rem;
+}
+.note {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.note span {
+  white-space: nowrap;
+}
+
+/* Sections that open: a line, the title, a chevron. */
+.row {
+  border-bottom: 1px solid var(--line);
+}
+.row > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 3.5rem;
+  list-style: none;
+}
+.row > summary::-webkit-details-marker {
+  display: none;
+}
+.row > summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--s1);
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.row[open] > summary::after {
+  transform: rotate(225deg);
+}
+.text .row-title {
+  margin: 0;
+  font-size: var(--t3);
+}
+.row > summary:hover .row-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.row-body {
+  padding-bottom: var(--s5);
+}
+.row-body > :first-child {
+  margin-top: 0 !important;
+}
+.row-body table {
+  display: block;
+  overflow-x: auto;
+}
+.text .contents {
+  margin: var(--s5) 0 0;
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--ink);
+}
+
+/* ---- the analysis page ---- */
+.grid {
+  display: grid;
+  gap: 0 var(--s6);
+}
+@media (min-width: 60rem) {
+  .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.grid > *,
+.part {
+  min-width: 0;
+}
+.part > p {
+  max-width: 48rem;
+}
+table.compact {
+  line-height: var(--tight);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin-top: var(--s4);
+  font-size: var(--t1);
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 1rem;
+  height: 3px;
+  margin-right: var(--s2);
+  background: var(--swatch);
+  vertical-align: middle;
+}
+.chart-box {
+  position: relative;
+  height: 20rem;
+  margin-top: var(--s2);
+}
+.heat td {
+  padding: var(--s2);
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.heat td.weak {
+  color: var(--ink-2);
+  font-weight: var(--regular);
+}
+.heat thead th:not(:first-child) {
+  padding: var(--s2) var(--s1);
+  text-align: center;
+}
+ol.columns {
+  columns: 16rem;
+  column-gap: var(--s6);
+}
+
+/* ---- figures on an area page's own text ---- */
+.answer-tiles,
+.key-figs,
+.rb ul,
+.scorecard {
+  padding: 0;
+  list-style: none;
+}
+.answer-tile,
+.key-figs > li,
+.score {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--line);
+}
+.at-word,
+.key-figs b,
+.score-word {
+  font-size: var(--t4);
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tight);
+}
+.at-word,
+.key-figs b.word,
+.score-word {
+  font-size: var(--t3);
+}
+.answer-tile,
+.score {
+  color: var(--ink);
+}
+.tone-good :is(.at-word, .score-word) {
+  color: var(--good);
+}
+.tone-poor :is(.at-word, .score-word) {
+  color: var(--poor);
+}
+.at-meter {
+  width: fit-content;
+  margin: var(--s1) 0;
+}
+.at-scale,
+.score-scale {
+  display: flex;
+  justify-content: space-between;
+}
+.at-scale,
+.score-scale,
+.at-note,
+.score-detail,
+.kf-chart figcaption,
+.kf-axis,
+.kf-ref i,
+.rb-axis,
+.rb-key {
+  color: var(--ink-2);
+  font-size: var(--t1);
+  font-style: normal;
+}
+
+/* Where an area's figure sits among all of them. */
+.kf-chart {
+  margin-top: var(--s4);
+}
+.kf-plot {
+  position: relative;
+  height: 2.5rem;
+}
+.kf-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kf-plot rect {
+  fill: var(--line);
+}
+.kf-plot rect.on {
+  fill: var(--ink);
+}
+.kf-dots {
+  position: absolute;
+  inset: 0;
+}
+.kf-dots i {
+  position: absolute;
+  bottom: 0.375rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: -0.25rem;
+  border-radius: var(--circle);
+  background: var(--line-2);
+}
+.kf-dots i.me {
+  z-index: 1;
+  background: var(--ink);
+}
+.kf-med,
+.kf-ref,
+.kf-me {
+  position: absolute;
+  top: -0.25rem;
+  bottom: 0;
+}
+.kf-med,
+.kf-med-key {
+  border-left: 1px dashed var(--ink-2);
+}
+.kf-med-key {
+  display: inline-block;
+  height: 0.75em;
+  margin: 0 var(--s1);
+}
+.kf-ref {
+  border-left: 1px solid var(--ink-2);
+}
+.kf-ref:is(.start, .end) {
+  border-left: 0;
+}
+.kf-ref i {
+  position: absolute;
+  top: -1.125rem;
+  left: 2px;
+  white-space: nowrap;
+}
+.kf-ref.end i {
+  left: auto;
+  right: 0;
+}
+.kf-me::after {
+  content: "";
+  position: absolute;
+  bottom: -0.5rem;
+  left: -0.25rem;
+  border: 0.25rem solid transparent;
+  border-top: 0;
+  border-bottom: 0.375rem solid var(--ink);
+}
+.kf-axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 1.75rem;
+  padding-top: var(--s2);
+  border-top: 1px solid var(--ink);
+}
+.kf-axis-med {
+  position: absolute;
+  padding: 0 var(--s1);
+  background: var(--white);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.kf-axis-med.start {
+  transform: translateX(-0.25rem);
+}
+.kf-axis-med.end {
+  transform: translateX(calc(-100% + 0.25rem));
+}
+.kf-st {
+  display: block;
+  font-weight: var(--bold);
+}
+.kf-st:not(.tone-good, .tone-poor) {
+  color: var(--ink);
+}
+
+/* Each crime against the national rate: bars either side of 1x. */
+.rb li,
+.rb-axis {
+  display: grid;
+  grid-template-columns: minmax(6rem, 9.5rem) minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: center;
+  min-height: 1.75rem;
+  margin: 0;
+}
+.rb-label {
+  line-height: var(--tight);
+}
+.rb-track {
+  position: relative;
+  height: 1.75rem;
+  background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 1px 100% no-repeat;
+}
+.rb-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line);
+}
+.rb-bar {
+  position: absolute;
+  top: 0.5rem;
+  height: 0.75rem;
+}
+.rb :is(.rb-bar, .sw).worse {
+  background: var(--poor-fill);
+}
+.rb :is(.rb-bar, .sw).better {
+  background: var(--good-fill);
+}
+.rb-val {
+  position: absolute;
+  top: 0.25rem;
+  font-size: var(--t1);
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rb-val.inside {
+  padding: 0 var(--s1);
+  background: var(--ink);
+  color: var(--white);
+}
+.rb-few {
+  color: var(--ink-2);
+}
+/* Two lines, so "SA rate" under the centre never meets a label beside it on a narrow phone. */
+.rb-axis {
+  height: 2.75rem;
+  border-top: 1px solid var(--line);
+}
+.rb-ticks {
+  position: relative;
+  height: 100%;
+}
+.rb-ticks i {
+  position: absolute;
+  top: 0.25rem;
+  font-style: normal;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.rb-ticks i:first-child {
+  transform: none;
+}
+.rb-ticks i:nth-last-child(2) {
+  transform: translateX(-100%);
+}
+.rb-ticks .rb-sa {
+  top: 1.5rem;
+  color: var(--ink);
+  font-weight: var(--bold);
+}
+.rb-key {
+  display: flex;
+  gap: var(--s5);
+}
+.rb .sw {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--s1);
+}
+
+/* ---- the card other sites embed ---- */
+.embed-main {
+  max-width: 40rem;
+  padding: var(--s4);
+}
+.embed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+}
+.embed-title {
+  font-size: var(--t4);
+}
+.embed-main .scorecard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--s4);
+}
+.embed-main p {
+  margin-top: var(--s2);
+}
+.embed-main p.score-detail {
+  margin-top: var(--s1);
+}
+.embed-main .scorecard {
+  margin-top: var(--s4);
+}

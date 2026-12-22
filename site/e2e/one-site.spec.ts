@@ -111,9 +111,40 @@ test("old compare links open both areas side by side", async ({ page }) => {
   await expect(page.locator(".mx-cmp thead")).toContainText("Moroka");
 });
 
-test("the old national map opens the Compare areas layer", async ({ page }) => {
+test("the old national map opens the map's Crime view, with its key", async ({ page }) => {
   await page.goto("./map/");
-  await expect(page.getByLabel("Colour areas by")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Colour police precincts by")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Crime", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("the map's views are named on it, and every layer is one tap away", async ({ page }) => {
+  await page.goto("./");
+  await started(page);
+  const view = (name: string) => page.getByRole("button", { name, exact: true });
+  const key = page.locator("#mx-key");
+  await expect(view("Places")).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+  await expect(key).toBeHidden();
+  for (const [name, says] of [
+    ["People", "per km²"],
+    ["Night lights", "City centre"],
+    ["Crime", "Highest fifth"],
+  ] as const) {
+    await view(name).click();
+    await expect(view(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(view("Places")).toHaveAttribute("aria-pressed", "false");
+    await expect(key).toContainText(says);
+  }
+  await view("Places").click();
+  await expect(key).toBeHidden();
+  await view("All layers").click();
+  const list = page.locator("#mx-layer-list");
+  await expect(list.getByRole("checkbox")).toHaveCount(11);
+  // Ticking a layer in the list and naming a view are the same thing.
+  await list.getByLabel("Lights at night").check();
+  await expect(view("Night lights")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an area's page reads without JavaScript", async ({ browser, baseURL }) => {

@@ -20,6 +20,7 @@
  * with map.addLayer(layer, "slot-…").
  */
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import { BASEMAP } from "../lib/palette";
 import { REVIEW_COPY, reviewMap } from "../lib/review";
 
 export const SLOT_FILL = "slot-data-fill";
@@ -34,68 +35,7 @@ export const FONT = ["Noto Sans Regular"];
 export const FONT_BOLD = ["Noto Sans Bold"];
 export const FONT_ITALIC = ["Noto Sans Italic"];
 
-export interface Palette {
-  dark: boolean;
-  paper: string;
-  wood: string;
-  grass: string;
-  sand: string;
-  water: string;
-  waterLine: string;
-  waterText: string;
-  shadow: string;
-  highlight: string;
-  road: string;
-  roadCasing: string;
-  rail: string;
-  border: string;
-  text: string;
-  text2: string;
-  halo: string;
-  building: string;
-}
-
-export const LIGHT: Palette = {
-  dark: false,
-  paper: "#ebe8e1",
-  wood: "#dde2d2",
-  grass: "#e4e6d9",
-  sand: "#efe9dc",
-  water: "#b9d0dd",
-  waterLine: "#9dbccd",
-  waterText: "#3f6c86",
-  shadow: "#3d3426",
-  highlight: "#ffffff",
-  road: "#ffffff",
-  roadCasing: "rgba(38, 42, 48, 0.32)",
-  rail: "rgba(70, 70, 70, 0.55)",
-  border: "#4c525a",
-  text: "#1b2229",
-  text2: "#4d555e",
-  halo: "rgba(255, 255, 255, 0.92)",
-  building: "rgba(255, 255, 255, 0.38)",
-};
-
-export const DARK: Palette = {
-  dark: true,
-  paper: "#141b22",
-  wood: "#17221f",
-  grass: "#18211f",
-  sand: "#1e2224",
-  water: "#0c2333",
-  waterLine: "#183a50",
-  waterText: "#86b4cf",
-  shadow: "#000000",
-  highlight: "#ffffff",
-  road: "rgba(205, 215, 225, 0.55)",
-  roadCasing: "rgba(0, 0, 0, 0.45)",
-  rail: "rgba(220, 220, 220, 0.45)",
-  border: "#c9ced4",
-  text: "#f2f4f5",
-  text2: "#c3c9cf",
-  halo: "rgba(10, 14, 18, 0.88)",
-  building: "rgba(0, 0, 0, 0.22)",
-};
+export type Palette = typeof BASEMAP;
 
 const NAME: ExpressionSpecification = [
   "coalesce",
@@ -264,7 +204,7 @@ export function buildStyle(p: Palette): StyleSpecification {
       minzoom: 14,
       paint: {
         "fill-color": p.building,
-        "fill-outline-color": p.dark ? "rgba(0,0,0,0.3)" : "rgba(60,50,40,0.14)",
+        "fill-outline-color": p.buildingEdge,
         "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 1],
       },
     },

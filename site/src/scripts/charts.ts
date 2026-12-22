@@ -16,6 +16,7 @@ import {
   type ChartDataset,
   type TooltipItem,
 } from "chart.js";
+import { INK_2 } from "../lib/palette";
 import { cssVar } from "./theme";
 
 Chart.register(
@@ -32,7 +33,7 @@ Chart.register(
   Tooltip,
 );
 Chart.defaults.font.family = '"Libre Franklin", "Helvetica Neue", Arial, sans-serif';
-Chart.defaults.color = "#4f4b43";
+Chart.defaults.color = INK_2;
 
 const nf = new Intl.NumberFormat("en-ZA");
 
@@ -45,7 +46,7 @@ export interface Series {
 
 function base(labels: string[]) {
   const ink2 = cssVar("--ink-2");
-  const grid = cssVar("--grid");
+  const grid = cssVar("--line");
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -63,7 +64,7 @@ function base(labels: string[]) {
     scales: {
       x: {
         grid: { display: false },
-        border: { color: cssVar("--axis") },
+        border: { color: cssVar("--line-2") },
         ticks: { color: ink2, maxRotation: 0, autoSkip: true, maxTicksLimit: Math.min(10, labels.length) },
       },
       y: {
@@ -112,7 +113,7 @@ export function scatterChart(
   o: ScatterOptions,
 ): Chart {
   const ink2 = cssVar("--ink-2");
-  const grid = cssVar("--grid");
+  const grid = cssVar("--line");
   const color = cssVar(o.colorVar ?? "--series-1");
   const axis = (title: string) => ({
     type: "logarithmic" as const,
