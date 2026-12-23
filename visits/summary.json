@@ -1,20 +1,20 @@
 {
   "site": "https://gab-wyk.goatcounter.com",
-  "updated_utc": "2026-12-23T07:03:11Z",
+  "updated_utc": "2026-12-23T20:33:56Z",
   "time_zone": "Africa/Johannesburg",
   "today": "2026-12-23",
   "visits": {
-    "today": 0,
-    "last_7_days": 60,
-    "last_30_days": 60,
-    "since_counting_began": 60
+    "today": 1,
+    "last_7_days": 61,
+    "last_30_days": 61,
+    "since_counting_began": 61
   },
   "counting_began": "2026-12-17",
   "top_pages_30d": [
     {
       "path": "/za-stats",
       "title": "za-stats: recorded crime, schools and services for any area in South Africa",
-      "visits": 9
+      "visits": 10
     },
     {
       "path": "/za-stats/area/sea-point",
