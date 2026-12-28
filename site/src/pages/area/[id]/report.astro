@@ -57,11 +57,12 @@ const pageUrl = new URL(areaUrl(id), Astro.site).href;
 const shortUrl = pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
 const verdictText = verdict(s, card);
-const openingText = opening(verdictText);
+// What the lines below don't say already: this is a summary, not a second telling of the same figures.
+const openingText = opening(verdict(s, card, ["rates", "trend", "schools", "places", "drive", "council"]));
 const aboutUrl = new URL(url("about/"), Astro.site).href;
 // Caveats that the opening has not already given.
 const notes = [
-  // The verdict already says when an area is a business district; the note would repeat it.
+  // The opening already says when a precinct is a business district; the note would repeat it.
   card.visitor && !(card.visitor.kind === "nonres" && openingText.includes("far more people work"))
     ? visitorText(s.name, card.visitor)
     : "",
@@ -139,7 +140,7 @@ const asks = questions(watch);
 const topics = [
   {
     title: "Schools",
-    lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
+    lede: s.schools ? schoolSummary(s.schools, meta.area?.schools) : "",
     figs: t.schoolFigs,
   },
   { title: "Water and sewage", lede: t.svcLede, figs: t.svcNums.slice(0, 3) },
@@ -323,7 +324,7 @@ const night = card.visitor?.kind === "light";
             </span>
           )}
         </p>
-        <p class="rp-opening">{openingText}</p>
+        {openingText && <p class="rp-opening">{openingText}</p>}
       </div>
 
       <div class="rp-two">
@@ -563,9 +564,7 @@ const night = card.visitor?.kind === "light";
                 ))}
               </tbody>
             </table>
-            {rated && (
-              <p class="rp-cap">{"Rates and ranks are per resident, smoothed where counts are small."}</p>
-            )}
+            {rated && <p class="rp-cap">Rates and ranks are per resident, smoothed where counts are small</p>}
           </>
         )}
       </section>

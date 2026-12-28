@@ -77,7 +77,7 @@ const hrefOf = (h: Hit) =>
     </form>
     <nav id="mx-menu" class="mx-menu" aria-label="Menu" hidden>
       <p class="mx-menu-name">za-stats</p>
-      <p class="mx-menu-tag">Official figures for any spot in South Africa.</p>
+      <p class="mx-menu-tag">Free, from public sources</p>
       {SITE_MENU.map((m) => (
         <a href={m.href} data-open={m.open ?? undefined}>
           {m.label}
@@ -137,7 +137,7 @@ const hrefOf = (h: Hit) =>
     </button>
   </div>
 
-  <section class="mx-sheet" id="mx-sheet" data-snap="peek" aria-label="About this place">
+  <section class="mx-sheet" id="mx-sheet" data-snap="peek" aria-label="Figures">
     <div class="mx-grip">
       <button
         type="button"
@@ -151,14 +151,14 @@ const hrefOf = (h: Hit) =>
       <div class="mx-view mx-start" data-v="start" hidden={Boolean(area)}>
         <div data-peek>
           <Heading class="mx-start-h" tabindex="-1">
-            Pick a spot to see what’s around it
+            Official figures for any spot in South Africa
           </Heading>
           <p class="mx-start-p">
-            <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
-            <span class="mx-when-district">Tap a district or metro to zoom in, then tap any spot. </span>
+            <span class="mx-when-country">Tap a province, then any spot, or search. </span>
+            <span class="mx-when-district">Tap a district or metro, then any spot, or search. </span>
             <span class="mx-when-near">Tap any spot on the map, or search. </span>
             <span class="mx-when-no-map">Search for a suburb or town. </span>
-            You see what is within 500 m, and the official figures on crime, schools, water and the council.
+            You get crime, schools, water, air and the council’s accounts, and the places within 500 m.
           </p>
           <ul class="mx-try" aria-label="Or try one of these">
             {examples.map((e) => (

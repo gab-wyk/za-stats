@@ -38,10 +38,10 @@ export const METRIC_LIST: MetricInfo[] = [
   },
   {
     key: "excess",
-    label: "Crime vs expected",
+    label: "Crime against expected",
     group: "Safety",
     blurb:
-      "Serious crime against what a model expects for precincts with the same people, density, lights and amenities.",
+      "Serious crime against what a model expects of precincts with similar people per km², night lights and places.",
     ramp: "--ramp-diverging",
     scale: "ratio",
   },
@@ -56,7 +56,7 @@ export const METRIC_LIST: MetricInfo[] = [
   },
   {
     key: "lights",
-    label: "Light at night",
+    label: "Night lights",
     group: "Living",
     blurb:
       "How bright the precinct is at night, seen from space (SUPR-NTL). It shows how built-up a place is, not how safe.",
@@ -65,18 +65,18 @@ export const METRIC_LIST: MetricInfo[] = [
   },
   {
     key: "density",
-    label: "Population density",
+    label: "People per km²",
     group: "Living",
-    blurb: "Residents per km² from Census 2022. Each colour is a fifth of all precincts.",
+    blurb: "Residents counted in Census 2022. Each colour is a fifth of all precincts.",
     ramp: "--ramp-density",
     scale: "quintile",
     unit: "per km²",
   },
   {
     key: "amenities",
-    label: "Amenities",
+    label: "Mapped places",
     group: "Living",
-    blurb: "Schools, clinics, shops, transport stops and parks mapped in OpenStreetMap inside the precinct.",
+    blurb: "Schools, clinics, shops, transport stops and parks on OpenStreetMap, inside the precinct.",
     ramp: "--ramp-amenities",
     scale: "quintile",
     unit: "places",
@@ -134,7 +134,7 @@ export function hasValue(p: AreaProps, k: MetricKey): boolean {
 
 /** Short value for a tooltip, e.g. "1 240 per km²" or "Higher than 88% of precincts". */
 export function shortValue(p: AreaProps, k: MetricKey): string {
-  if (!hasValue(p, k)) return k === "cluster" ? "No significant cluster" : "No figure";
+  if (!hasValue(p, k)) return k === "cluster" ? "No clear pattern" : "No figure";
   switch (k) {
     case "rate":
       return shareText(p.rate);
@@ -159,7 +159,7 @@ export function shortValue(p: AreaProps, k: MetricKey): string {
 export function describe(p: AreaProps, k: MetricKey): string {
   if (!hasValue(p, k))
     return k === "cluster"
-      ? "Not part of a significant crime cluster"
+      ? "No clear pattern with its neighbours"
       : `No ${lowerText(METRICS[k].label)} figure`;
   switch (k) {
     case "rate":
@@ -196,7 +196,7 @@ export function niceBreak(x: number): number {
   return Math.round(x / mag) * mag;
 }
 
-/** log2 ratio class edges for "Crime vs expected". */
+/** log2 ratio class edges for "Crime against expected". */
 export const RATIO_BREAKS = [-1, -0.32, 0.32, 1];
 export const RATIO_LABELS = ["0,5×", "0,8×", "1,25×", "2×"];
 

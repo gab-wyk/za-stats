@@ -7,6 +7,7 @@
  * means "lower than most of South Africa's areas", never an absolute judgement. Trend and council
  * readings are categories.
  */
+import { AUDIT_WORDS } from "./audit";
 import { getAnalysis, getIndex, getMeta, getStation } from "./data";
 import { nearest } from "./geo";
 import type { Station } from "./types";
@@ -45,7 +46,7 @@ import {
   type Tone,
   type VisitorReason,
 } from "./scale";
-import { verdict as writeVerdict, type VerdictFacts } from "./verdict";
+import { verdict as writeVerdict, type VerdictFacts, type VerdictPart } from "./verdict";
 import { shortLabel } from "./labels";
 import { driveTime } from "./living";
 
@@ -265,7 +266,7 @@ export function getScorecards(): Map<string, Scorecard> {
         ratios: vRatios,
         note,
         share: crimeShare(vp),
-        detail: `Recorded murder, rape, armed robbery, serious assault and carjacking per resident, against the SA rate (murder weighted most). ${note}. Nationally: ${lowerText(crimeShare(vp))}.`,
+        detail: `Recorded murder, rape, armed robbery, serious assault and carjacking per resident, against the SA rate (murder weighted most). ${note}. ${crimeShare(vp)}.`,
       };
     }
     let property: Reading | null = null;
@@ -283,7 +284,7 @@ export function getScorecards(): Map<string, Scorecard> {
         ratios: pRatios,
         note,
         share: crimeShare(pp),
-        detail: `Recorded home burglary and theft from cars per resident, against the SA rate. ${note}. Nationally: ${lowerText(crimeShare(pp))}. Many break-ins go unreported where few homes are insured.`,
+        detail: `Recorded home burglary and theft from cars per resident, against the SA rate. ${note}. ${crimeShare(pp)}. Many burglaries go unreported where few homes are insured.`,
       };
     }
     const facts = {
@@ -316,7 +317,7 @@ export function getScorecards(): Map<string, Scorecard> {
               pct: lights,
               word: lightWord(lights),
               tone: "neutral",
-              detail: `Light at night seen from space, around the centre of the precinct: brighter than ${Math.max(1, Math.min(99, lights))}% of precincts. It shows how built-up and lit a place is, not how lively or safe.`,
+              detail: `Night lights seen from space, around the centre of the precinct: brighter than ${Math.max(1, Math.min(99, lights))}% of precincts. It shows how built-up and lit a place is, not how lively or safe.`,
             },
       gov: rated || st.status === "no_data" ? govReading(s) : null,
       schools: rated || st.status === "no_data" ? schoolsReading(s) : null,
@@ -348,7 +349,7 @@ function schoolsReading(s: Station): Reading | null {
     pct: m.pct_rank,
     word: schoolWord(m.pct_rank),
     tone: schoolTone(m.pct_rank),
-    detail: `${num(m.pct, 0)}% of matric candidates at the precinct's ${m.schools} schools passed: higher than ${Math.max(1, Math.min(99, m.pct_rank))}% of precincts.`,
+    detail: `${num(m.pct, 0)}% of matric candidates at the precinct’s ${m.schools} schools passed: higher than ${Math.max(1, Math.min(99, m.pct_rank))}% of precincts.`,
   };
 }
 
@@ -581,7 +582,7 @@ function directionReading(s: Station): Reading | null {
     if (m?.notable && ch)
       return {
         pct: ch > 0 ? 65 : 35,
-        word: ch > 0 ? "Rising lately" : "Easing lately",
+        word: ch > 0 ? "Rising lately" : "Falling lately",
         tone: ch > 0 ? "poor" : "good",
         detail: `${lead} Serious crime is ${recent0}, more than normal year-to-year noise.`,
       };
@@ -607,7 +608,7 @@ function directionReading(s: Station): Reading | null {
   if (t?.label === "falling") {
     return {
       pct: 25,
-      word: recentBad ? "Mixed" : "Improving",
+      word: recentBad ? "Mixed" : "Falling",
       tone: recentBad ? "fair" : "good",
       detail: `Recorded serious crime fell about ${yr} from ${span}${recent ? `; ${recent}` : ""}.${fragile}`,
     };
@@ -615,7 +616,7 @@ function directionReading(s: Station): Reading | null {
   if (t?.label === "rising") {
     return {
       pct: 75,
-      word: recentGood ? "Mixed" : "Worsening",
+      word: recentGood ? "Mixed" : "Rising",
       tone: recentGood ? "fair" : "poor",
       detail: `Recorded serious crime rose about ${yr} from ${span}${recent ? `; ${recent}` : ""}.${fragile}`,
     };
@@ -630,7 +631,7 @@ function directionReading(s: Station): Reading | null {
   if (recentGood)
     return {
       pct: 35,
-      word: "Easing lately",
+      word: "Falling lately",
       tone: "good",
       detail: `No clear trend from ${span}, but serious crime is ${recent}, more than normal year-to-year noise.`,
     };
@@ -646,15 +647,16 @@ function govReading(s: Station): Reading | null {
   const a = s.municipality?.audit.at(-1);
   if (!a) return null;
   const muni = s.municipality?.name ?? "The municipality";
-  const map: Record<string, [string, Tone, number]> = {
-    unqualified: ["Clean audit", "good", 90],
-    unqualified_emphasis_of_matter: ["Sound, with findings", "fair", 65],
-    qualified: ["Qualified audit", "fair", 40],
-    adverse: ["Failed audit", "poor", 10],
-    disclaimer: ["Failed audit", "poor", 10],
-    outstanding: ["Accounts late", "poor", 5],
+  const map: Record<string, [Tone, number]> = {
+    unqualified: ["good", 90],
+    unqualified_emphasis_of_matter: ["fair", 65],
+    qualified: ["fair", 40],
+    adverse: ["poor", 10],
+    disclaimer: ["poor", 10],
+    outstanding: ["poor", 5],
   };
-  let [word, tone, pct] = map[a.code] ?? [a.label, "neutral" as Tone, 50];
+  let word = AUDIT_WORDS[a.code]?.plain ?? a.label;
+  let [tone, pct] = map[a.code] ?? ["neutral" as Tone, 50];
   // Service failures count too: a sound audit with frequent water cuts is not a well-run council.
   const r = s.municipality?.residents;
   const cuts = r?.level === "metro" ? (r.water_cut_48h ?? null) : null;
@@ -786,7 +788,11 @@ export function amenityKinds(s: Station): string[] {
     .map((c) => KIND_NAME[c.key]!);
 }
 
-/** The verdict for an area: what someone deciding whether to live there should hear first. */
-export function verdict(s: Station, c: Scorecard = getScorecard(s.id)): string {
-  return writeVerdict(verdictFacts(s, c));
+/** The verdict for a precinct: what someone deciding whether to live there should hear first (lib/verdict.ts). */
+export function verdict(
+  s: Station,
+  c: Scorecard = getScorecard(s.id),
+  skip: readonly VerdictPart[] = [],
+): string {
+  return writeVerdict(verdictFacts(s, c), skip);
 }

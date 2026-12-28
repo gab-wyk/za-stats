@@ -3,7 +3,7 @@
  * from a fixed template: the safety sentence names the area, then the most unusual crime figure
  * (with its numbers), then at most two of the area's strongest other facts. Pure; unit-tested.
  */
-import { num } from "./format";
+import { finYear, num } from "./format";
 import { MIN_CASES_FOR_RATIO, NONRES_NOTE, ratioText, type CrimeRatio, type Tone } from "./scale";
 import type { DataStatus, Nonresidential } from "./types";
 
@@ -46,6 +46,12 @@ export interface VerdictFacts {
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/**
+ * The parts a page may leave out because a line beside the text already gives them: the visitors (a note says it in
+ * full), the rates against the SA rate, the trend, and the figures on schools, places, the drive and the council.
+ */
+export type VerdictPart = "visitors" | "rates" | "trend" | "schools" | "places" | "drive" | "council";
+
 /** "1.9× the SA rate", or "3 cases" when too few for a rate. */
 function against(c: CrimeRatio): string {
   if (c.count !== null && c.count < MIN_CASES_FOR_RATIO)
@@ -80,7 +86,7 @@ function safetySentence(f: VerdictFacts): string {
   return `${head}; ${parts.join(" and ")}.`;
 }
 
-function standoutSentence(f: VerdictFacts): string {
+function standoutSentence(f: VerdictFacts, rates: boolean): string {
   const s = f.standout;
   if (!s || !s.national) return "";
   // Already named, with its ratio, in the safety sentence.
@@ -92,55 +98,56 @@ function standoutSentence(f: VerdictFacts): string {
     s.count !== undefined
       ? ` (${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""})`
       : "";
+  if (!rates && (s.count === undefined || s.count >= MIN_CASES_FOR_RATIO)) return "";
   if (ratio >= 1.5) return `${cap(s.crime)} is ${ratioText(ratio)} the SA rate${cases}.`;
   if (ratio > 0.5) return "";
   // F6: a count is set against a count, never against a rate.
   const expect = f.population ? (s.national * f.population) / 1e5 : null;
   const atNational =
     expect !== null
-      ? `; at the SA rate, a precinct of its size would have about ${num(expect, expect < 2 ? 1 : 0)}`
+      ? ` At the SA rate, a precinct the size of ${f.name} would have about ${num(expect, expect < 2 ? 1 : 0)}.`
       : "";
   const when = s.year ? ` in ${s.year}` : "";
   if (s.count === 0)
-    return `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${when}${atNational}.`;
+    return `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${when}.${atNational}`;
   if (s.count !== undefined && s.count < MIN_CASES_FOR_RATIO) {
     // Too few cases for a rate worth quoting: the count against the count the SA rate implies.
     const what =
       s.crime === "murder"
         ? `${num(s.count)} ${s.count === 1 ? "murder" : "murders"}`
         : `${num(s.count)} ${s.count === 1 ? "case" : "cases"} of ${s.crime}`;
-    return `${f.name} recorded ${what}${when}${atNational}.`;
+    return `${f.name} recorded ${what}${when}.${atNational}`;
   }
   return `${cap(s.crime)} in ${f.name} is ${ratioText(ratio)} the SA rate${cases}.`;
 }
 
 /** Other facts, strongest first; only the clearly unusual ones make the verdict. */
-function extras(f: VerdictFacts): { text: string; strength: number }[] {
+function extras(f: VerdictFacts, skip: readonly VerdictPart[]): { text: string; strength: number }[] {
   const out: { text: string; strength: number }[] = [];
   if (f.mixedSuburbs)
     out.push({
-      text: `One set of figures covers ${f.name}'s centre and its ${f.mixedSuburbs} suburbs, so streets differ far more than the figures show.`,
+      text: `One set of figures covers ${f.name}’s centre and its ${f.mixedSuburbs} suburbs, so streets differ far more than the figures show.`,
       strength: 100,
     });
-  if (f.trend)
+  if (f.trend && !skip.includes("trend"))
     out.push({
       text: `Recorded serious crime in ${f.name} ${f.trend.text}.`,
       strength: f.trend.strong ? 40 : 28,
     });
-  if (f.schools) {
+  if (f.schools && !skip.includes("schools")) {
     const { rank, pass, n, year } = f.schools;
     if (rank >= 80)
       out.push({
-        text: `${num(pass, 0)}% of matric candidates at ${f.name}'s ${n} schools passed in ${year}.`,
+        text: `${num(pass, 0)}% of matric candidates at ${f.name}’s ${n} schools passed in ${year}.`,
         strength: rank - 50,
       });
     else if (rank < 20)
       out.push({
-        text: `${num(pass, 0)}% of matric candidates at ${f.name}'s ${n} schools passed in ${year}.`,
+        text: `${num(pass, 0)}% of matric candidates at ${f.name}’s ${n} schools passed in ${year}.`,
         strength: 50 - rank,
       });
   }
-  if (f.amenities) {
+  if (f.amenities && !skip.includes("places")) {
     const { pct, total, hospitalKm } = f.amenities;
     // Only the kinds of place that are actually there: never "clinics" where none are mapped.
     const kinds = f.amenities.kinds ?? ["shops", "transport stops", "parks"];
@@ -149,16 +156,16 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
     if (pct >= 85 && kinds.length)
       out.push({
         // The number is every kind together: never "185 health facilities" when most are bus stops.
-        text: `${num(total)} everyday places are mapped in OpenStreetMap in ${f.name}, among them ${what}.`,
+        text: `${num(total)} places are mapped in ${f.name} on OpenStreetMap, among them ${what}.`,
         strength: pct - 55,
       });
     else if (pct < 15)
       out.push({
-        text: `Only ${num(total)} everyday ${total === 1 ? "place" : "places"} (${what}) ${total === 1 ? "is" : "are"} mapped in ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
+        text: `${num(total)} ${total === 1 ? "place" : "places"} (${what}) ${total === 1 ? "is" : "are"} mapped in ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
         strength: 45 - pct,
       });
   }
-  if (f.commute) {
+  if (f.commute && !skip.includes("drive")) {
     if (f.commute.min <= 15)
       out.push({
         text: `From ${f.name}, ${f.commute.hub} is ${f.commute.text} away by car, without traffic.`,
@@ -170,27 +177,31 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
         strength: 27,
       });
   }
-  if (f.council) {
+  if (f.council && !skip.includes("council")) {
     const { muni, code, year } = f.council;
     if (code === "adverse" || code === "disclaimer")
       out.push({
-        text: `${muni}, the council for ${f.name}, got ${code === "adverse" ? "an adverse opinion" : "a disclaimer of opinion"} from the Auditor-General for ${year}.`,
+        text: `${muni}, the council for ${f.name}, got ${code === "adverse" ? "an adverse opinion" : "a disclaimer of opinion"} from the Auditor-General for ${finYear(year)}.`,
         strength: 45,
       });
     else if (code === "outstanding")
       out.push({
-        text: `${muni}, the council for ${f.name}, did not hand in its ${year} accounts for audit on time.`,
+        text: `${muni}, the council for ${f.name}, did not hand in its ${finYear(year)} accounts for audit on time.`,
         strength: 45,
       });
   }
   return out.sort((a, b) => b.strength - a.strength);
 }
 
-export function verdict(f: VerdictFacts): string {
+export function verdict(f: VerdictFacts, skip: readonly VerdictPart[] = []): string {
+  const rates = !skip.includes("rates");
   if (f.status === "no_data")
-    return `SAPS publishes no crime figures for ${f.name}.${
-      f.neighbourName ? ` Crime here is probably recorded at ${f.neighbourName}.` : ""
-    }`;
+    return [
+      rates ? `SAPS publishes no crime figures for ${f.name}.` : "",
+      f.neighbourName ? `Crime here is probably recorded at ${f.neighbourName}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   if (f.status === "too_small") {
     const people = f.population
       ? `about ${num(Math.max(10, Math.round(f.population / 10) * 10))}`
@@ -200,7 +211,7 @@ export function verdict(f: VerdictFacts): string {
       : `${cap(people)} people live in ${f.name}: too few for a fair crime rate, so only the number of cases is given.`;
   }
   const out: string[] = [];
-  if (f.nonres)
+  if (f.nonres && !skip.includes("visitors"))
     out.push(
       `${f.name} is ${NONRES_NOTE[f.nonres]}: far more people work, shop or travel through it than live in it, so street crime per resident reads high.`,
     );
@@ -208,10 +219,10 @@ export function verdict(f: VerdictFacts): string {
     out.push(
       `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no rate per resident yet.`,
     );
-  out.push(safetySentence(f), standoutSentence(f));
+  out.push(rates ? safetySentence(f) : "", standoutSentence(f, rates));
   // Three sentences at most: the reader came for a short answer.
   const room = 3 - out.filter(Boolean).length;
-  const more = extras(f)
+  const more = extras(f, skip)
     .filter((x) => x.strength >= 25)
     .slice(0, Math.max(0, room))
     .map((x) => x.text);

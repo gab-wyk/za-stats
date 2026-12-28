@@ -58,7 +58,7 @@ describe("report highlights", () => {
     expect(good.find((g) => g.key === "convenience")?.text).toBe(
       "Food shops and transport stops are mapped close by.",
     );
-    expect(good.find((g) => g.key === "convenience")?.head).toBe("Shops and services:");
+    expect(good.find((g) => g.key === "convenience")?.head).toBe("Shops and other places:");
     expect(watch.find((g) => g.key === "schools")).toBeUndefined();
   });
   it("ignores middling figures", () => {
@@ -107,7 +107,7 @@ describe("the lines of the printed summary", () => {
       factOf({ value: "91%", label: "Homes with piped water, all of Durban (Census 2022)" }),
     ).toMatchObject({
       label: "Homes with piped water",
-      note: "All of Durban (Census 2022).",
+      note: "All of Durban (Census 2022)",
     });
     expect(factOf({ value: "5", label: "Learners" })).toMatchObject({ label: "Learners", note: "" });
   });

@@ -2,6 +2,7 @@
  * The plain-language summary and key figures for each topic of an area: shared by the area page
  * and its printable report, so both always say the same thing.
  */
+import { AUDIT_WORDS } from "./audit";
 import { categoryLabel, getIndex, getMeta } from "./data";
 import { standing, type DistKey } from "./dist";
 import { aroundText } from "./extras";
@@ -23,15 +24,6 @@ import type { Station } from "./types";
 
 export type { KeyNum };
 
-/** The Auditor-General's opinions in the official words. */
-const AG_OPINION: Record<string, string> = {
-  unqualified: "unqualified, no findings",
-  unqualified_emphasis_of_matter: "unqualified, with findings",
-  qualified: "qualified",
-  adverse: "adverse",
-  disclaimer: "disclaimer",
-};
-
 /** The crimes a key figure can count, as counted things. */
 const PLURAL: Record<string, string> = {
   carjacking: "Carjackings",
@@ -41,18 +33,7 @@ const PLURAL: Record<string, string> = {
   "assault-gbh": "Serious assaults",
 };
 
-/** What each Auditor-General outcome says about a council's accounts, in plain words. */
-const AG_MEANS: Record<string, string> = {
-  unqualified:
-    "The accounts are reliable, and the auditor found nothing wrong with reporting or following the law.",
-  unqualified_emphasis_of_matter:
-    "The accounts are reliable, but the auditor found faults in how the council reports its results or follows the law.",
-  qualified: "Parts of the accounts could not be relied on.",
-  adverse: "The accounts had too many errors to be relied on.",
-  disclaimer: "The council could not give the auditor enough evidence to judge the accounts.",
-};
-
-/** The crimes compared per resident against the national rate (bars, lede, compare). */
+/** The crimes compared per resident against the SA rate (bars, lede, compare). */
 export const RATIO_KEYS = [
   "murder",
   "rape",
@@ -77,12 +58,9 @@ export interface RatioBarRow {
   few: boolean;
   /** Against the year before: "down 15% on 2024/25", "13 cases in 2024/25", or "" when unknown. */
   change: string;
-  /** "Per resident, higher than 63% of precincts", for the crimes that are key figures too. */
+  /** "Higher than 63% of precincts", for the crimes that are key figures too. */
   rank: string | null;
 }
-
-const listed = (xs: string[]) =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
 export function areaTopics(s: Station) {
   const meta = getMeta();
@@ -99,7 +77,7 @@ export function areaTopics(s: Station) {
   const rated = st.status === "ok";
   const short = (key: string) => shortLabel(key, categoryLabel(key));
 
-  // What stands out: crimes well above and well below the national rate, per resident.
+  // The rates per resident, and the crimes well above the SA rate among them.
   const rateRows = (s.analysis?.rates ?? [])
     .filter((r) => RATIO_KEYS.includes(r.key) && r.national)
     .map((r) => {
@@ -123,19 +101,6 @@ export function areaTopics(s: Station) {
         .sort((a, b) => b.ratio - a.ratio)
         .slice(0, 4)
     : [];
-  const below = rated
-    ? rateRows
-        .filter(
-          (c) =>
-            c.ratio <= 0.67 &&
-            // From too few cases nothing is said to be low.
-            !tooFew(c.count) &&
-            ["murder", "assault-gbh", "robbery-aggravating", "rape", "burglary-residential"].includes(c.key),
-        )
-        .sort((a, b) => a.ratio - b.ratio)
-        .slice(0, 3)
-    : [];
-
   const indexById = new Map(index.map((r) => [r.id, r]));
   // Alternatives: areas most like this one (pipeline peers) and neighbours, with less crime.
   const safety = (id: string) => {
@@ -203,23 +168,24 @@ export function areaTopics(s: Station) {
   const from = tt?.from ?? "2016/17";
   const lately = w ? `${w.now} against ${w.before}` : "the last 12 months";
   const trendWord: Record<string, string> = {
-    Steady: `Recorded crime shows no clear rise or fall since ${from}.`,
-    Improving: `Recorded crime has been falling since ${from}.`,
-    Worsening: `Recorded crime has been rising since ${from}.`,
-    Mixed: "The long trend and the last 12 months point different ways.",
-    "Rising lately": `Recorded crime rose in ${lately}, by more than its normal ups and downs.`,
-    "Easing lately": `Recorded crime fell in ${lately}, by more than its normal ups and downs.`,
+    Steady: `Since ${from}, serious crime has neither clearly risen nor clearly fallen.`,
+    Falling: `Serious crime has been falling since ${from}.`,
+    Rising: `Serious crime has been rising since ${from}.`,
+    Mixed: "The ten-year trend in serious crime and its last 12 months point different ways.",
+    "Rising lately": `Serious crime rose in ${lately}, by more than its normal ups and downs.`,
+    "Falling lately": `Serious crime fell in ${lately}, by more than its normal ups and downs.`,
     "Too soon to tell": card.direction?.detail ?? "",
   };
   // "is about the SA rate per resident, but murder is 2,1× that rate": the rating's own words, as a sentence.
   const violentSentence = card.violent
-    ? `Violent crime per resident is ${card.violent.word.charAt(0).toLowerCase()}${card.violent.word
+    ? `Violent crime as a whole is ${card.violent.word.charAt(0).toLowerCase()}${card.violent.word
         .slice(1)
-        .replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 that rate")}.`
+        .replace(
+          /, but (.+) ([\d\s,]+×)$/,
+          " per resident, but $1 is $2 that rate",
+        )}${/, but /.test(card.violent.word) ? "" : " per resident"}.`
     : "";
-  const led = card.violent?.headline?.key;
-  // Named only when no crime is further above it: the list below has every multiple.
-  const standsOut = above[0] && above[0].key !== led ? above[0] : undefined;
+  // Only what the rows below cannot show: the crimes taken together, and the years. Each multiple is in its row.
   const safetyLede =
     st.status === "no_data"
       ? ""
@@ -227,20 +193,18 @@ export function areaTopics(s: Station) {
         ? `About ${num(Math.max(10, Math.round((s.area?.population ?? 0) / 10) * 10))} people live here, so few that one or two cases would swing any rate. These are the cases SAPS recorded in ${latest}.`
         : [
             violentSentence,
-            standsOut ? `${short(standsOut.key)} is furthest above the SA rate.` : "",
-            below.length
-              ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : lowerText(short(c.key)))))} ${below.length > 1 ? "are" : "is"} below the SA rate.`
-              : "",
-            st.nonres
-              ? `${s.name} is ${NONRES_NOTE[st.nonres]}: far more people work, shop or travel here than live here, so armed robbery, theft from cars and carjacking per resident overstate the risk to those who do.`
-              : "",
             card.violent?.tone === "poor" && card.property?.tone === "good"
-              ? "Recorded break-ins are low, but people without insurance seldom report them."
+              ? "Home burglary and theft from cars read low here, but people without insurance seldom report them."
               : "",
             card.direction ? (trendWord[card.direction.word] ?? "") : "",
           ]
             .filter(Boolean)
             .join(" ") || verdict(s, card);
+  /** Said beside the rates where no fuller note on visitors is: the panel's crime topic. */
+  const visitorsLede =
+    rated && st.nonres
+      ? `${s.name} is ${NONRES_NOTE[st.nonres]}: far more people work, shop or travel here than live here, so armed robbery, theft from cars and carjacking per resident overstate the risk to those who do.`
+      : "";
   const safetyNums: KeyNum[] =
     st.status === "no_data"
       ? []
@@ -337,13 +301,13 @@ export function areaTopics(s: Station) {
   const collected = validCollection(fin);
   const finIn = fin?.year ? `, ${finYear(fin.year)}` : "";
   const water = s.municipality?.services?.find((v) => v.key === "piped_water");
-  const muniName = s.municipality?.name ?? "The municipality";
-  const muniShort = s.municipality?.name ? wsaShort(s.municipality.name) : "The municipality";
+  const muniName = s.municipality?.name ?? null;
+  const muniShort = wsaShort(s.municipality?.name ?? "the municipality");
   const councilLede = s.municipality
     ? lastAudit
       ? lastAudit.code === "outstanding"
         ? `The accounts for ${finYear(lastAudit.year)} did not reach the auditor in time.`
-        : `The Auditor-General’s opinion for ${finYear(lastAudit.year)}: ${AG_OPINION[lastAudit.code] ?? lowerText(lastAudit.label)}. ${AG_MEANS[lastAudit.code] ?? ""}`.trim()
+        : `The Auditor-General’s opinion for ${finYear(lastAudit.year)}: ${AUDIT_WORDS[lastAudit.code]?.opinion ?? lowerText(lastAudit.label)}. ${AUDIT_WORDS[lastAudit.code]?.means ?? ""}`.trim()
       : ""
     : "Not known. This precinct has no published outline.";
   // Council figures describe the whole municipality, so they are labelled with its name and placed
@@ -408,10 +372,13 @@ export function areaTopics(s: Station) {
       ]
     : [];
 
-  // Rate per resident against the national rate, the same comparison as the summary sentence.
+  // Rate per resident against the SA rate, the same comparison as the summary sentence.
   const rankOf = (key: string) => {
     const k = safetyNums.find((n) => n.dist && n.dist === RATE_DIST[key]);
-    return k?.dist && k.v !== null && k.v !== undefined ? (standing(k.dist, k.v)?.text ?? null) : null;
+    // The list is headed "Per resident": its rows don't say it again.
+    return k?.dist && k.v !== null && k.v !== undefined
+      ? (standing(k.dist, k.v)?.text.replace(/^Per resident, (.)/, (_, c: string) => c.toUpperCase()) ?? null)
+      : null;
   };
   const ratioRows: RatioBarRow[] = rated
     ? RATIO_KEYS.map((k) => {
@@ -436,13 +403,13 @@ export function areaTopics(s: Station) {
     card,
     ratioRows,
     above,
-    below,
     short,
     cat,
     dataTo,
     saferPeers,
     saferNear,
     safetyLede,
+    visitorsLede,
     safetyNums,
     livingLede,
     livingNums,

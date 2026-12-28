@@ -251,8 +251,10 @@ if (existsSync(areaDir)) {
     // The schools gate: a withheld schools rating is never undercut by a pass-rate comparison.
     const all = text(page) + text(report);
     if (
-      /high schools have public matric \(NSC\) results/.test(all) &&
-      /(above|below|about the same as) the national \d+%/.test(all)
+      /Public matric \(NSC\) results exist for/.test(all) &&
+      /(above|below|about the same as) the national \d+%|South Africa: \d+%|Across South Africa \d+% passed/.test(
+        all,
+      )
     )
       fail(`area/${id}: schools are not rated, yet a sentence compares the pass rate with the national one`);
   }
@@ -320,7 +322,7 @@ const mm =
 if (/Peak:? [^.]{0,30}1 ?379/.test(mm)) fail('mmametlake: still shows "Peak 1 379"');
 
 const hd = text(read("area/honeydew/index.html") ?? "");
-if (/fell about [\d,]+% a year from 2016\/17|Improving: fell/.test(hd))
+if (/fell about [\d,]+% a year from 2016\/17|(Improving|Falling): fell/.test(hd))
   fail("honeydew: still shows a fall measured from before Cosmo City opened");
 
 const bramley = text(read("area/bramley/report/index.html") ?? "");

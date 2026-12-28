@@ -79,8 +79,8 @@ describe("verdict", () => {
       commute: { hub: "Cape Town CBD", text: "6 min", min: 6 },
       council: { muni: "City of Test", code: "unqualified", year: 2024 },
     });
-    expect(v).toContain("70% of matric candidates at Testville's 5 schools passed in 2024");
-    expect(v).toContain("everyday places are mapped in OpenStreetMap in Testville");
+    expect(v).toContain("70% of matric candidates at Testville’s 5 schools passed in 2024");
+    expect(v).toContain("places are mapped in Testville on OpenStreetMap");
     expect(v).not.toContain("Cape Town CBD"); // third-strongest: dropped
     expect(v).not.toMatch(/busy at night|well served by shops, schools/);
   });

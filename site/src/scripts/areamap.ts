@@ -120,7 +120,7 @@ export function classify(key: MetricKey, fc: Areas, noData: string): Classified 
       legend: {
         kind: "categorical",
         items: CLUSTERS.map((c, i) => ({ color: colors[i] ?? noData, label: CLUSTER_NAMES[c] as string })),
-        none: "No significant cluster",
+        none: "No clear pattern",
       },
       classOf: (p) => CLUSTERS.indexOf(p.cluster as (typeof CLUSTERS)[number]),
       colorOf: (p) => colors[CLUSTERS.indexOf(p.cluster as (typeof CLUSTERS)[number])] ?? none,

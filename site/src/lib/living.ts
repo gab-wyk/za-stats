@@ -49,10 +49,10 @@ export function serviceLede(s: Station): string {
   const green = s.municipality?.sewage_quality?.green ?? null;
   // The scores are about managing water, not about whether the taps run: that has to be said beside them.
   if (blue !== null && green !== null)
-    return "Blue Drop and Green Drop are the government's audits of how drinking water and sewage are managed. They say nothing about water cuts.";
+    return "Blue Drop and Green Drop are the government’s audits of how drinking water and sewage are managed. They say nothing about water cuts.";
   if (blue !== null)
-    return "Blue Drop is the government's audit of how drinking water is managed. It says nothing about water cuts.";
-  if (green !== null) return "Green Drop is the government's audit of how sewage is treated.";
+    return "Blue Drop is the government’s audit of how drinking water is managed. It says nothing about water cuts.";
+  if (green !== null) return "Green Drop is the government’s audit of how sewage is treated.";
   return "";
 }
 

@@ -192,8 +192,10 @@ export const TRUTH_GATES: TruthGate[] = [
       for (const [id, s] of ctx.stations) {
         if (!s.schools || !gatedSchools(schoolCounts(s)) || s.schools.matric?.pct == null) continue;
         gated++;
-        const text = `${ctx.schoolSummary(s.name, s.schools, ctx.meta.area?.schools)} ${faqText(ctx, id)}`;
-        if (/the national [\d,]+%|(above|below|about the same as) the national/.test(text))
+        const text = `${ctx.schoolSummary(s.schools, ctx.meta.area?.schools)} ${faqText(ctx, id)}`;
+        if (
+          /the national [\d,]+%|(above|below|about the same as) the national|Across South Africa/.test(text)
+        )
           out.push(`${id} compares its pass rate`);
       }
       return [...out, ...atLeast(gated, 1, "gated areas")];
@@ -903,7 +905,7 @@ export const TRUTH_GATES: TruthGate[] = [
           out.push(`${id}: murder key figure ${JSON.stringify(kf)}`);
         const bar = topics.ratioRows.find((r) => r.label === "Murder");
         if (bar && !bar.few) out.push(`${id}: murder drawn as a ratio bar on ${count} cases`);
-        if (topics.below.some((r) => r.key === "murder")) out.push(`${id}: lede calls ${count} murders low`);
+        if (/\bmurder\b/i.test(topics.safetyLede)) out.push(`${id}: the lede judges ${count} murders`);
       }
       return [...out, ...atLeast(few, 50, "areas with 0 to 9 murders")];
     },

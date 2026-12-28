@@ -13,33 +13,37 @@ export function schoolsComparable(s: SchoolsFigures): boolean {
   return high === 0 || schoolsGate({ high, rated: s.matric?.schools ?? 0 });
 }
 
-export function schoolSummary(name: string, s: SchoolsFigures, meta: SchoolsMeta | null | undefined): string {
-  const parts = [`${name} has ${n(s.count)} ${s.count === 1 ? "school" : "schools"}`];
-  if (s.independent) parts[0] += `, ${n(s.independent)} of them independent`;
-  parts[0] += ".";
+/**
+ * What the school figures beside it cannot show: independent schools, how many candidates the pass rate rests on,
+ * and South Africa's own rate, which stands beside a precinct's only when most of its high schools have a result.
+ */
+export function schoolSummary(s: SchoolsFigures, meta: SchoolsMeta | null | undefined): string {
+  const parts: string[] = [];
+  if (s.independent)
+    parts.push(
+      s.independent === s.count
+        ? `${s.count === 1 ? "It is" : "All are"} independent.`
+        : `${n(s.independent)} of the ${n(s.count)} ${s.independent === 1 ? "is" : "are"} independent.`,
+    );
   const m = s.matric;
   const high = (s.secondary ?? 0) + (s.combined ?? 0);
   if (m && m.pct !== null && m.schools < MIN_RATED_SCHOOLS) {
-    parts.push(
-      `Only ${m.schools === 1 ? "one school" : `${n(m.schools)} schools`} here wrote matric (${n(m.wrote ?? 0)} candidates, ${Math.round(m.pct)}% passed): too few to speak for the precinct.`,
-    );
+    parts.push(`${n(m.wrote ?? 0)} candidates wrote matric.`);
   } else if (m && m.pct !== null && high > 0 && !schoolsGate({ high, rated: m.schools })) {
     // The schools gate (lib/scale.ts): the few public schools with results are not the area's schools,
     // so their pass rate is never set against the national one.
     parts.push(
-      `Only ${n(m.schools)} of its ${n(high)} high schools have public matric (NSC) results; independent schools mostly write the IEB, which publishes no school-level results. So the pass rate here is not compared with the national one.`,
+      `Public matric (NSC) results exist for ${n(m.schools)} of ${n(high)} high schools. Independent schools mostly write the IEB exams, whose results are not published by school, so the pass rate here is not compared with South Africa’s.`,
     );
   } else if (m && m.pct !== null && meta?.national_pass) {
-    const diff = m.pct - meta.national_pass;
-    const how = Math.abs(diff) < 2 ? "about the same as" : diff > 0 ? "above" : "below";
     parts.push(
-      `Together its matric candidates passed at ${num(m.pct)}%, ${how} the national ${num(meta.national_pass)}%` +
+      `Across South Africa ${num(meta.national_pass)}% passed matric.` +
         (m.good
-          ? `, and ${n(m.good)} ${m.good === 1 ? "school" : "schools"} passed ${meta.good_pass}% or more.`
-          : "."),
+          ? ` At ${n(m.good)} ${m.good === 1 ? "school" : "schools"} here ${meta.good_pass}% or more did.`
+          : ""),
     );
   } else if (m && m.schools) {
-    parts.push(`Too few matric candidates here (${n(m.wrote ?? 0)}) to compare the pass rate fairly.`);
+    parts.push(`${n(m.wrote ?? 0)} candidates wrote matric, too few for a fair pass rate.`);
   } else if (s.secondary === 0 && s.combined === 0) {
     parts.push("There is no high school in the precinct.");
   }

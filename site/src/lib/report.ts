@@ -45,15 +45,16 @@ export function place(k: KeyNum): PlacedFig {
 }
 
 /**
- * A key figure as a fact line. Its label carries where and when after the first comma or in brackets
+ * A key figure as a fact line. Without `what` and `where`, its label carries where and when after the first comma or in brackets
  * ("Bills collected, Cape Town, 2025"): the measure stays on the line, the rest goes under it with the rank.
  */
 export function factOf(k: KeyNum): Fact {
-  const at = k.label.search(/, | \(/);
-  const label = at < 0 ? k.label : k.label.slice(0, at);
+  // The same two parts as the panel's rows, where the figure has them.
+  const at = k.what ? -1 : k.label.search(/, | \(/);
+  const label = k.what ?? (at < 0 ? k.label : k.label.slice(0, at));
   const rest =
     at < 0
-      ? ""
+      ? (k.where ?? "")
       : k.label
           .slice(at)
           .replace(/^, /, "")
@@ -105,16 +106,9 @@ export function travelFacts(s: Station): Fact[] {
 }
 
 /** The ten-year direction in plain words: rising or falling, never better or worse. */
-const TREND_WORDS: Record<string, string> = {
-  Improving: "Falling",
-  Worsening: "Rising",
-  "Easing lately": "Falling lately",
-};
 export function trendFact(card: Scorecard): Fact | null {
   const d = card.direction;
-  return d
-    ? { key: "direction", label: "Crime trend", value: TREND_WORDS[d.word] ?? d.word, note: noteOf(d.detail) }
-    : null;
+  return d ? { key: "direction", label: "Crime trend", value: d.word, note: noteOf(d.detail) } : null;
 }
 
 /** A change in a table cell: whole %, or the two counts when either is under 10 cases. */
@@ -161,7 +155,7 @@ const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string
     poor: "Fewer matric candidates pass here than in most precincts.",
   },
   // Shops and services: the text names only the kinds of place that are there (see highlights).
-  convenience: { label: "Shops and services", good: "", poor: "" },
+  convenience: { label: "Shops and other places", good: "", poor: "" },
   // Council: the text is the reading's own detail (the Auditor-General outcome and any water cuts).
   gov: { label: "Council", good: "", poor: "" },
 };
@@ -186,8 +180,8 @@ export function convenienceText(tone: "good" | "poor", kinds: string[]): string 
   const all = ["food shops", "health facilities", "transport stops"];
   const few = all.filter((k) => !kinds.includes(k));
   return few.length
-    ? `No ${listed(few)} mapped in or near the precinct, and few other everyday places.`
-    : "Few everyday places mapped in and around the precinct.";
+    ? `No ${listed(few)} mapped in or near the precinct, and few other places.`
+    : "Few places mapped in and around the precinct.";
 }
 
 export function highlights(
@@ -271,8 +265,8 @@ export function highlights(
 const QUESTIONS: Record<string, string> = {
   violent: "Walk the street after dark, and ask neighbours how safe the walk to transport and shops feels.",
   property:
-    "Ask what security the home has (gates, alarm, off-street parking) and how many break-ins the street has had this year.",
-  "rate-burglary": "Ask how many break-ins the street has had this year, and what security the home has.",
+    "Ask what security the home has (gates, alarm, off-street parking) and how many burglaries the street has had this year.",
+  "rate-burglary": "Ask how many burglaries the street has had this year, and what security the home has.",
   "rate-car-theft": "Check for off-street or secure parking.",
   direction: "Ask neighbours or the local community policing forum what has changed in the last year or two.",
   convenience: "Time the trip to the nearest shops, clinic and school without a car.",
@@ -282,7 +276,7 @@ const QUESTIONS: Record<string, string> = {
   clinic: "Find the nearest public clinic and its hours.",
   blue: "Ask neighbours how often the tap water is cut or not safe to drink; budget for a filter or tank if needed.",
   "water-cuts": "Ask neighbours how often the water goes off, and for how long; consider a tank.",
-  flood: "Ask whether the home or street has flooded, and check the municipality's flood lines.",
+  flood: "Ask whether the home or street has flooded, and check the municipality’s flood lines.",
   pm25: "Ask about smoke from fires or industry nearby, especially in winter.",
   gov: "Ask how quickly the municipality fixes water, power and road faults here.",
   collection: "Ask how quickly the municipality fixes water, power and road faults here.",

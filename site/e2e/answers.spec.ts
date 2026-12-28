@@ -124,7 +124,8 @@ test("a crime reads the same on the spot, its topic, the full profile and the co
   const cars = (await value(page, "Theft from cars")).replace(" SA rate", "");
   for (const view of ["crime", "profile"]) {
     await page.goto(`area/sea-point/?t=${view}`);
-    const list = page.locator(".mx-ratios > li");
+    // Its own screen only: the page’s static text, hidden once the map is up, holds the same list.
+    const list = page.locator(`.mx-view[data-v="${view === "crime" ? "topic" : view}"] .mx-ratios > li`);
     await expect(list).toHaveCount(7, { timeout: 15_000 });
     await expect(list.filter({ hasText: "Theft from cars" }).locator(".mx-ratio-x")).toHaveText(cars);
     // One case is a count, not a multiple.
@@ -132,6 +133,6 @@ test("a crime reads the same on the spot, its topic, the full profile and the co
     await expect(list.filter({ hasText: "Carjacking" }).locator(".mx-ratio-fill")).toHaveCount(0);
   }
   await page.goto("compare/?ids=sea-point,claremont");
-  const row = page.locator(".mx-cmp tr", { hasText: "Theft from cars, against the SA rate" });
+  const row = page.locator(".mx-cmp tr", { hasText: "Theft from cars" });
   await expect(row.locator("td").first()).toHaveText(cars, { timeout: 15_000 });
 });

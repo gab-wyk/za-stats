@@ -121,7 +121,7 @@ export const DIST = {
   },
   density: { unit: "people per km²", get: (s) => s.area?.density, better: null, log: true },
   commute: {
-    unit: "minutes' drive to the nearest business centre",
+    unit: "minutes’ drive to the nearest business centre",
     get: (s) => s.living?.commute?.min,
     words: ["Longer than", "Shorter than"],
     better: "low",

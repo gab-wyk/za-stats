@@ -195,8 +195,8 @@ test("the full profile keeps the depth of the old area page", async ({ page }) =
     "Serious crime, year by year",
     "Every SAPS crime category",
     "Every school",
-    "What is mapped in the precinct",
-    "How it voted",
+    "Places in the precinct",
+    "Votes in the precinct",
     "Suburbs and towns in it",
     "Precincts next to it",
   ])
@@ -214,7 +214,7 @@ test("the map and the pages of text share one menu", async ({ page }) => {
   await started(page);
   await page.getByRole("button", { name: "Menu" }).click();
   const names = await page.locator("#mx-menu a").allInnerTexts();
-  expect(names).toEqual(["Map", "All precincts", "Compare precincts", "How crime varies", "About the data"]);
+  expect(names).toEqual(["Map", "All precincts", "Crime map", "How crime varies", "About the data"]);
   await page.goto("./about/");
   expect((await page.locator("#main-nav a").allTextContents()).map((x) => x.trim())).toEqual(names);
 });

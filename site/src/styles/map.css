@@ -834,15 +834,21 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
   gap: var(--s3);
 }
 
-/* Two spots side by side. */
+/* Two spots compared. The crimes are a part of their own, under what they share. */
 .mx-cmp-wrap {
   overflow-x: auto;
 }
 .mx-cmp {
   line-height: var(--tight);
 }
+.mx-cmp thead td {
+  width: 38%;
+}
+.mx-cmp :is(th, td):not(:last-child) {
+  padding-right: var(--s2);
+}
 .mx-cmp thead th {
-  width: 33%;
+  width: 31%;
   color: var(--ink);
   font-size: var(--t2);
   font-weight: var(--bold);
@@ -852,8 +858,17 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
   display: block;
   margin-top: var(--s2);
 }
-.mx-cmp tbody tr:last-child > * {
+.mx-cmp tbody:last-child tr:last-child > * {
   border-bottom: 0;
+}
+.mx-cmp .mx-cmp-head {
+  padding-top: var(--s4);
+  border-bottom: 0;
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-cmp-part + .mx-cmp-part > tr:first-child > * {
+  padding-top: var(--s4);
 }
 .mx-cmp td {
   font-weight: var(--bold);

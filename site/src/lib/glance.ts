@@ -2,6 +2,7 @@
  * The five ratings at the top of every area page, in one place so the area page, the embed, the
  * report and compare show exactly the same words. Pure: takes a station and its scorecard.
  */
+import { AUDIT_WORDS } from "./audit";
 import { getMeta } from "./data";
 import { standing, type DistKey } from "./dist";
 import { finYear, num } from "./format";
@@ -46,7 +47,7 @@ export const TILE_SECTION: Record<Tile["key"], string> = {
 
 /** Why a schools tile is withheld: most high schools have no public matric result. */
 export const SCHOOLS_GATED_NOTE = (rated: number, high: number) =>
-  `Only ${rated} of ${high} high schools have public matric (NSC) results. Independent schools mostly write the IEB, whose results are not published by school`;
+  `Public matric (NSC) results exist for ${rated} of ${high} high schools. Independent schools mostly write the IEB exams, whose results are not published by school`;
 
 /** The visitor caveat in words: lives in lib/scale.ts so the finder rows can carry it too. */
 export { visitorText } from "./scale";
@@ -58,35 +59,6 @@ export { visitorText } from "./scale";
 export function carNoteText(name: string, c: CarNote): string {
   return `Theft from cars in ${name} is ${ratioText(c.ratio)} the SA rate per resident. It is counted where the car was broken into, not where its owner lives, so cars parked by people who come to work or shop push it up. Nothing else is discounted: the highest of murder, rape and serious assault is ${ratioText(c.resident)} the SA rate.`;
 }
-
-/** What each audit outcome says about the accounts, in plain words: the headline of the council's row. */
-export const ACCOUNTS_WORDS: Record<string, string> = {
-  unqualified: "Reliable, no findings",
-  unqualified_emphasis_of_matter: "Reliable, with findings",
-  qualified: "Partly reliable",
-  adverse: "Not reliable",
-  disclaimer: "Too little evidence",
-  outstanding: "Not handed in on time",
-};
-
-/** The Auditor-General's outcome in its own terms, never a verdict of ours: in the topic and in notes. */
-export const AG_WORDS: Record<string, string> = {
-  unqualified: "Clean audit",
-  unqualified_emphasis_of_matter: "Unqualified, with findings",
-  qualified: "Qualified audit",
-  adverse: "Adverse audit",
-  disclaimer: "Disclaimer of opinion",
-  outstanding: "Accounts not submitted",
-};
-
-/** The same opinion as it stands in a note, in the auditor's own terms. */
-const AG_OPINION: Record<string, string> = {
-  unqualified: "unqualified, no findings",
-  unqualified_emphasis_of_matter: "unqualified, with findings",
-  qualified: "qualified",
-  adverse: "adverse",
-  disclaimer: "disclaimer of opinion",
-};
 
 /** Where a crime percentile falls, in fifths: two exact percentiles from noisy rates claim too much. */
 export function crimeFifth(pct: number): string {
@@ -123,7 +95,7 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
           note: r.note,
           lines: [
             r.pct !== undefined ? crimeFifth(r.pct) : "",
-            key === "property" ? "Many break-ins are never reported to police" : "",
+            key === "property" ? "Many burglaries are never reported to police" : "",
           ].filter(Boolean),
         }
       : { key, label, word: unrated.word, tone: "none", note: unrated.note };
@@ -141,7 +113,7 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
         label: "Schools",
         word: `${num(m!.pct!, 0)}% passed matric`,
         tone: "none",
-        note: `${m!.schools} schools${sm?.nsc_year ? `, ${sm.nsc_year}` : ""}${pass ? ` · South Africa: ${num(pass, 0)}%` : ""}. A pass rate counts passes, not marks`,
+        note: `${m!.schools} schools${sm?.nsc_year ? `, ${sm.nsc_year}` : ""}${pass ? `. South Africa: ${num(pass, 0)}%` : ""}. A pass rate counts passes, not marks`,
       }
     : {
         key: "schools",
@@ -173,11 +145,11 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
   const audit = s.municipality?.audit.at(-1);
   return [
     crime("violent", "Violent crime"),
-    crime("property", "Burglary and theft from cars"),
+    crime("property", "Home burglary and theft from cars"),
     schools,
     {
       key: "convenience",
-      label: "Shops and services",
+      label: "Shops and other places",
       // A count, so a precinct too small for a rating has it too.
       word: places === null ? "Not known" : places === 0 ? "None mapped" : `${num(places)} mapped`,
       tone: "none",
@@ -191,7 +163,7 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
     {
       key: "gov",
       label: "Council’s accounts",
-      word: audit ? (ACCOUNTS_WORDS[audit.code] ?? audit.label) : "Not known",
+      word: audit ? (AUDIT_WORDS[audit.code]?.plain ?? audit.label) : "Not known",
       tone: "none",
       // A category, not a percentile.
       note: audit
@@ -211,12 +183,12 @@ export interface Fact {
   note?: string;
 }
 
-/** Sentences joined into one note, each with its full stop. */
+/** Parts joined into one note under a label. A note never ends in a full stop, however long (docs/DESIGN.md). */
 export const noteOf = (...parts: (string | undefined | null | false)[]): string =>
   parts
     .filter((x): x is string => Boolean(x))
-    .map((x) => x.replace(/\.?$/, "."))
-    .join(" ");
+    .map((x) => x.replace(/\.$/, ""))
+    .join(". ");
 
 const up = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const slot = (word: string) => word.replace("the SA rate", "SA rate");
@@ -265,7 +237,7 @@ export function facts(s: Station, card: Scorecard): Fact[] {
   // SAPS publishes nothing for these: the line above has said so.
   if (st !== "no_data")
     for (const [key, label, dist, more] of [
-      ["burglary-residential", "Home burglary", "rate-burglary", "Many break-ins are never reported"],
+      ["burglary-residential", "Home burglary", "rate-burglary", "Many are never reported"],
       ["theft-from-motor-vehicle", "Theft from cars", "rate-car-theft", ""],
     ] as const) {
       const r = card.property?.ratios?.find((x) => x.key === key);
@@ -294,13 +266,18 @@ export function facts(s: Station, card: Scorecard): Fact[] {
       );
     }
   const audit = s.municipality?.audit.at(-1);
-  const opinion = audit && AG_OPINION[audit.code];
-  return [
+  const opinion = audit && AUDIT_WORDS[audit.code]?.opinion;
+  // Why a figure is unknown is said on the first line it holds for, not on each.
+  const once = (list: Fact[]): Fact[] => {
+    const first = list.findIndex((f) => f.note === NO_OUTLINE);
+    return list.map((f, i) => (i > first && f.note === NO_OUTLINE ? { ...f, note: "" } : f));
+  };
+  return once([
     ...out,
     plain("schools"),
     plain("gov", opinion && `Auditor-General’s opinion: ${opinion}`),
     plain("convenience", card.convenience?.local),
-  ];
+  ]);
 }
 
 /** One area as the compare page sees it (pages/area/[id]/card.json.ts). */

@@ -63,13 +63,13 @@ describe("F6 murder on one basis", () => {
   it("sets a small count against the count the national rate implies, never against a rate", () => {
     const v = writeVerdict(facts(1, 2.1)).replace(/[\u00a0\u202f]/g, " ");
     expect(v).toMatch(
-      /Testville recorded 1 murder in 2025\/26; at the SA rate, a precinct of its size would have about 20\./,
+      /Testville recorded 1 murder in 2025\/26\. At the SA rate, a precinct the size of Testville would have about 20\./,
     );
     expect(v).not.toMatch(/case[^.]*against 37 per 100 000/);
   });
   it("does the same where none were recorded", () => {
     expect(writeVerdict(facts(0, 0)).replace(/[\u00a0\u202f]/g, " ")).toMatch(
-      /No murders were recorded[^.]*would have about 20/,
+      /No murders were recorded[^.]*\. At the SA rate[^.]*would have about 20/,
     );
   });
 });

@@ -23,6 +23,14 @@ const card = getScorecard(id);
 const station = getStation(id);
 const meta = getMeta();
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
+// The rows below give the rates, the schools, the places and the council: the text says what they don't.
+const text = verdict(station, card, [
+  ...(card.visitor ? (["visitors"] as const) : []),
+  "rates",
+  "schools",
+  "places",
+  "council",
+]);
 const full = new URL(areaUrl(id), Astro.site).href;
 ---
 
@@ -42,7 +50,7 @@ const full = new URL(areaUrl(id), Astro.site).href;
           Full profile on za-stats
         </a>
       </header>
-      <p class="small">{verdict(station, card)}</p>
+      {text && <p class="small">{text}</p>}
       {/* The visitor caveat wherever the map carries it, in the same words. */}
       {card.visitor && (
         <p class="small" data-visitor>

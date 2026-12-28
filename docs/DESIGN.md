@@ -29,12 +29,16 @@ anything steps outside them. This page says how to use them.
 | Map coloured by crime | Crime map | Compare precincts |
 | Any precinct colouring | Precinct figures | Compare precincts |
 | Light raster and measure | Night lights | lights at night, light at night |
-| Things mapped on OpenStreetMap | places | amenities |
-| Municipality's audit | Council's accounts; "Reliable, with findings"; the official opinion in the topic | council audit, unqualified (as a headline) |
-| Ten-year direction | Rising, Falling, Steady, Mixed | Improving, Worsening |
+| Things mapped on OpenStreetMap | Shops and other places (a row or layer), then places; per km²: mapped places | amenities, everyday places |
+| Where the drive goes | business centre | economic node, city centre |
+| Municipality's audit | Council’s accounts; plain words on a row ("Reliable, with findings"), the official opinion in the topic and the paper note; both from `site/src/lib/audit.ts` | council audit, unqualified (as a headline) |
+| Ten-year direction | Rising, Falling, Steady, Mixed; Falling lately, Rising lately | Improving, Worsening, Easing |
 | Everything on a precinct | Full profile | every figure for |
 | The two printed pages | Printable summary | report |
 | Waiting | Loading… | Reading… |
+
+- A note under a label, a caption and a table cell end without a full stop, even after two sentences; a paragraph ends with one.
+- Above rows with bars, a sentence says only what the rows cannot show: the whole, the ten years, the visitors.
 
 Patterns: *error* "What didn't load. What still works, or what to do." *Unknown* "Not known", then why. Apostrophes are curly.
 
@@ -69,6 +73,9 @@ Two comparisons, and no third:
 - Bars `--bar` high, square ends, `--ink-2`. Lines 2px, no point markers. Names at the end of the line, not in a legend.
 - **Ratio bar**, wherever crimes are listed against the SA rate: log scale 1/8 to 8, centre line is the SA rate, right is higher, cut at 45° beyond 8×.
 - Right and up always mean more. A crime keeps its colour in every chart.
+
+**Two spots compared** are one table. What the rows of a part share (measure, base, year) is its small heading, once; row labels stay short; the unit
+is in the cell. What holds for the whole table (ground, limits, traffic) is the note at its foot.
 
 ## The map
 

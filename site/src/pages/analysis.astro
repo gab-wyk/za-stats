@@ -58,14 +58,14 @@ const moved = (k: string) => `${slope(k) > 0 ? "rose" : "fell"} about ${num(Math
 const light = total?.effects.find((e) => e.key === "light");
 const murderHot = a.spatial["murder"]?.counts.hot ?? 0;
 const change = a.momentum?.national_change ?? null;
-const description = `How recorded crime differs between South Africa's police precincts: where it is concentrated, which way it is moving and what goes with it.`;
+const description = `How recorded crime differs between South Africa’s police precincts: where it is concentrated, which way it is moving and what goes with it.`;
 ---
 
 <Base title="How crime varies" description={description}>
   <h1>How crime varies across South Africa</h1>
   <p class="lede">
-    Five things stand out when the {num(a.n)} police precincts with an outline and a census count are
-    compared, on SAPS figures for {meta.latest_year}.
+    Five findings from the {num(a.n)} police precincts that have an outline and a census count, on SAPS
+    figures for {meta.latest_year}.
   </p>
 
   <section class="part">
@@ -97,8 +97,8 @@ const description = `How recorded crime differs between South Africa's police pr
 
   <section class="part">
     <h2 id="trends">
-      Murder {slope("murder") > 0 ? "is up" : "is down"} over ten years, and burglary and theft from cars are{" "}
-      {slope("burglary-residential") < 0 ? "down" : "up"}
+      Murder {slope("murder") > 0 ? "is up" : "is down"} over ten years, and home burglary and theft from cars
+      are {slope("burglary-residential") < 0 ? "down" : "up"}
     </h2>
     <p>
       From {tw[0]} to {tw[1]}, murder {moved("murder")}, home burglary {moved("burglary-residential")} and
@@ -160,10 +160,10 @@ const description = `How recorded crime differs between South Africa's police pr
   <section class="part">
     <h2 id="drivers">Brightly lit places record more crime per resident</h2>
     <p>
-      Night-time light marks where people shop, work and go out. Crime against those visitors is divided by
-      the few who live there, so the rate reads high.
+      Night lights mark where people shop, work and go out. Crime against those visitors is divided by the few
+      who live there, so the rate reads high.
       {light?.irr &&
-        ` Between precincts alike in the model's other figures, a clearly brighter one (by one standard deviation) records ${num((light.irr - 1) * 100, 0)}% more serious crime per resident.`}{" "}
+        ` Between precincts alike in the model’s other figures, a clearly brighter one (by one standard deviation) records ${num((light.irr - 1) * 100, 0)}% more serious crime per resident.`}{" "}
       It does not show that lighting causes crime.
     </p>
     <div class="chart-box">
@@ -232,8 +232,8 @@ const description = `How recorded crime differs between South Africa's police pr
       {total && (
         <div class="part">
           <p class="small muted">
-            Negative binomial regressions of each crime count on residents (exposure), density, night-time
-            light, lit land, amenities per km², matric and formal homes (both for the municipality), with
+            Negative binomial regressions of each crime count on residents (exposure), people per km², night
+            lights, lit land, mapped places per km², matric and formal homes (both for the municipality), with
             province effects. Each cell is the rate ratio for one standard deviation more of the factor,
             holding the others fixed: 1,30× means 30% more crime per resident. Bold figures are statistically
             clear (p below 0,05); the range is the 95% confidence interval.
@@ -381,7 +381,7 @@ const description = `How recorded crime differs between South Africa's police pr
         <canvas
           id="scatter-density"
           role="img"
-          aria-label="Scatter plot of population density against murder per resident for every precinct."
+          aria-label="Scatter plot of people per km² against murder per resident, one dot per precinct."
         ></canvas>
       </div>
     </div>
@@ -393,7 +393,7 @@ const description = `How recorded crime differs between South Africa's police pr
     <div class="row-body">
       <div class="part">
         <p class="small muted">
-          Global Moran's I on log rates over neighbouring precincts (0 = no pattern, positive = similar rates
+          Global Moran’s I on log rates over neighbouring precincts (0 = no pattern, positive = similar rates
           sit together), and how many precincts fall in local clusters that stay significant after correction
           (999 permutations).
         </p>
@@ -402,7 +402,7 @@ const description = `How recorded crime differs between South Africa's police pr
             <thead>
               <tr>
                 <th>Crime</th>
-                <th class="r">Moran's I</th>
+                <th class="r">Moran’s I</th>
                 <th class="r">High among high</th>
                 <th class="r">Low among low</th>
                 <th class="r">Outliers</th>

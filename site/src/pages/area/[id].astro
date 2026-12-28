@@ -77,12 +77,12 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
   { title: "Getting around", lede: t.livingLede, nums: t.livingNums },
   {
     title: "Schools",
-    lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
+    lede: s.schools ? schoolSummary(s.schools, meta.area?.schools) : "",
     nums: t.schoolFigs,
   },
   { title: "Water and sewage", lede: t.svcLede, nums: t.svcNums },
   { title: "Air, flood and climate", lede: t.envLede, nums: t.envNums },
-  { title: `Council: ${t.muniName}`, lede: t.councilLede, nums: t.councilNums },
+  { title: t.muniName ? `Council: ${t.muniName}` : "Council", lede: t.councilLede, nums: t.councilNums },
 ].filter((x) => x.lede || x.nums.length);
 ---
 
@@ -106,7 +106,7 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
       {spot.lat === null && (
         <p>No official outline or location is published for this precinct, so it is not on the map.</p>
       )}
-      <p>{verdictText}</p>
+      <p>{card.visitor ? verdict(s, card, ["visitors"]) : verdictText}</p>
       {p.places.length > 0 && <p>Takes in {p.places.join(", ")}.</p>}
       {s.aliases.length > 0 && <p>Formerly {s.aliases.map(titleCase).join(", ")}.</p>}
       {neighbour && (

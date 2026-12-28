@@ -91,7 +91,7 @@ test("the list of precincts can be asked for again", async ({ page }) => {
 
 test("a link to nowhere says it opened nothing", async ({ page }) => {
   await page.goto("./?area=no-such-place");
-  await expect(status(page)).toContainText("This link didn’t open a place", wait);
+  await expect(status(page)).toContainText("This link didn’t open a spot", wait);
   await page.goto("./?g=no-such-city");
   await expect(page.locator('.mx-view[data-v="group"]')).toContainText("doesn’t match a city", wait);
 });
@@ -111,7 +111,7 @@ test("without a map the figures still come, and nothing asks for a tap", async (
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("./");
-  await expect(page.locator("#mx-map")).toContainText("The map didn't load", wait);
+  await expect(page.locator("#mx-map")).toContainText("The map didn’t load", wait);
   await expect(page.locator(".mx-start-p")).toContainText("Search for a suburb or town", {
     useInnerText: true,
   });
@@ -122,7 +122,7 @@ test("without a map the figures still come, and nothing asks for a tap", async (
 
 test("the back arrow of a linked topic goes up to its spot, not off the site", async ({ page }) => {
   await page.goto(`${SEA_POINT}&t=crime`);
-  await page.getByRole("button", { name: "Back to everything here" }).click();
+  await page.getByRole("button", { name: "Back to this spot" }).click();
   await expect(page.locator("#mx")).toHaveAttribute("data-view", "spot");
   await expect(page).toHaveURL(/lat=-33\.915&lon=18\.387$/);
 });

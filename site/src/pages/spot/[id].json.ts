@@ -35,7 +35,7 @@ const sentence = (t: string | null) => (t && !/[.!?]$/.test(t) ? `${t}.` : t);
 function schoolNote(id: string, tile: string | null): string | null {
   const national = getMeta().area?.schools?.national_pass;
   return getScorecard(id).schools && national
-    ? `Nationally ${num(national, 0)}% passed. A pass rate counts passes, not marks.`
+    ? `Across South Africa ${num(national, 0)}% passed. A pass rate counts passes, not marks.`
     : sentence(tile);
 }
 
@@ -75,6 +75,7 @@ export const GET: APIRoute = ({ params }) => {
     tiles,
     crime: {
       lede: t.safetyLede,
+      visitors: t.visitorsLede,
       nums: t.safetyNums.map(fig),
       ratios: t.ratioRows.map((r) => ({
         key: r.key,

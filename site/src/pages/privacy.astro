@@ -37,8 +37,8 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
     <h2>What stays in your browser</h2>
     <ul>
       <li>
-        <strong>The panel's width.</strong> On a wide screen, whether you widened the panel is kept in your
-        browser's local storage (under the key <code>mx-half</code>). It is never sent to us.
+        <strong>The panel’s width.</strong> On a wide screen, whether you widened the panel is kept in your
+        browser’s local storage (under the key <code>mx-half</code>). It is never sent to us.
       </li>
       <li>Nothing else is stored. There are no cookies, no fingerprinting and no advertising identifiers.</li>
     </ul>
@@ -57,8 +57,8 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
       <li>
         <strong>Maps</strong> load street tiles, labels and fonts from{" "}
         <a href="https://openfreemap.org">OpenFreeMap</a> and terrain tiles from the AWS Open Data terrain
-        tiles (Amazon S3), only when you open or scroll to a map. Like any web request, these reveal your IP
-        address and the map area shown to those services.
+        tiles (Amazon S3), on the home page and every precinct page. Like any web request, these reveal your
+        IP address and the part of the map shown to those services.
       </li>
       <li>
         <strong>Routes</strong> send the spot you picked, and where the route goes, to the{" "}
@@ -67,12 +67,12 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
       </li>
       <li>
         <strong>Share on WhatsApp</strong> is a plain link to WhatsApp (<code>wa.me</code>, Meta) carrying the
-        page's address and title. Nothing is sent unless you press it, and it carries nothing about you.
+        page’s address and title. Nothing is sent unless you press it, and it carries nothing about you.
       </li>
       <li>
         Our pages are hosted on GitHub Pages, which keeps standard server logs (IP address, page, time) under{" "}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-          GitHub's privacy statement
+          GitHub’s privacy statement
         </a>
         .
       </li>
@@ -83,9 +83,9 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
           browser and screen width, and the country your connection comes from. GoatCounter sets no cookie,
           stores no IP address and does not follow you across sites; to tell a new visit from a repeat it
           keeps a short-lived hash that it discards after 8 hours. Only totals per page, day and hour are
-          copied to this site's public code repository. See GoatCounter's{" "}
+          copied to this site’s public code repository. See GoatCounter’s{" "}
           <a href="https://www.goatcounter.com/help/privacy">privacy policy</a>. Browsers that block trackers
-          simply aren't counted.
+          simply aren’t counted.
         </li>
       )}
     </ul>
@@ -123,7 +123,7 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
 
     <h2>The data on this site</h2>
     <p>
-      Area figures are public statistics about places, not about people. Where they come from and under which
+      The figures are public statistics about places, not about people. Where they come from and under which
       licences is on <a href={url("licences/")}>Data licences</a> and{" "}
       <a href={url("about/")}>About the data</a>.
     </p>
