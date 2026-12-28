@@ -94,7 +94,7 @@ function check(p, html) {
   // A figure from under 10 cases is never compared: wherever it is rendered it shows the count and "too few to
   // compare", never a multiple, a smoothed rate or a rank among precincts (lib/scale.ts MIN_CASES_FOR_RATIO).
   if (/murder \d cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside under 10 cases`);
-  if (/murder \d cases? \(too few to compare\)/.test(body)) estimates++;
+  if (/murder \d cases? \(?:\(too few to compare\)|, too few to compare)/i.test(body)) estimates++;
   // The key figures of a precinct with no rates: "Murders in 2025/26 ... 9" never sits beside "Higher than 70%".
   for (const m of html.matchAll(
     /<span class="mx-fig-label"[^>]*>(Murders|Home burglaries|Carjackings)[^<]*<\/span>((?:(?!<\/li>)[\s\S])*?)<b class="mx-fig-value"[^>]*>(\d)<\/b><\/li>/g,
@@ -110,14 +110,16 @@ function check(p, html) {
     } else if (!bare || !/Too few to compare/.test(t)) fail(`${p}: compares ${m[1]} cases: "${t.trim()}"`);
     else fewBars++;
   }
-  // The report's crime table: no rate and no position dot on a murder row of 0 to 4 cases.
-  for (const m of html.matchAll(
-    /<th scope="row">Murder<\/th><td class="r num">([0-4])<\/td>([\s\S]*?)<\/tr>/g,
-  )) {
-    if (/rp-pos|Higher than|Lower than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
-    // The narrow column says "too few cases"; the page's note under the tiles gives the whole sentence.
-    else if (/too few cases/.test(text(m[2]))) fewRows++;
-  }
+  // The report's crime table: under 10 cases of any crime, no rate, no rank and no % change.
+  if (/\/report\//.test(p))
+    for (const m of html.matchAll(
+      /<th scope="row">([^<]*)<\/th>\s*<td class="r">(\d)<\/td>([\s\S]*?)<\/tr>/g,
+    )) {
+      const rest = text(m[3]);
+      if (/Higher than|Lower than|\d%|[\d ]+ per 100 000 residents/.test(rest))
+        fail(`${p}: a rank, rate or % on ${m[2]} cases of ${m[1]}: "${rest.slice(0, 80)}"`);
+      else if (/Too few to compare/.test(rest)) fewRows++;
+    }
   // J2: the analysis section. Each murder cell of the peer table carries its area's count (data-murders).
   let ownFew = false;
   for (const m of html.matchAll(/<td class="r num" data-murders="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g)) {
@@ -174,18 +176,14 @@ if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder th
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------
 const ratiosIn = (t) =>
   [...t.matchAll(/([\d ]+(?:,\d)?)×/g)].map((m) => Number(m[1].replace(/ /g, "").replace(",", ".")));
-const BELOW = /^(Well below|Below) the SA rate$/;
-/** Each rating tile on a page (area page `rating`, embed `score`): its label, word and note text. */
+const BELOW = /^(Well below|Below) (?:the )?SA rate$/;
+/** Each fact line of the embed and the report (components/Facts.astro): its label, figure and whole text. */
 function tiles(html) {
   const out = [];
-  for (const m of html.matchAll(/<li class="(?:rating|score)\b[^"]*"[^>]*>([\s\S]*?)<\/li>/g)) {
-    const word = text(
-      /class="(?:rating|score)-word"[^>]*>([\s\S]*?)<\/(?:span|div)>/.exec(m[1])?.[1] ?? "",
-    ).trim();
-    const label = text(
-      /class="(?:rating|score)-label"[^>]*>([\s\S]*?)<\/(?:span|div)>/.exec(m[1])?.[1] ?? "",
-    ).trim();
-    out.push({ label, word, body: text(m[1]) });
+  for (const m of html.matchAll(/<li class="rp-fact"[^>]*>([\s\S]*?)<\/li>/g)) {
+    const part = (name) =>
+      text(new RegExp(`class="rp-fact-${name}"[^>]*>([\\s\\S]*?)</(?:span|b)>`).exec(m[1])?.[1] ?? "").trim();
+    out.push({ label: part("label"), word: part("value"), body: text(m[1]) });
   }
   return out;
 }
@@ -207,16 +205,19 @@ if (existsSync(areaDir)) {
     const embed = read(`area/${id}/embed/index.html`) ?? "";
     const report = read(`area/${id}/report/index.html`) ?? "";
     for (const [where, html] of [
-      ["page", page],
       ["embed", embed],
+      ["report", report],
     ]) {
-      for (const t of tiles(html)) {
+      const lines = tiles(html);
+      if (html && !forwardPage.test(html) && !lines.length) fail(`area/${id} ${where}: no fact lines found`);
+      for (const t of lines) {
+        // Home burglary and theft from cars are two figures, never one line.
+        if (/burglary and theft/i.test(t.label)) fail(`area/${id} ${where}: one line for two crimes`);
+        if (/^\d cases?$/.test(t.word) && /×|(Higher|Lower|higher|lower) than/.test(t.body))
+          fail(`area/${id} ${where}: a multiple or rank on ${t.word}: ${t.body.slice(0, 160)}`);
         if (!BELOW.test(t.word)) continue;
         if (ratiosIn(t.body).some((r) => r >= 1.25))
           fail(`area/${id} ${where}: "${t.word}" beside a ratio of 1,25× or more: ${t.body.slice(0, 160)}`);
-        const b = /home burglary ([\d ]+(?:,\d)?)×/.exec(t.body);
-        if (b && Number(b[1].replace(/ /g, "").replace(",", ".")) >= 1)
-          fail(`area/${id} ${where}: break-ins "${t.word}" beside home burglary at or above the SA rate`);
       }
     }
     // Sprint 2, F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped nearby.
@@ -240,8 +241,13 @@ if (existsSync(areaDir)) {
     // The visitor caveat travels with the area: the embed carries it wherever the page does.
     if (/data-visitor/.test(page) && !/data-visitor/.test(embed))
       fail(`area/${id}/embed: the page carries the visitor caveat but the embed does not`);
-    if (embed && /score-word/.test(embed) && /Nationally:/.test(page) && !/Nationally:/.test(text(embed)))
-      fail(`area/${id}/embed: no "Nationally:" line beside the crime ratings`);
+    for (const t of [...tiles(embed), ...tiles(report)])
+      if (
+        t.label === "Violent crime" &&
+        /SA rate/.test(t.word) &&
+        !/(fifth|half|middle) of precincts/.test(t.body)
+      )
+        fail(`area/${id}: violent crime "${t.word}" without where it falls among precincts`);
     // The schools gate: a withheld schools rating is never undercut by a pass-rate comparison.
     const all = text(page) + text(report);
     if (
@@ -326,7 +332,7 @@ if (bramleyReport && !/data-clinic-outside/.test(bramleyReport))
   fail("bramley report: no line reconciling 0 mapped clinics with the nearest clinic (F1)");
 for (const id of ["bramley", "sea-point", "sandton"]) {
   const r = read(`area/${id}/report/index.html`);
-  if (r && (/, change<\/th>/.test(r) || !/<th class="r">[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
+  if (r && (/, change<\/th>/.test(r) || !/<th[^>]* class="r"[^>]*>[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
     fail(`${id} report: a partial-year change column without its comparison window`);
 }
 

@@ -392,7 +392,7 @@ export const TRUTH_GATES: TruthGate[] = [
           const t = tile(ctx, id, "violent");
           return (
             !/^Recorded/.test(t.note ?? "") ||
-            !/Nationally: (among|below|around|above) (the )?/.test((t.lines ?? []).join(" "))
+            !/(fifth|half|middle) of precincts/.test((t.lines ?? []).join(" "))
           );
         })
         .map(([id]) => id),
