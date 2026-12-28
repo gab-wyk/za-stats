@@ -138,7 +138,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="worldpop",
         topic="Where people live",
-        what="People and age groups near a spot, and the population density map",
+        what="People and age groups near a spot, and the map of people per km²",
         publisher="WorldPop (R2025A constrained estimates, 100 m)",
         url="https://www.worldpop.org",
         licence="CC BY 4.0",
@@ -151,8 +151,8 @@ REGISTRY: tuple[Source, ...] = (
     ),
     Source(
         key="supr-ntl",
-        topic="Night-time activity",
-        what="Night-time light around each spot and the night-light map",
+        topic="Night lights",
+        what="Night lights around each spot and on the map",
         publisher="MindEarth SUPR-NTL",
         url="https://mindearth.ch",
         licence="CC BY 4.0",
@@ -165,8 +165,8 @@ REGISTRY: tuple[Source, ...] = (
     # ---------------------------------------------------------------- places
     Source(
         key="osm",
-        topic="Amenities and services nearby",
-        what="Shops, services and amenities near a spot and per area, police station pins, distances and drive times",
+        topic="Shops and other places",
+        what="Places near a spot and in each precinct, police stations, distances and drive times",
         publisher="© OpenStreetMap contributors (extract by Geofabrik)",
         url="https://www.openstreetmap.org/copyright",
         licence="ODbL 1.0",
@@ -190,7 +190,7 @@ REGISTRY: tuple[Source, ...] = (
         key="place-names",
         topic="Place names",
         # The one topic with two sources, by the owner's choice (2026-12-18).
-        what="Town, suburb and village names in each area: OpenStreetMap first, GeoNames for the villages it lacks",
+        what="Town, suburb and village names in each precinct: OpenStreetMap first, GeoNames for the villages it lacks",
         publisher="© OpenStreetMap contributors and GeoNames",
         url="https://www.geonames.org",
         licence="OpenStreetMap: ODbL 1.0. GeoNames: CC BY 4.0",
@@ -237,7 +237,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="dbe",
         topic="Schools",
-        what="Schools per area and their matric results",
+        what="Schools in each precinct and their matric results",
         publisher="Department of Basic Education, EMIS masterlist and NSC school performance report",
         url="https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx",
         licence="Government public data; attribution to DBE",
@@ -277,7 +277,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="ghs",
         topic="What residents report",
-        what="How residents rate their area, per province and metro",
+        what="What households say about services, for each province and metro",
         publisher="Statistics South Africa, General Household Survey",
         url="https://www.statssa.gov.za/?page_id=1854&PPN=P0318",
         licence="Stats SA public data; attribution to Stats SA",
@@ -304,7 +304,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="iec",
         topic="Elections",
-        what="Ward results for local and national elections, and each precinct's share of them",
+        what="Ward results for local and national elections, and each precinct’s share of them",
         publisher="Electoral Commission of South Africa (IEC)",
         url="https://www.elections.org.za",
         licence="Public results; attribution to the IEC",
@@ -317,7 +317,7 @@ REGISTRY: tuple[Source, ...] = (
     ),
     Source(
         key="blue-drop",
-        topic="Tap water quality",
+        topic="Drinking-water score",
         what="Blue Drop score of the council that supplies the water",
         publisher="Department of Water and Sanitation, Blue Drop report",
         url="https://ws.dws.gov.za",
@@ -345,7 +345,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="satpm",
         topic="Air pollution",
-        what="Fine-particle (PM2.5) air pollution per area",
+        what="Fine dust (PM2.5) in the air of each precinct",
         publisher="Washington University ACAG, SatPM2.5",
         url="https://www.satpm.org",
         licence="CC BY 4.0",
@@ -371,7 +371,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="jrc-flood",
         topic="River flooding",
-        what="Share of each area in the 1-in-100-year river flood zone",
+        what="Share of each precinct in the 1-in-100-year river flood zone",
         publisher="JRC Global River Flood Hazard Maps v2.1, Copernicus Emergency Management Service",
         url="https://data.jrc.ec.europa.eu",
         licence="Copernicus / JRC open licence (attribution)",
@@ -384,7 +384,7 @@ REGISTRY: tuple[Source, ...] = (
     Source(
         key="ookla",
         topic="Internet speed",
-        what="Fixed and mobile internet speeds per area",
+        what="Fixed and mobile internet speeds in each precinct",
         publisher="Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps",
         url="https://github.com/teamookla/ookla-open-data",
         licence="CC BY-NC-SA 4.0: non-commercial use only",
