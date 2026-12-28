@@ -49,20 +49,19 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
     </p>
     <ul>
       <li>
-        <strong>Address search</strong> sends the address you type to
+        <strong>Address search</strong> sends the address you type to{" "}
         <a href="https://nominatim.openstreetmap.org">OpenStreetMap Nominatim</a> (OpenStreetMap Foundation,
         UK) to find where it is. Typing a suburb or town name is answered on the page and sends nothing. See
-        the
-        <a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF privacy policy</a>.
+        the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF privacy policy</a>.
       </li>
       <li>
-        <strong>Maps</strong> load street tiles, labels and fonts from
+        <strong>Maps</strong> load street tiles, labels and fonts from{" "}
         <a href="https://openfreemap.org">OpenFreeMap</a> and terrain tiles from the AWS Open Data terrain
         tiles (Amazon S3), only when you open or scroll to a map. Like any web request, these reveal your IP
         address and the map area shown to those services.
       </li>
       <li>
-        <strong>Routes</strong> send the spot you picked, and where the route goes, to the
+        <strong>Routes</strong> send the spot you picked, and where the route goes, to the{" "}
         <a href="https://routing.openstreetmap.de/about.html">FOSSGIS routing server</a> (Germany), which
         works out the drive or the walk on OpenStreetMap roads.
       </li>
@@ -71,7 +70,7 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
         page's address and title. Nothing is sent unless you press it, and it carries nothing about you.
       </li>
       <li>
-        Our pages are hosted on GitHub Pages, which keeps standard server logs (IP address, page, time) under
+        Our pages are hosted on GitHub Pages, which keeps standard server logs (IP address, page, time) under{" "}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           GitHub's privacy statement
         </a>
@@ -118,7 +117,7 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
     <p>
       Under the Protection of Personal Information Act you may ask what personal information we hold about
       you, have it corrected or deleted, and object to its use.{" "}
-      {party ? `Ask ${party.name} at ${party.contact}.` : ""} You may also complain to the
+      {party ? `Ask ${party.name} at ${party.contact}.` : ""} You may also complain to the{" "}
       <a href="https://inforegulator.org.za">Information Regulator</a>.
     </p>
 

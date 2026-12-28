@@ -20,6 +20,9 @@ const BAD = [
   /% of (SA )?areas\b/,
   /\b(Better|Worse) than \d+%/,
   /\b(this|other|all|similar|rated) areas?\b(?=[^<>]*<)/i,
+  // A line break in the source is not a space on the page: "to{" "}" before a link, or the words run into it.
+  /[\p{L}\d,;:]<a[\s>]/u,
+  /<\/a>[\p{L}\d]/u,
 ];
 let pages = 0;
 const hits = [];
