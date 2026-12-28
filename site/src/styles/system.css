@@ -50,6 +50,7 @@
 
   /* Shape */
   --control: 2.75rem;
+  --bar: 0.625rem;
   --radius: 0.5rem;
   --circle: 50%;
   --shadow: 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 12px rgba(0, 0, 0, 0.16);
@@ -63,8 +64,8 @@
   /* Data: lines on a chart */
   --series-1: #141414;
   --series-2: #b7801a;
-  --series-3: #3d5a80;
-  --series-4: #7a4fb0;
+  --series-3: #2563b0;
+  --series-4: #a8324a;
   --series-muted: #8a8a8a;
 
   /* Data: map shading, lowest fifth to highest. lib/palette.ts repeats --ramp-crime for drawings

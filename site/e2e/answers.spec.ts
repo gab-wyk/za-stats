@@ -60,7 +60,10 @@ test("water leads with homes that went without, not with the quality score", asy
   await ready(page);
   const water = line(page, "Homes without water");
   await expect(water.locator(".mx-fact-value")).toHaveText(/^\d+ in 100$/);
-  await expect(water.locator(".mx-fact-sub")).toHaveText(/^Johannesburg in a year; quality \d+%$/);
+  await expect(water.locator(".mx-fact-sub")).toHaveText("In a year, all of Johannesburg");
+  // The score is in the topic.
+  await water.click();
+  await expect(page.locator('.mx-view[data-v="topic"]')).toContainText("Drinking-water score");
 });
 
 test("the drive is the same on the spot, its topic, the full profile and the comparison", async ({
@@ -73,7 +76,7 @@ test("the drive is the same on the spot, its topic, the full profile and the com
   await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(`${min} drive`);
   await page.goto("area/sea-point/?t=profile");
   const profile = page.locator('.mx-view[data-v="profile"]');
-  await expect(profile).toContainText("Drive to Cape Town CBD from this spot", { timeout: 15_000 });
+  await expect(profile).toContainText("from this spot, without traffic", { timeout: 15_000 });
   const times = (await profile.innerText()).match(/\b\d+ min\b/g) ?? [];
   expect(new Set(times)).toEqual(new Set([min]));
 
@@ -95,8 +98,9 @@ test("Johannesburg lists the precincts its residents live in, with each crime na
   for (const name of ["Ivory Park", "Rabie Ridge", "Orange Farm"])
     await expect(list.locator(".mx-area-name", { hasText: name })).toHaveCount(1);
   const alex = list.locator(".mx-area", { hasText: "Alexandra" });
-  await expect(alex).toContainText("Violent crime:");
-  await expect(alex).toContainText(/Home burglary [\d,]+×, theft from cars [\d,]+× the SA rate/);
+  await expect(alex).toContainText(
+    /Violent crime .+ SA rate.* · home burglary [\d,]+× · theft from cars [\d,]+×/,
+  );
 });
 
 for (const [w, h] of [
@@ -111,3 +115,23 @@ for (const [w, h] of [
       const over = await page.locator("#mx-scroll").evaluate((e) => e.scrollHeight - e.clientHeight);
       expect(over).toBeLessThanOrEqual(1);
     });
+
+test("a crime reads the same on the spot, its topic, the full profile and the comparison", async ({
+  page,
+}) => {
+  await page.goto("area/sea-point/");
+  await ready(page);
+  const cars = (await value(page, "Theft from cars")).replace(" SA rate", "");
+  for (const view of ["crime", "profile"]) {
+    await page.goto(`area/sea-point/?t=${view}`);
+    const list = page.locator(".mx-ratios > li");
+    await expect(list).toHaveCount(7, { timeout: 15_000 });
+    await expect(list.filter({ hasText: "Theft from cars" }).locator(".mx-ratio-x")).toHaveText(cars);
+    // One case is a count, not a multiple.
+    await expect(list.filter({ hasText: "Carjacking" }).locator(".mx-ratio-x")).toHaveText("1 case");
+    await expect(list.filter({ hasText: "Carjacking" }).locator(".mx-ratio-fill")).toHaveCount(0);
+  }
+  await page.goto("compare/?ids=sea-point,claremont");
+  const row = page.locator(".mx-cmp tr", { hasText: "Theft from cars, against the SA rate" });
+  await expect(row.locator("td").first()).toHaveText(cars, { timeout: 15_000 });
+});

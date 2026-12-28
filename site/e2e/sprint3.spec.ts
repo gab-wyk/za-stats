@@ -13,14 +13,15 @@ test("F9: Hamburg's 0 murders read as a count with plain words, never a rank or 
 }) => {
   await page.goto("./area/hamburg/?t=profile");
   const panel = page.locator('.mx-view[data-v="profile"]');
-  const row = panel.locator(".mx-fact", { hasText: /^Murder, 0 cases/ });
+  const row = panel.locator(".mx-ratios > li", { hasText: /^Murder/ });
   await expect(row).toContainText("Too few to compare", { timeout: 15_000 });
-  await expect(row).not.toContainText("×");
+  await expect(row).toContainText("0 cases");
+  await expect(row).not.toContainText(/×|%/);
   await page.goto("./area/hamburg/?t=crime");
-  await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(
-    "Too few cases to compare reliably with other precincts",
-    { timeout: 15_000 },
-  );
+  const topic = page.locator('.mx-view[data-v="topic"]');
+  await expect(topic.locator(".mx-ratios > li", { hasText: /^Murder/ })).toContainText("Too few to compare", {
+    timeout: 15_000,
+  });
 });
 
 const pdfPages = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
@@ -30,7 +31,7 @@ test("reports with the longer F9 notes still print on exactly two A4 pages", asy
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "PDF printing needs Chromium");
-  // Hamburg, Fraserburg and Van Reenen: 0, 4 and 3 murders, each "too few cases to compare reliably".
+  // Hamburg, Fraserburg and Van Reenen: 0, 4 and 3 murders, each "too few to compare".
   const ids = ["hamburg", "fraserburg", "van-reenen"];
   for (const id of ids) {
     await page.goto(`./area/${id}/report/`);

@@ -732,56 +732,87 @@ body.app-map {
 .mx-fig-standing {
   color: var(--ink-2);
 }
+/* Crimes against the SA rate, and parties by share: a name, a bar, a figure. */
 .mx-ratios,
 .mx-parties {
-  display: grid;
-  gap: var(--s2);
   padding: 0;
   list-style: none;
 }
-.mx-ratios li,
-.mx-parties li {
+.mx-ratios > li,
+.mx-parties > li,
+.mx-ratio-axis {
   display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 4rem;
-  gap: var(--s3);
+  grid-template-columns: 7.5rem minmax(0, 1fr) 4rem;
+  column-gap: var(--s3);
   align-items: center;
+  margin: 0;
   line-height: var(--tight);
+}
+.mx-ratios > li,
+.mx-parties > li {
+  padding: var(--s2) 0;
+}
+.mx-ratios > li + li {
+  border-top: 1px solid var(--line);
 }
 .mx-ratio-bar,
 .mx-party-bar {
   position: relative;
-  height: 0.75rem;
+  height: var(--bar);
 }
-.mx-party-bar {
-  background: var(--fill);
+/* The SA rate, down the middle of every row. */
+.mx-ratio-bar::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--s1));
+  bottom: calc(-1 * var(--s1));
+  left: 50%;
+  width: 1px;
+  background: var(--ink);
 }
 .mx-ratio-bar > *,
 .mx-party-bar > * {
   position: absolute;
   top: 0;
   bottom: 0;
-}
-.mx-ratio-mid {
-  left: 50%;
-  top: -0.25rem;
-  bottom: -0.25rem;
-  width: 1px;
-  background: var(--ink);
-}
-.mx-ratio-bar .up {
-  background: var(--poor-fill);
-}
-.mx-ratio-bar .down {
-  background: var(--good-fill);
-}
-.mx-party-bar > * {
-  left: 0;
   background: var(--ink-2);
+}
+/* A bar that runs off the scale ends in a slant; the figure beside it gives the value. */
+.mx-ratio-bar > .cut-right {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--bar)) 100%, 0 100%);
+}
+.mx-ratio-bar > .cut-left {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--bar) 100%);
 }
 .mx-ratio-x,
 .mx-party-pct {
   font-weight: var(--bold);
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.mx-ratio-note,
+.mx-ratio-axis {
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-ratio-note {
+  grid-column: 1 / -1;
+  margin-top: var(--s1);
+}
+.mx-ratio-note + .mx-ratio-note {
+  margin-top: 0;
+}
+.mx-ratios + .mx-ratio-axis {
+  margin-top: var(--s1);
+}
+.mx-ratio-axis > * {
+  grid-area: 1 / 2;
+}
+.mx-ratio-axis > :nth-child(2) {
+  color: var(--ink);
+  text-align: center;
+}
+.mx-ratio-axis > :last-child {
   text-align: right;
 }
 .mx-poi {
