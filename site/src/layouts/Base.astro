@@ -40,7 +40,10 @@ const noindex =
 const fullTitle =
   title === "za-stats"
     ? "za-stats: recorded crime, schools and services for any spot in South Africa"
-    : `${title} | za-stats`;
+    : // A title that already names the site is the whole title: a printed page's becomes its file name.
+      title.endsWith(", za-stats")
+      ? title
+      : `${title} | za-stats`;
 const metaDescription = clip(description);
 const image = new URL(/^https?:/.test(ogImage) ? ogImage : url(ogImage), Astro.site).href;
 const imageAlt =

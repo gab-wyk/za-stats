@@ -45,7 +45,6 @@ export interface VerdictFacts {
 
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const per = (v: number) => num(v, v < 10 ? 1 : 0);
 
 /** "1.9× the SA rate", or "3 cases" when too few for a rate. */
 function against(c: CrimeRatio): string {
@@ -86,27 +85,33 @@ function standoutSentence(f: VerdictFacts): string {
   if (!s || !s.national) return "";
   // Already named, with its ratio, in the safety sentence.
   if (f.property?.ratios?.length && /^(home burglary|theft from cars)$/.test(s.crime)) return "";
+  // The figure the safety sentence led with.
+  if (f.violent?.headline?.label === s.crime) return "";
   const ratio = s.rate / s.national;
   const cases =
     s.count !== undefined
       ? ` (${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""})`
       : "";
-  if (ratio >= 1.5)
-    return `${cap(s.crime)} stands out at ${per(s.rate)} per 100 000 residents${cases}, ${num(ratio, ratio < 10 ? 1 : 0)} times the national rate.`;
-  // F6: a count is set against a count, a rate against a rate, never a count against a rate.
+  if (ratio >= 1.5) return `${cap(s.crime)} is ${ratioText(ratio)} the SA rate${cases}.`;
+  if (ratio > 0.5) return "";
+  // F6: a count is set against a count, never against a rate.
   const expect = f.population ? (s.national * f.population) / 1e5 : null;
   const atNational =
     expect !== null
-      ? `the national rate of ${per(s.national)} per 100 000 residents would mean about ${num(expect, expect < 2 ? 1 : 0)} for its ${num(Math.round(f.population! / 100) * 100)} residents`
-      : null;
-  if (ratio <= 0.5)
-    return s.count === 0
-      ? `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}${atNational ? `; ${atNational}` : ""}.`
-      : s.count !== undefined && s.count < 10 && atNational
-        ? // Too few cases for a rate worth quoting: the count against the count the national rate implies.
-          `${num(s.count)} ${s.crime === "murder" ? (s.count === 1 ? "murder was" : "murders were") : s.count === 1 ? `case of ${s.crime} was` : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}, where ${atNational}.`
-        : `${cap(s.crime)} in ${f.name}: ${per(s.rate)} per 100 000 residents${cases}, against ${per(s.national)} nationally.`;
-  return "";
+      ? `; at the SA rate, a precinct of its size would have about ${num(expect, expect < 2 ? 1 : 0)}`
+      : "";
+  const when = s.year ? ` in ${s.year}` : "";
+  if (s.count === 0)
+    return `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${when}${atNational}.`;
+  if (s.count !== undefined && s.count < MIN_CASES_FOR_RATIO) {
+    // Too few cases for a rate worth quoting: the count against the count the SA rate implies.
+    const what =
+      s.crime === "murder"
+        ? `${num(s.count)} ${s.count === 1 ? "murder" : "murders"}`
+        : `${num(s.count)} ${s.count === 1 ? "case" : "cases"} of ${s.crime}`;
+    return `${f.name} recorded ${what}${when}${atNational}.`;
+  }
+  return `${cap(s.crime)} in ${f.name} is ${ratioText(ratio)} the SA rate${cases}.`;
 }
 
 /** Other facts, strongest first; only the clearly unusual ones make the verdict. */
@@ -149,7 +154,7 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
       });
     else if (pct < 15)
       out.push({
-        text: `Only ${num(total)} everyday places (${what}) are mapped in ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
+        text: `Only ${num(total)} everyday ${total === 1 ? "place" : "places"} (${what}) ${total === 1 ? "is" : "are"} mapped in ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
         strength: 45 - pct,
       });
   }
@@ -183,7 +188,7 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
 
 export function verdict(f: VerdictFacts): string {
   if (f.status === "no_data")
-    return `SAPS publishes no crime figures for ${f.name}, so there is no crime rate to give.${
+    return `SAPS publishes no crime figures for ${f.name}.${
       f.neighbourName ? ` Crime here is probably recorded at ${f.neighbourName}.` : ""
     }`;
   if (f.status === "too_small") {
@@ -201,7 +206,7 @@ export function verdict(f: VerdictFacts): string {
     );
   if (!f.violent && f.total)
     out.push(
-      `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no census count of its residents yet, so there is no rate per resident.`,
+      `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no rate per resident yet.`,
     );
   out.push(safetySentence(f), standoutSentence(f));
   // Three sentences at most: the reader came for a short answer.

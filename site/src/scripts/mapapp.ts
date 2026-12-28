@@ -2588,6 +2588,11 @@ export async function initMapApp(): Promise<void> {
         `${d.name} police precinct, ${d.muni ? `${d.muni}, ` : ""}${d.province}${d.population ? ` · ${num(Math.round(d.population / 100) * 100)} residents (Census 2022)` : ""}`,
       ),
     );
+    const actions = el("div", "mx-actions");
+    const print = el("a", "btn", "Print or save as PDF");
+    print.href = `${areaUrl(d.id)}report/`;
+    actions.append(print);
+    v.append(actions);
     /** Crime, travel and the council open with a sentence; elsewhere the figures come first and the note after. */
     const section = (title: string, lede: string | null, list: Fig[], noteAfter = false) => {
       if (!lede && !list.length) return;

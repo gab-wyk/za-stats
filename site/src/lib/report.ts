@@ -1,17 +1,19 @@
 /**
- * Build-time helpers for the printable area report (pages/area/[id]/report.astro): where each key
- * figure sits among all areas, the strengths and watch-outs drawn from them, practical questions
- * to check in person, and a small locator map drawn as plain SVG so it prints without tiles.
+ * Build-time helpers for the printable summary (pages/area/[id]/report.astro): its fact lines, the
+ * changes in its crime table, practical questions to check in person, and a small map drawn as plain
+ * SVG so it prints without tiles.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { measureOf, shareBelow, spreadOf } from "./dist";
-import type { KeyNum } from "./living";
+import { measureOf, shareBelow, spreadOf, standing } from "./dist";
+import { noteOf, type Fact } from "./glance";
+import { driveTime, type KeyNum } from "./living";
 import { polylabel } from "./polylabel";
-import { amenityKinds, getScorecards, type Scorecard } from "./scores";
-import type { areaTopics } from "./topics";
+import { getScorecards, hubInside, type Scorecard } from "./scores";
 import { num } from "./format";
-import { displayName, shareText } from "./scale";
+import { displayName, MIN_CASES_FOR_RATIO, shareText } from "./scale";
+import { CRIME_FILLS, WHITE } from "./palette";
+import { fifthFill } from "./thumb";
 import type { Station } from "./types";
 
 /** A key figure placed among all areas. pos: share of areas with a lower figure (0-100). */
@@ -30,7 +32,7 @@ export function place(k: KeyNum): PlacedFig {
   if (!sp) return blank;
   const m = measureOf(k.dist);
   const pos = Math.max(1, Math.min(99, shareBelow(sp, k.v)));
-  const text = shareText(pos, m.of ?? "precincts", m.words);
+  const text = standing(k.dist, k.v)?.text ?? shareText(pos, m.of ?? "precincts", m.words);
   if (m.better === null) return { ...k, pos, better: null, text, tone: "fair" };
   const better = Math.round(m.better === "high" ? pos : 100 - pos);
   return {
@@ -40,6 +42,101 @@ export function place(k: KeyNum): PlacedFig {
     text,
     tone: better >= 60 ? "good" : better <= 40 ? "poor" : "fair",
   };
+}
+
+/**
+ * A key figure as a fact line. Its label carries where and when after the first comma or in brackets
+ * ("Bills collected, Cape Town, 2025"): the measure stays on the line, the rest goes under it with the rank.
+ */
+export function factOf(k: KeyNum): Fact {
+  const at = k.label.search(/, | \(/);
+  const label = at < 0 ? k.label : k.label.slice(0, at);
+  const rest =
+    at < 0
+      ? ""
+      : k.label
+          .slice(at)
+          .replace(/^, /, "")
+          .replace(/^ \((.*)\)$/, "$1");
+  return {
+    key: k.dist ?? k.label,
+    label,
+    value: k.value,
+    note: noteOf(
+      rest.replace(/^[a-z]/, (c) => c.toUpperCase()),
+      k.note ?? place(k).text,
+    ),
+  };
+}
+
+const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
+
+/** Getting around: the drive to the nearest business centre, the hospital, and a station or shops when there is no drive. */
+export function travelFacts(s: Station): Fact[] {
+  const out: Fact[] = [];
+  const c = s.living?.commute;
+  const drive = c?.hub && !hubInside(s) ? c : null;
+  if (drive)
+    out.push({
+      key: "commute",
+      label: `Drive to ${drive.hub}`,
+      value: driveTime(drive.min),
+      note: noteOf("Without traffic, from the precinct’s centre", standing("commute", drive.min)?.text),
+    });
+  const near = (key: string) => s.access?.find((a) => a.key === key);
+  const hospital = near("hospital");
+  if (hospital)
+    out.push({
+      key: "hospital",
+      label: "Nearest hospital",
+      value: km(hospital.km),
+      note: noteOf(hospital.name, standing("hospital", hospital.km)?.text),
+    });
+  const rail = near("rail");
+  const other = drive ? undefined : rail && rail.km <= 30 ? rail : near("mall");
+  if (other)
+    out.push({
+      key: other.key,
+      label: other.key === "rail" ? "Nearest train station" : "Nearest shopping centre",
+      value: km(other.km),
+      note: noteOf(other.name),
+    });
+  return out;
+}
+
+/** The ten-year direction in plain words: rising or falling, never better or worse. */
+const TREND_WORDS: Record<string, string> = {
+  Improving: "Falling",
+  Worsening: "Rising",
+  "Easing lately": "Falling lately",
+};
+export function trendFact(card: Scorecard): Fact | null {
+  const d = card.direction;
+  return d
+    ? { key: "direction", label: "Crime trend", value: TREND_WORDS[d.word] ?? d.word, note: noteOf(d.detail) }
+    : null;
+}
+
+/** A change in a table cell: whole %, or the two counts when either is under 10 cases. */
+export function changeCell(before: number | null | undefined, now: number | null | undefined): string {
+  if (before === null || before === undefined || now === null || now === undefined) return "–";
+  if (before < MIN_CASES_FOR_RATIO || now < MIN_CASES_FOR_RATIO)
+    return before === now ? "No change" : `${num(before)}, then ${num(now)}`;
+  const pct = Math.round((now / before - 1) * 100);
+  return pct === 0 ? "No change" : `${pct > 0 ? "+" : "−"}${num(Math.abs(pct))}%`;
+}
+
+/** At most this long, the opening paragraph runs to three lines. */
+const OPENING = 280;
+/**
+ * The verdict cut to three lines. Its first sentences say what the page is about; the later ones repeat a
+ * figure that has its own line further down, so the last of those go first.
+ */
+export function opening(text: string): string {
+  const parts = text.split(/(?<=[^.\s]{3}\.)\s+(?=[A-Z0-9])/);
+  const keep = Math.max(1, parts.findIndex((x) => x.startsWith("Recorded violent crime")) + 1);
+  while (parts.length > keep && parts.join(" ").length > OPENING) parts.pop();
+  return parts.join(" ");
 }
 
 export interface Point {
@@ -176,7 +273,7 @@ const QUESTIONS: Record<string, string> = {
   property:
     "Ask what security the home has (gates, alarm, off-street parking) and how many break-ins the street has had this year.",
   "rate-burglary": "Ask how many break-ins the street has had this year, and what security the home has.",
-  "rate-car-theft": "Check for off-street or secure parking: theft from cars is the main crime here.",
+  "rate-car-theft": "Check for off-street or secure parking.",
   direction: "Ask neighbours or the local community policing forum what has changed in the last year or two.",
   convenience: "Time the trip to the nearest shops, clinic and school without a car.",
   commute: "Do the trip to work at rush hour: the figure here assumes no traffic.",
@@ -235,10 +332,10 @@ export interface MapShape {
   id: string;
   d: string;
   self: boolean;
-  tone: "good" | "fair" | "poor" | "none";
-  label: { x: number; y: number; name: string } | null;
-  /** Projected size of the largest part, to rank labels. */
-  size: number;
+  /** Its fifth of all precincts by violent crime per resident; null when it has no figure. */
+  fill: string | null;
+  /** The colour it stands on (its halo), whether that is dark, and whether it is set at the larger size. */
+  label: { x: number; y: number; name: string; ground: string; dark: boolean; big: boolean } | null;
 }
 export interface ReportMap {
   w: number;
@@ -249,10 +346,10 @@ export interface ReportMap {
 }
 
 /**
- * The area and everything around it, shaded by violent crime. Equirectangular projection scaled by
- * cos(latitude), which is accurate enough at this size.
+ * The area and everything around it, in fifths of violent crime per resident. Equirectangular projection
+ * scaled by cos(latitude), which is accurate enough at this size. One unit is a quarter of a millimetre on paper.
  */
-export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
+export function reportMap(s: Station, w = 344, h = 268): ReportMap | null {
   const all = areaFeatures();
   const me = all.find((f) => f.properties.id === s.id);
   if (!me) return null;
@@ -283,6 +380,8 @@ export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
   const cards = getScorecards();
   const neighbours = new Set(s.neighbours.map((n) => n.id));
   const shapes: MapShape[] = [];
+  const named: Named[] = [];
+  const grounds = new Map<string, Ring[]>();
   for (const f of all) {
     const ps = polys(f);
     const hit = ps.some((p) =>
@@ -303,43 +402,43 @@ export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
     // Polygons that wrap the frame without a vertex inside it still count when they hold its centre.
     if (!inView && !ps.some((p) => inside([cx, cy], p[0]!))) continue;
     const self = f.properties.id === s.id;
-    const v = cards.get(f.properties.id)?.violent;
-    const tone = v ? (v.tone === "good" ? "good" : v.tone === "poor" ? "poor" : "fair") : "none";
-    let label: MapShape["label"] = null;
+    const fill = fifthFill(cards.get(f.properties.id)?.violent?.pct);
+    grounds.set(
+      f.properties.id,
+      ps.map((p) => p[0]!.map(([x, y]) => [Number(px(x)), Number(py(y))])),
+    );
     const biggest = ps.reduce((a, b) => (ringArea(b[0]!) > ringArea(a[0]!) ? b : a));
-    const size = ringArea(biggest[0]!);
     if (self || neighbours.has(f.properties.id)) {
-      f.properties.name = displayName(f.properties.id, f.properties.name);
       const [lx, ly] = polylabel(biggest as [number, number][][]);
-      const X = Number(px(lx));
-      const Y = Number(py(ly));
-      if (X > 20 && X < w - 20 && Y > 10 && Y < h - 10) label = { x: X, y: Y, name: f.properties.name };
+      named.push({
+        id: f.properties.id,
+        name: displayName(f.properties.id, f.properties.name),
+        self,
+        size: self ? NAME_PX : LABEL_PX,
+        area: ringArea(biggest[0]!),
+        at: [Number(px(lx)), Number(py(ly))],
+        rings: ps.flat().map((r) => r.map(([x, y]) => [Number(px(x)), Number(py(y))])),
+      });
     }
-    shapes.push({ id: f.properties.id, d, self, tone, label, size });
+    shapes.push({ id: f.properties.id, d, self, fill, label: null });
   }
-  // Drop labels that would overlap one already placed: the area's own first, then larger areas.
-  // The scale bar, bottom left (about a fifth of the width plus "20 km"), is placed first.
-  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [
-    { x0: 0, x1: w * 0.28 + 45, y0: h - 22, y1: h },
-  ];
-  for (const sh of [...shapes].sort((a, b) => Number(b.self) - Number(a.self) || b.size - a.size)) {
-    if (!sh.label) continue;
-    // Generous glyph widths (13 px serif bold, 8.5 px sans) plus the white halo, so wide names such as
-    // "Ngqamakhwe" never print into the area's own name.
-    const half = (sh.label.name.length * (sh.self ? 8 : 5.3)) / 2 + 3;
-    const tall = sh.self ? 9 : 6;
-    // The area's own name is never dropped: it slides in from the frame's edge instead.
-    if (sh.self) sh.label = { ...sh.label, x: Math.min(Math.max(sh.label.x, half + 2), w - half - 2) };
-    const box = {
-      x0: sh.label.x - half,
-      x1: sh.label.x + half,
-      y0: sh.label.y - tall,
-      y1: sh.label.y + tall,
+  // The scale bar, bottom left (about a fifth of the width plus "20 km"), has its place first; then the
+  // precinct's own name, then its neighbours', larger ones first. A name with no free place is left out.
+  const placed: Box[] = [{ x0: 0, x1: w * 0.28 + 45, y0: h - 24, y1: h }];
+  const own = named.find((n) => n.self)!.rings;
+  for (const n of named.sort((a, b) => Number(b.self) - Number(a.self) || b.area - a.area)) {
+    const at = seat(n, own, placed, w, h);
+    if (!at) continue;
+    placed.push(boxAt(at, n));
+    const on = shapes.find((sh) => grounds.get(sh.id)!.some((r) => inside(at, r)));
+    shapes.find((sh) => sh.id === n.id)!.label = {
+      x: at[0],
+      y: at[1],
+      name: n.name,
+      ground: !on ? WHITE : (on.fill ?? WHITE),
+      dark: CRIME_FILLS.indexOf(on?.fill ?? "") >= 3,
+      big: n.size > LABEL_PX,
     };
-    const outside = box.x0 < 2 || box.x1 > w - 2 || box.y0 < 2 || box.y1 > h - 2; // would be cut by the frame
-    if (outside || placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0))
-      sh.label = null;
-    else placed.push(box);
   }
   // Draw the area itself last so its outline sits on top.
   shapes.sort((a, b) => Number(a.self) - Number(b.self));
@@ -351,6 +450,131 @@ export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
   const mag = 10 ** Math.floor(Math.log10(target));
   const km = [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= target * 0.6) ?? mag * 10;
   return { w, h, shapes, bar: { px: (km / kmAcross) * w, km } };
+}
+
+interface Named {
+  id: string;
+  name: string;
+  self: boolean;
+  /** Its size in drawing units, and its ground's, to rank names. */
+  size: number;
+  area: number;
+  /** The middle of its widest part, and every outline it has (islands and holes too), in drawing units. */
+  at: [number, number];
+  rings: Ring[];
+}
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/** The names' sizes in drawing units: --chart-name and --chart in styles/paper.css. */
+const NAME_PX = 14;
+const LABEL_PX = 11;
+/** Libre Franklin's widths, in hundredths of the size, rounded up a little. */
+export function textWidth(text: string, size: number, bold = false): number {
+  let sum = 0;
+  for (const c of text)
+    sum += /[ijl'’.,]/.test(c)
+      ? 25
+      : /[ I()]/.test(c)
+        ? 28
+        : /[0-9]/.test(c)
+          ? 66
+          : /[frtJ-]/.test(c)
+            ? 41
+            : /[szackvxy]/.test(c)
+              ? 55
+              : /[mMwW]/.test(c)
+                ? 92
+                : /[A-Z]/.test(c)
+                  ? 71
+                  : 61;
+  return (sum * size * (bold ? 1.03 : 1)) / 100;
+}
+
+function boxAt([x, y]: [number, number], n: Named): Box {
+  const half = textWidth(n.name, n.size, n.self) / 2 + 3;
+  const tall = n.size * 0.62;
+  return { x0: x - half, x1: x + half, y0: y - tall, y1: y + tall };
+}
+const meet = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+/** Points every three units along an outline, near enough together that no text fits between them. */
+function dotsOf(rings: Ring[], w: number, h: number): Ring {
+  if (rings.length > 1) return rings.flatMap((r) => dotsOf([r], w, h));
+  const ring = rings[0] ?? [];
+  const out: Ring = [];
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, ay] = ring[i - 1]!;
+    const [bx, by] = ring[i]!;
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let k = 0; k < steps; k++) {
+      const x = ax + ((bx - ax) * k) / steps;
+      const y = ay + ((by - ay) * k) / steps;
+      if (x > -5 && x < w + 5 && y > -5 && y < h + 5) out.push([x, y]);
+    }
+  }
+  return out;
+}
+/** Inside a shape with holes: within an odd number of its outlines. */
+const within = (at: [number, number], rings: Ring[]) => rings.filter((r) => inside(at, r)).length % 2 === 1;
+const crosses = (dots: Ring, b: Box) => dots.some(([x, y]) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
+
+/**
+ * Where a name goes: wholly inside its own ground as near its middle as it fits; else, for the precinct itself,
+ * just outside its outline, and for a neighbour over its own middle as long as it stays off the precinct's outline.
+ */
+function seat(n: Named, own: Ring[], placed: Box[], w: number, h: number): [number, number] | null {
+  const edge = dotsOf(n.rings, w, h);
+  const bold = dotsOf(own, w, h);
+  const free = (at: [number, number]) => {
+    const b = boxAt(at, n);
+    return b.x0 >= 3 && b.x1 <= w - 3 && b.y0 >= 3 && b.y1 <= h - 3 && !placed.some((p) => meet(p, b)) && b;
+  };
+  const spots: { at: [number, number]; far: number }[] = [];
+  for (let dy = -90; dy <= 90; dy += 5)
+    for (let dx = -90; dx <= 90; dx += 5)
+      spots.push({ at: [n.at[0] + dx, n.at[1] + dy], far: Math.hypot(dx, dy * 1.5) });
+  spots.sort((a, b) => a.far - b.far);
+  // The precinct's own name is set smaller before it leaves its ground.
+  for (const size of n.self ? [NAME_PX, LABEL_PX] : [LABEL_PX]) {
+    n.size = size;
+    for (const { at } of spots) {
+      const b = free(at);
+      if (b && within(at, n.rings) && !crosses(edge, b)) return at;
+    }
+  }
+  if (!n.self) {
+    // Its ground is narrower than its name: over its own border is fine, over the bold outline is not.
+    for (const { at, far } of spots) {
+      if (far > 45) break;
+      const b = free(at);
+      if (b && within(at, n.rings) && !crosses(bold, b) && !within(at, own)) return at;
+    }
+    return null;
+  }
+  n.size = NAME_PX;
+  const main = n.rings.reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a));
+  const xs = main.map((p) => p[0]);
+  const ys = main.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const cx = (x0 + x1) / 2;
+  const out: [number, number][] = [];
+  for (let gap = 14; gap <= 40; gap += 4)
+    for (const dx of [0, -20, 20, -40, 40]) out.push([cx + dx, y0 - gap], [cx + dx, y1 + gap]);
+  const half = textWidth(n.name, NAME_PX, true) / 2 + 8;
+  for (let dy = 0; dy <= 40; dy += 10)
+    for (const y of [(y0 + y1) / 2 - dy, (y0 + y1) / 2 + dy]) out.push([x1 + half, y], [x0 - half, y]);
+  const clear = out.find((at) => {
+    const b = free(at);
+    return b && !crosses(bold, b);
+  });
+  if (clear) return clear;
+  // Never without its name: over its own middle, slid in from the frame's edge.
+  const wide = half - 2;
+  return [Math.min(Math.max(n.at[0], wide), w - wide), Math.min(Math.max(n.at[1], 14), h - 34)];
 }
 
 function ringArea(r: Ring): number {
@@ -389,51 +613,4 @@ export function healthOutside(s: Station): string | null {
   if ((c.count ?? 0) > 0)
     return `${num(c.count)} ${c.count === 1 ? "clinic is" : "clinics are"} mapped inside the precinct under a tag this count leaves out; the nearest, ${c.nearest}, is ${km} from the centre.`;
   return `No clinic or hospital is mapped inside the boundary; the nearest mapped clinic, ${c.nearest}, is ${km} from the centre, outside the precinct.`;
-}
-
-/**
- * Every figure placed among South Africa's areas, as the report and the area page weigh them for strengths and
- * watch-outs: the safety figures, the people-and-place figures, then each topic's. One list, so both pages pick
- * the same points.
- */
-export function standOutFigs(s: Station, t: ReturnType<typeof areaTopics>): PlacedFig[] {
-  const pop = s.area?.population ?? null;
-  return [
-    ...t.safetyNums.map((k) =>
-      place({ ...k, label: k.label.replace(/, (up \d+%|down \d+%|no change)$/, "") }),
-    ),
-    ...(pop
-      ? [
-          place({
-            value: num(Math.round(pop / 100) * 100),
-            label: "Residents (Census 2022)",
-            dist: "residents",
-            v: pop,
-          }),
-        ]
-      : []),
-    ...(s.area?.density
-      ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
-      : []),
-    ...t.livingNums.filter((k) => !k.label.startsWith("Residents")).map(place),
-    ...t.schoolFigs.map(place),
-    ...t.envNums.slice(0, 3).map(place),
-    ...t.svcNums.slice(0, 3).map(place),
-    ...t.councilNums.map(place),
-  ];
-}
-
-/** The strengths and watch-outs for an area: the report's and the area page's "What stands out". */
-export function standOut(s: Station, t: ReturnType<typeof areaTopics>, n: number) {
-  return highlights(t.card, standOutFigs(s, t), n, amenityKinds(s));
-}
-
-/** The key figures as one neutral list: the furthest from the national middle first, no strengths or warnings. */
-export function keyPoints(h: { good: Point[]; watch: Point[] }, n: number): Point[] {
-  const out: Point[] = [];
-  for (let i = 0; out.length < n && (i < h.watch.length || i < h.good.length); i++) {
-    if (h.watch[i]) out.push(h.watch[i]!);
-    if (out.length < n && h.good[i]) out.push(h.good[i]!);
-  }
-  return out;
 }

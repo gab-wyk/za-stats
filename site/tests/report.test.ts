@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { convenienceText, highlights, questions, type PlacedFig } from "../src/lib/report";
+import {
+  changeCell,
+  convenienceText,
+  factOf,
+  highlights,
+  opening,
+  questions,
+  type PlacedFig,
+} from "../src/lib/report";
 import type { Reading, Scorecard } from "../src/lib/scores";
 
 const r = (pct: number, tone: Reading["tone"], word = "x"): Reading => ({
@@ -81,5 +89,35 @@ describe("questions to ask", () => {
     const qs = questions([{ key: "property", head: "", text: "" }]);
     expect(qs).toHaveLength(4);
     expect(qs[0]).toMatch(/security/);
+  });
+});
+
+describe("the lines of the printed summary", () => {
+  it("gives a change as a whole %, or as two counts when either is under 10", () => {
+    expect(changeCell(80, 96)).toBe("+20%");
+    expect(changeCell(96, 80)).toBe("−17%");
+    expect(changeCell(1000, 1004)).toBe("No change");
+    expect(changeCell(9, 14)).toBe("9, then 14");
+    expect(changeCell(14, 9)).toBe("14, then 9");
+    expect(changeCell(0, 0)).toBe("No change");
+    expect(changeCell(null, 4)).toBe("–");
+  });
+  it("keeps the measure on the line and puts where and when under it", () => {
+    expect(
+      factOf({ value: "91%", label: "Homes with piped water, all of Durban (Census 2022)" }),
+    ).toMatchObject({
+      label: "Homes with piped water",
+      note: "All of Durban (Census 2022).",
+    });
+    expect(factOf({ value: "5", label: "Learners" })).toMatchObject({ label: "Learners", note: "" });
+  });
+  it("cuts the opening to three lines, never its sentence on crime", () => {
+    const first =
+      "Here is a business district: far more people work, shop or travel through it than live in it.";
+    const crime = `Recorded violent crime in Here is about the SA rate per resident; ${"x".repeat(120)}.`;
+    expect(opening(`${first} ${crime} Y${"y".repeat(60)}xyz.`)).toBe(`${first} ${crime}`);
+    expect(opening("SAPS publishes no crime figures for Here.")).toBe(
+      "SAPS publishes no crime figures for Here.",
+    );
   });
 });

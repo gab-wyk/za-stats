@@ -54,13 +54,13 @@ describe("verdict", () => {
       },
       standout: { crime: "armed robbery", rate: 521, national: 195, count: 120, year: "2025/26" },
     });
-    expect(v).toContain("Armed robbery stands out at 521 per 100 000 residents (120 cases in 2025/26)");
+    expect(v).toContain("Armed robbery is 2,7× the SA rate (120 cases in 2025/26).");
     expect(v).toContain("home burglary is 0,5× the SA rate and theft from cars 0,7× the SA rate");
   });
 
   it("never claims anything for areas without figures or with too few residents", () => {
     expect(verdict({ ...base, status: "no_data", neighbourName: "Harding" })).toBe(
-      "SAPS publishes no crime figures for Testville, so there is no crime rate to give. Crime here is probably recorded at Harding.",
+      "SAPS publishes no crime figures for Testville. Crime here is probably recorded at Harding.",
     );
     const small = verdict({ ...base, status: "too_small", population: 18 });
     expect(small).toContain("About 20 people live in Testville");

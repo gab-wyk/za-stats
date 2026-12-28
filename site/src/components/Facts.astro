@@ -1,0 +1,20 @@
+---
+/** The fact lines of the printable summary and the embed (lib/glance.ts): what it is, the figure, where and when. */
+import type { Fact } from "../lib/glance";
+
+interface Props {
+  items: Fact[];
+  label?: string;
+}
+const { items, label } = Astro.props;
+---
+
+<ul class="rp-facts" aria-label={label}>
+  {items.map((f) => (
+    <li class="rp-fact" data-fact={f.key}>
+      <span class="rp-fact-label">{f.label}</span>
+      <b class="rp-fact-value">{f.value}</b>
+      {f.note && <span class="rp-fact-note">{f.note}</span>}
+    </li>
+  ))}
+</ul>
