@@ -6,7 +6,7 @@
  * better than 4.5:1, and groups never rely on red against green alone: the drawing tells them apart.
  * Pure strings, so the map (as images), the key and the counts list all use the same drawings.
  */
-import { PLACE, WHITE } from "./palette";
+import { INK_2, PLACE, WHITE } from "./palette";
 import type { PlaceGroup } from "./live/categories";
 
 export type Family = "food" | "shop" | "health" | "learn" | "comm" | "other";
@@ -124,4 +124,12 @@ export function markerSvg(glyph: Glyph, colour: string, size = 28): string {
 }
 
 /** The image id a map uses for one marker. */
-export const iconId = (fam: Family, glyph: Glyph) => `pi-${fam}-${glyph}`;
+export const iconId = (fam: Family | "hub", glyph: Glyph) => `pi-${fam}-${glyph}`;
+
+/** Getting around: where the ways go, in the same icons as the same kinds of place elsewhere. */
+export const DESTINATIONS = {
+  hub: { family: "hub", glyph: "civic", colour: INK_2 },
+  hospital: { family: "health", glyph: "hospital", colour: PLACE.health },
+  station: { family: "other", glyph: "train", colour: PLACE.other },
+  mall: { family: "shop", glyph: "shop", colour: PLACE.shop },
+} as const satisfies Record<string, { family: Family | "hub"; glyph: Glyph; colour: string }>;

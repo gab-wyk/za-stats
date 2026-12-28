@@ -22,20 +22,27 @@ import type { Hit } from "../lib/search";
 import { num, partyName } from "../lib/format";
 import {
   BORDER,
+  BORDER_2,
+  BOUNDARY,
   CLEAR,
   CRIME_FILLS,
   INK,
-  NAVY,
   NO_FIGURE,
-  ON_FOOT,
-  PLACE,
-  POLICE,
-  STRAIGHT_LINE,
+  ROUTE,
   SWATCH,
   WHITE,
 } from "../lib/palette";
 import { sharedEdges } from "../lib/sharededges";
-import { FAMILIES, FAMILY_OF, family, glyphFor, iconId, markerSvg, type Family } from "../lib/placeicons";
+import {
+  DESTINATIONS,
+  FAMILIES,
+  FAMILY_OF,
+  family,
+  glyphFor,
+  iconId,
+  markerSvg,
+  type Family,
+} from "../lib/placeicons";
 import { nearestEssentials, readOsmPlaces, type EssentialPlace } from "../lib/live/osmplaces";
 import { summarisePlaces, type NearbyPlace, type PlacesSummary } from "../lib/live/overture";
 import { lookupGrid, type GridResult } from "../lib/live/grid";
@@ -45,6 +52,8 @@ import {
   addSvgImage,
   classify,
   hasData,
+  keyBar,
+  keyStrength,
   loadAreas,
   loadRasterMeta,
   maplibre,
@@ -52,7 +61,7 @@ import {
   renderLegend,
 } from "./areamap";
 import { METRIC_LIST, METRICS, type MetricKey } from "../lib/metrics";
-import { buildStyle, FONT_BOLD, SLOT_LINES } from "./mapstyle";
+import { atZoom, buildStyle, byZoom, FONT_BOLD, SLOT_FILL, SLOT_TOP } from "./mapstyle";
 import { addNightGlow, GLOW_LEGEND } from "./nightglow";
 import { circle, pinElement } from "./spotmap";
 import { initSearch, type SearchBox } from "./search";
@@ -149,6 +158,8 @@ interface State {
 }
 
 const RADIUS = 500;
+/** The spot's pin on screen, in pixels (.spot-pin in map.css). */
+const PIN = { w: 30, h: 42 };
 const NOWHERE = "No figures here: this is the sea, a lake or another country.";
 /** After this long without an answer, say that the connection is slow. */
 const SLOW_MS = 6000;
@@ -371,6 +382,16 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
 }
 
 /** What each topic's figures cover, so the map can show and fit that: spot = the 500 m circle. */
+/** Topics about the things on the map: the places are drawn on these and on the spot itself, and nowhere else. */
+const PLACE_TOPICS = ["around", "schools"];
+
+/** How strongly each colouring is drawn, by zoom: all of it from afar, less in town, where streets matter too. */
+const STRENGTH: Record<string, number[]> = {
+  compare: [5, 0.9, 14, 0.75],
+  people: [10, 1, 14, 0.75],
+  lights: [10, 1, 14, 0.8],
+};
+
 const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route"> = {
   around: "spot",
   schools: "spot",
@@ -520,8 +541,8 @@ function areaDrive(i: SpotInfo): { hub: string; value: string } | null {
 /* ------------------------------------------------------------------ the app */
 
 export async function initMapApp(): Promise<void> {
-  // Read before the address is tidied: ?layer=compare opens the "Compare areas" layer.
-  const wantCompare = new URLSearchParams(location.search).get("layer") === "compare";
+  // Read before the address is tidied: ?layer=compare, people or lights opens the map in those colours.
+  const wantLayer = new URLSearchParams(location.search).get("layer") ?? "";
   // The area whose page this is (pages/area/[id].astro), if it is one.
   const pageArea = JSON.parse($("mx-area")?.textContent ?? "null") as {
     id: string;
@@ -823,7 +844,6 @@ export async function initMapApp(): Promise<void> {
     compareReady ??= loadAreas().then((fc) => {
       if (m.getSource("compare")) return;
       m.addSource("compare", { type: "geojson", data: fc as GeoJSON.FeatureCollection });
-      const before = m.getLayer(SLOT_LINES) ? SLOT_LINES : undefined;
       m.addLayer(
         {
           id: "compare-fill",
@@ -832,11 +852,10 @@ export async function initMapApp(): Promise<void> {
           layout: { visibility: "none" },
           paint: {
             "fill-color": CLEAR,
-            // Colours compare areas from afar; in town the streets and places matter more.
-            "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.85, 9, 0.7, 11, 0.45, 13, 0.3],
+            "fill-opacity": byZoom(STRENGTH["compare"]!),
           },
         },
-        before,
+        SLOT_FILL,
       );
       m.addLayer(
         {
@@ -844,9 +863,9 @@ export async function initMapApp(): Promise<void> {
           type: "line",
           source: "compare",
           layout: { visibility: "none" },
-          paint: { "line-color": WHITE, "line-width": 0.5, "line-opacity": 0.8 },
+          paint: { "line-color": WHITE, "line-width": byZoom([4, 0.2, 8, 0.6, 12, 1.2]) },
         },
-        before,
+        SLOT_FILL,
       );
       if (!compareMetrics(fc).some((x) => x.key === compareKey))
         compareKey = compareMetrics(fc)[0]?.key ?? "rate";
@@ -859,23 +878,33 @@ export async function initMapApp(): Promise<void> {
     if (!map) return;
     const m = map;
     for (const d of LAYERS) if (d.raster) d.on = d.key === key;
-    if (key === "places") for (const d of LAYERS) if (d.key === "places") d.on = true;
+    placesPicked = null;
     void (key === "compare" ? ensureCompare(m) : Promise.resolve()).then(() => {
       applyLayers(m);
       layerPanel?.refresh();
     });
   }
-  /** The national map: every police precinct coloured, from far enough out to see it. */
-  function showCompareLayer() {
+  /** One colouring of the whole country, from far enough out to see it. */
+  function showNational(key: string) {
     if (current.view === "start") fitCountry(0);
-    showView("compare");
+    showView(key);
+  }
+  const showCompareLayer = () => showNational("compare");
+  /** Where a precinct figure comes from, for its key. */
+  function metricSource(k: MetricKey): string {
+    if (METRICS[k].group === "Safety") return `SAPS, ${$("mx-key")?.dataset["year"] ?? ""}`;
+    return (
+      { density: "Census 2022", amenities: "OpenStreetMap", turnout: "Electoral Commission" }[k as string] ??
+      ""
+    );
   }
   /** The key to the areas' colours, with the measure they show to choose from. */
   function compareControls(m: MlMap): HTMLElement[] {
     const sel = el("select", "field");
     sel.setAttribute("aria-label", "Colour police precincts by");
     const blurb = el("p", undefined, METRICS[compareKey].blurb);
-    const key = el("div");
+    const key = el("div", "mx-key-legend");
+    const source = el("p", "mx-key-source", metricSource(compareKey));
     void ensureCompare(m)
       .then(() => loadAreas())
       .then((fc) => {
@@ -889,6 +918,8 @@ export async function initMapApp(): Promise<void> {
           const c = classify(compareKey, fc, NO_FIGURE);
           m.setPaintProperty("compare-fill", "fill-color", c.color);
           renderLegend(key, c.legend);
+          keyStrength(key, atZoom(STRENGTH["compare"]!, m.getZoom()));
+          source.textContent = metricSource(compareKey);
           blurb.textContent = METRICS[compareKey].blurb;
         };
         sel.addEventListener("change", () => {
@@ -898,43 +929,59 @@ export async function initMapApp(): Promise<void> {
         });
         draw();
       });
-    return [sel, key, blurb];
+    return [sel, key, source, blurb];
   }
   const styleIds = (m: MlMap, test: (id: string, type: string) => boolean) =>
     m
       .getStyle()
       .layers.filter((l) => test(l.id, l.type))
       .map((l) => l.id);
-  const OUR_SYMBOLS = new Set(["place-cluster-count", "place-icons", "place-labels"]);
+  const OUR_SYMBOLS = new Set([
+    "place-cluster-count",
+    "place-icons",
+    "place-labels",
+    "essential-icons",
+    "pin-room",
+  ]);
   const line = (c: string, px: number) => `linear-gradient(${c}, ${c}) center / 100% ${px}px no-repeat`;
   const ramp = (c: string[]) => `linear-gradient(90deg, ${c.join(", ")})`;
+  /** The reader's own choice for the places, until another view is picked. */
+  let placesPicked: boolean | null = null;
+  /** A colouring and the places take turns, but a topic or place that is about them always shows them. */
+  const placesWanted = () =>
+    placesPicked ??
+    (!LAYERS.some((d) => d.raster && d.on) ||
+      current.view === "poi" ||
+      (current.view === "topic" && PLACE_TOPICS.includes(current.topic ?? "")));
+  /** What the veil leaves bright now: the spot's circle, or the ground a figure covers. */
+  let veiled: "circle" | "police" = "circle";
   const LAYERS: LayerDef[] = [
     {
       key: "places",
-      label: "Places near the spot",
+      label: "Places",
       note: "Shops, schools, clinics and more within 500 m",
       group: "data",
       ids: () => ["place-clusters", "place-cluster-count", "place-icons", "place-labels", "selected-ring"],
       on: true,
-      swatch: `conic-gradient(${FAMILIES.map((f, n) => `${f.colour} ${(n * 100) / FAMILIES.length}% ${((n + 1) * 100) / FAMILIES.length}%`).join(",")})`,
+      swatch: `url("data:image/svg+xml,${encodeURIComponent(markerSvg("shop", family("shops").colour, 24))}") center / 125% no-repeat`,
     },
     {
       key: "circle",
       label: `${RADIUS} m circle`,
       note: "What “within 500 m” covers",
       group: "data",
-      ids: () => ["buffer-line", "focus-dim"],
+      ids: () => ["buffer-line"],
       on: true,
       swatch: `radial-gradient(circle, ${WHITE} 45%, ${INK} 47% 60%, transparent 62%)`,
     },
     {
       key: "police",
-      label: "What the open figure covers",
-      note: "The outline of its police precinct, ward or municipality",
+      label: "Outline",
+      note: "The precinct, ward or municipality a figure covers",
       group: "data",
-      ids: () => ["police-line", "police-fill", "scope-line"],
+      ids: () => ["cover-casing", "cover-line"],
       on: true,
-      swatch: `repeating-linear-gradient(90deg, ${POLICE} 0 5px, transparent 5px 8px) center / 100% 3px no-repeat`,
+      swatch: line(BOUNDARY, 2),
     },
     {
       key: "provinces",
@@ -950,14 +997,14 @@ export async function initMapApp(): Promise<void> {
       label: "People per km²",
       note: "Where people live (WorldPop 2026)",
       group: "data",
-      ids: () => ["pop"],
+      ids: () => ["pop", "pop-far"],
       on: false,
       raster: true,
       swatch: ramp(SWATCH.people),
     },
     {
       key: "compare",
-      label: "Compare precincts",
+      label: "Precinct figures",
       note: "Every police precinct, coloured by one figure",
       group: "data",
       ids: () => ["compare-fill", "compare-line"],
@@ -967,7 +1014,7 @@ export async function initMapApp(): Promise<void> {
     },
     {
       key: "lights",
-      label: "Lights at night",
+      label: "Night lights",
       note: "Seen from space (SUPR-NTL)",
       group: "data",
       ids: () => ["ntl"],
@@ -978,7 +1025,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "relief",
       label: "Hills and valleys",
-      note: "Shaded relief",
+      note: "Shaded relief (Mapzen, AWS)",
       group: "base",
       ids: (m) => styleIds(m, (_, t) => t === "hillshade"),
       on: true,
@@ -1014,25 +1061,34 @@ export async function initMapApp(): Promise<void> {
   ];
 
   function applyLayers(m: MlMap) {
-    for (const d of LAYERS)
-      for (const id of d.ids(m))
-        if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", d.on ? "visible" : "none");
+    const set = (id: string, on: boolean) =>
+      m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    for (const d of LAYERS) if (d.key === "places") d.on = placesWanted();
+    for (const d of LAYERS) for (const id of d.ids(m)) set(id, d.on);
+    // Under a colouring the buildings keep to a hint: their white would pass for a paler colour.
+    const coloured = LAYERS.some((d) => d.raster && d.on);
+    if (m.getLayer("building"))
+      m.setPaintProperty("building", "fill-opacity", byZoom([14, 0, 15, coloured ? 0.12 : 1]));
+    // Grey names are for a pale map: on a colour they are ink, with a fuller halo.
+    for (const id of ["label-suburb", "label-road"]) {
+      if (!m.getLayer(id)) continue;
+      m.setPaintProperty(id, "text-color", coloured ? INK : palette().text2);
+      m.setPaintProperty(id, "text-halo-width", coloured ? 2 : 1.6);
+    }
+    // The veil would wash the colours out of step with their key, so a colouring goes without it.
+    set("focus-dim", !coloured && LAYERS.some((d) => d.key === veiled && d.on));
   }
 
-  /** A colour bar for a raster, from its own colour stops, with words at the ends. */
-  function legendBar(stops: number[][], words: string[]): HTMLElement {
-    const box = el("div", "mx-bar-box");
-    const bar = el("div", "mx-bar");
-    bar.style.background = `linear-gradient(90deg, ${stops
-      .map(
-        ([t, r, g, b, a]) =>
-          `rgba(${r},${g},${b},${Math.max(0.35, (a ?? 255) / 255).toFixed(2)}) ${(t! * 100).toFixed(0)}%`,
-      )
-      .join(", ")})`;
-    const ends = el("div", "mx-bar-words");
-    for (const w of words) ends.append(el("span", undefined, w));
-    box.append(bar, ends);
-    return box;
+  /** The key of a raster: what it measures, its own colours, words along them, and who made it. */
+  function rasterKey(title: string, stops: number[][], words: [number, string][], source: string) {
+    const colours = stops.map(
+      ([t, r, g, b, a]) => `rgba(${r},${g},${b},${((a ?? 255) / 255).toFixed(2)}) ${(t! * 100).toFixed(0)}%`,
+    );
+    return [
+      el("p", "mx-key-title", title),
+      keyBar(`linear-gradient(90deg, ${colours.join(", ")})`, words),
+      el("p", "mx-key-source", source),
+    ];
   }
 
   async function addLayerPanel(m: MlMap) {
@@ -1043,8 +1099,8 @@ export async function initMapApp(): Promise<void> {
     const list = $("mx-layer-list");
     if (!wrap || !btn || !card || !list || !keyCard) return;
     const [ntl, pop] = await Promise.all([loadRasterMeta("ntl"), loadRasterMeta("pop")]);
-    if (pop) addRaster(m, "pop", pop, "Population: WorldPop 2026 (CC BY 4.0)", 0.8);
-    if (ntl && ml) addNightGlow(ml, m, ntl, m.getLayer(SLOT_LINES) ? SLOT_LINES : undefined);
+    if (pop) addRaster(m, "pop", pop, "Population: WorldPop 2026 (CC BY 4.0)", STRENGTH["people"]!);
+    if (ntl && ml) addNightGlow(ml, m, ntl, STRENGTH["lights"]!);
     const shown = LAYERS.filter((d) => (d.key === "people" ? pop : d.key === "lights" ? ntl : true));
 
     const setOpen = (open: boolean) => {
@@ -1052,6 +1108,11 @@ export async function initMapApp(): Promise<void> {
       keyCard.hidden = open || !keyCard.childElementCount;
       btn.setAttribute("aria-expanded", String(open));
     };
+    const strength = () => {
+      const on = shown.find((d) => d.raster && d.on);
+      if (on) keyStrength(keyCard, atZoom(STRENGTH[on.key]!, m.getZoom()));
+    };
+    m.on("zoom", strength);
     /** The key to whatever colours the map now: always on the map while its colours are. */
     let keyed = "";
     const renderKey = () => {
@@ -1063,18 +1124,39 @@ export async function initMapApp(): Promise<void> {
         keyCard.replaceChildren();
         if (on?.key === "compare") keyCard.append(...compareControls(m));
         if (on?.key === "lights") {
-          keyCard.append(legendBar(GLOW_LEGEND, ["No light", "Town", "City centre"]));
+          keyCard.append(
+            ...rasterKey(
+              `Night lights, ${ntl!.year}`,
+              GLOW_LEGEND,
+              [
+                [0, "Faint"],
+                [0.5, "Town"],
+                [1, "City centre"],
+              ],
+              "SUPR-NTL satellite data, MindEarth (CC BY 4.0)",
+            ),
+          );
           if (at?.areaLights != null)
             keyCard.append(
-              el(
-                "p",
-                undefined,
-                `Around your spot, nights are brighter than in ${at.areaLights}% of precincts.`,
-              ),
+              el("p", undefined, `This precinct is brighter at night than ${at.areaLights}% of precincts.`),
             );
         }
         if (on?.key === "people" && pop) {
-          keyCard.append(legendBar(pop.stops, ["10", "1 000", "20 000+ per km²"]));
+          // The colours run evenly over the tenfolds, so 1 000 stands two thirds along, not in the middle.
+          const at10 = (n: number) => Math.log(n / pop.low) / Math.log(pop.high / pop.low);
+          keyCard.append(
+            ...rasterKey(
+              `People per km², ${pop.year}`,
+              pop.stops,
+              [
+                [0, num(pop.low)],
+                [at10(100), "100"],
+                [at10(1000), num(1000)],
+                [1, `${num(pop.high)}+`],
+              ],
+              "WorldPop estimate (CC BY 4.0)",
+            ),
+          );
           if (at?.areaDensity != null)
             keyCard.append(
               el(
@@ -1086,6 +1168,7 @@ export async function initMapApp(): Promise<void> {
         }
       }
       keyCard.hidden = !on || !card.hidden;
+      strength();
       // Another measure than crime can colour the areas too: then none of the named views is on.
       const view = !on
         ? "places"
@@ -1108,6 +1191,7 @@ export async function initMapApp(): Promise<void> {
       });
     }
     const render = () => {
+      for (const d of LAYERS) if (d.key === "places") d.on = placesWanted();
       renderKey();
       list.replaceChildren();
       for (const group of ["data", "base"] as const) {
@@ -1132,6 +1216,7 @@ export async function initMapApp(): Promise<void> {
           li.append(label, input);
           input.addEventListener("change", () => {
             d.on = input.checked;
+            if (d.key === "places") placesPicked = d.on;
             if (d.raster && d.on) for (const o of LAYERS) if (o.raster && o !== d) o.on = false;
             if (d.key === "compare" && d.on) void ensureCompare(m).then(() => applyLayers(m));
             applyLayers(m);
@@ -1145,7 +1230,7 @@ export async function initMapApp(): Promise<void> {
       }
     };
     layerPanel = { refresh: render };
-    if (wantCompare) showCompareLayer();
+    if (shown.some((d) => d.raster && d.key === wantLayer)) showNational(wantLayer);
     render();
     applyLayers(m);
     wrap.hidden = false;
@@ -1158,7 +1243,10 @@ export async function initMapApp(): Promise<void> {
       if (regionLevel() === "province") fitCountry(300);
       else padMap();
     }).observe(wrap);
-    btn.addEventListener("click", () => setOpen(Boolean(card.hidden)));
+    btn.addEventListener("click", () => {
+      render();
+      setOpen(Boolean(card.hidden));
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !card.hidden) {
         setOpen(false);
@@ -1169,12 +1257,19 @@ export async function initMapApp(): Promise<void> {
     m.on("touchstart", () => setOpen(false));
   }
 
+  /** The provinces and districts, once their outlines are here: what a list of precincts covers. */
+  const regions: Record<string, Promise<GeoJSON.FeatureCollection | null>> = {};
   /** One of our own GeoJSON files, fetched here and not by the map's worker, so the review copy's packed files serve it too. */
   function geo(m: MlMap, source: string, file: string) {
-    fetch(new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/${file}`, location.origin).href)
+    regions[source] = fetch(
+      new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}geo/${file}`, location.origin).href,
+    )
       .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.FeatureCollection>) : null))
-      .then((fc) => fc && (m.getSource(source) as GeoJSONSource).setData(fc))
-      .catch(() => undefined);
+      .then((fc) => {
+        if (fc) (m.getSource(source) as GeoJSONSource).setData(fc);
+        return fc;
+      })
+      .catch(() => null);
   }
 
   /** The job centres the drive goes to (pipeline: zastats.commute.HUBS). */
@@ -1231,44 +1326,38 @@ export async function initMapApp(): Promise<void> {
       },
       ["rc-ocean", "water"].find((id) => m.getLayer(id)),
     );
-    // With a spot picked, the map beyond its circle (or its police precinct, for crime) dims a little.
-    m.addSource("focus", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "focus-dim",
-      type: "fill",
-      source: "focus",
-      paint: { "fill-color": WHITE, "fill-opacity": 0.5 },
-    });
+    // Everything of ours but the places goes under the names: borders, the veil, the outline, the route.
+    const under = (l: Parameters<MlMap["addLayer"]>[0]) => m.addLayer(l, SLOT_TOP);
     // Provinces: the one under the pointer lights up at country scale, and a tap flies to it.
     m.addSource("provinces", { type: "geojson", data: EMPTY });
     geo(m, "provinces", "provinces.geojson");
-    m.addLayer({
+    under({
       id: "prov-fill",
       type: "fill",
       source: "provinces",
       maxzoom: PROVINCE_ZOOM,
       paint: {
-        "fill-color": POLICE,
+        "fill-color": BOUNDARY,
         "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0],
       },
     });
     // Districts and metros: the level between province and spot.
     m.addSource("districts", { type: "geojson", data: EMPTY });
     geo(m, "districts", "districts.geojson");
-    m.addLayer({
+    under({
       id: "dist-fill",
       type: "fill",
       source: "districts",
       minzoom: 4.5,
       paint: {
-        "fill-color": POLICE,
+        "fill-color": BOUNDARY,
         "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0],
       },
     });
     // The lines: province borders and the land border, with no coastline (the basemap draws that).
     m.addSource("borders", { type: "geojson", data: EMPTY });
     geo(m, "borders", "borders.geojson");
-    m.addLayer({
+    under({
       id: "prov-line",
       type: "line",
       source: "borders",
@@ -1276,11 +1365,11 @@ export async function initMapApp(): Promise<void> {
       layout: { "line-join": "round" },
       paint: {
         "line-color": BORDER,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 8, 1.6, 12, 2],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.75, 9, 0.45],
+        "line-width": byZoom([4, 0.8, 8, 1.2]),
+        "line-opacity": 0.8,
       },
     });
-    m.addLayer({
+    under({
       id: "dist-line",
       type: "line",
       source: "borders",
@@ -1288,13 +1377,12 @@ export async function initMapApp(): Promise<void> {
       filter: ["==", ["get", "kind"], "district"],
       layout: { "line-join": "round" },
       paint: {
-        "line-color": BORDER,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 10, 1.1],
-        "line-dasharray": [3, 2],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 5.5, 0, 6.5, 0.55, 11, 0.35],
+        "line-color": BORDER_2,
+        "line-width": 0.8,
+        "line-opacity": byZoom([5.5, 0, 6.5, 1]),
       },
     });
-    m.addLayer({
+    under({
       id: "country-line",
       type: "line",
       source: "borders",
@@ -1302,68 +1390,99 @@ export async function initMapApp(): Promise<void> {
       layout: { "line-join": "round" },
       paint: {
         "line-color": BORDER,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.2, 8, 2, 12, 2.6],
+        "line-width": byZoom([4, 1.2, 8, 2]),
       },
     });
-    m.addSource("police", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "police-fill",
+    // With a spot picked, the map beyond its circle, or beyond what the open figure covers, dims a little.
+    m.addSource("focus", { type: "geojson", data: EMPTY });
+    under({
+      id: "focus-dim",
       type: "fill",
-      source: "police",
-      paint: { "fill-color": POLICE, "fill-opacity": 0 },
+      source: "focus",
+      paint: { "fill-color": WHITE, "fill-opacity": 0.45 },
     });
-    m.addLayer({
-      id: "police-line",
+    // What the open figure covers: a police precinct, ward or municipality (drawMap sets the weight).
+    m.addSource("cover", { type: "geojson", data: EMPTY });
+    under({
+      id: "cover-casing",
       type: "line",
-      source: "police",
-      paint: { "line-color": POLICE, "line-width": 2, "line-dasharray": [2.5, 1.5], "line-opacity": 0.9 },
-    });
-    // The ward or municipality a figure covers, outlined when that figure is open.
-    m.addSource("scope", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "scope-line",
-      type: "line",
-      source: "scope",
+      source: "cover",
       layout: { "line-join": "round" },
-      paint: { "line-color": NAVY, "line-width": 2.5, "line-dasharray": [3, 1.5], "line-opacity": 0.85 },
+      paint: { "line-color": WHITE, "line-width": 0 },
     });
-    m.addSource("buffer", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "buffer-fill",
-      type: "fill",
-      source: "buffer",
-      paint: { "fill-color": WHITE, "fill-opacity": 0 },
+    under({
+      id: "cover-line",
+      type: "line",
+      source: "cover",
+      layout: { "line-join": "round" },
+      paint: { "line-color": BOUNDARY, "line-width": 1 },
     });
-    m.addLayer({
+    // No simplifying: the circle showed its corners on a phone.
+    m.addSource("buffer", { type: "geojson", data: EMPTY, tolerance: 0 });
+    under({
       id: "buffer-line",
       type: "line",
       source: "buffer",
+      layout: { "line-join": "round" },
       paint: { "line-color": INK, "line-width": 1.8 },
+    });
+    // The way from the pin to the place picked, along the streets.
+    m.addSource("route", { type: "geojson", data: EMPTY });
+    under({
+      id: "route-casing",
+      type: "line",
+      source: "route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": WHITE, "line-width": 7 },
+    });
+    under({
+      id: "route-line",
+      type: "line",
+      source: "route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": ROUTE, "line-width": 4 },
+    });
+    // A distance that is only a straight line, not along the streets: dashed, so it never passes for a way.
+    m.addSource("crow", { type: "geojson", data: EMPTY });
+    under({
+      id: "crow-casing",
+      type: "line",
+      source: "crow",
+      paint: { "line-color": WHITE, "line-width": 5, "line-opacity": 0.8 },
+    });
+    under({
+      id: "crow-line",
+      type: "line",
+      source: "crow",
+      paint: { "line-color": ROUTE, "line-width": 2.5, "line-dasharray": [3, 2] },
     });
     m.addSource("places", {
       type: "geojson",
       data: EMPTY,
       cluster: true,
-      clusterRadius: 30,
+      clusterRadius: 36,
       clusterMaxZoom: 17,
       clusterProperties: Object.fromEntries(
         FAMILIES.map((f) => [f.key, ["+", ["case", ["==", ["get", "family"], f.key], 1, 0]]]),
       ),
     });
-    const most = ["max", ...FAMILIES.map((f) => ["get", f.key])];
-    const colour: unknown[] = ["case"];
-    for (const f of FAMILIES) colour.push(["==", ["get", f.key], most], f.colour);
-    colour.push(PLACE.other);
+    // A count takes a colour only when every place in it is of that kind; a mixed one is white with ink.
+    const byKind = (one: (f: (typeof FAMILIES)[number]) => string, mixed: string) =>
+      [
+        "case",
+        ...FAMILIES.flatMap((f) => [["==", ["get", f.key], ["get", "point_count"]], one(f)]),
+        mixed,
+      ] as never;
     m.addLayer({
       id: "place-clusters",
       type: "circle",
       source: "places",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": colour as never,
-        "circle-radius": ["step", ["get", "point_count"], 13, 10, 15.5, 50, 18.5],
-        "circle-stroke-color": WHITE,
-        "circle-stroke-width": 2.5,
+        "circle-color": byKind((f) => f.colour, WHITE),
+        "circle-radius": ["step", ["get", "point_count"], 12, 10, 14, 50, 17],
+        "circle-stroke-color": byKind(() => WHITE, INK),
+        "circle-stroke-width": 1.5,
       },
     });
     m.addLayer({
@@ -1377,56 +1496,15 @@ export async function initMapApp(): Promise<void> {
         "text-size": 13,
         "text-allow-overlap": true,
       },
-      paint: { "text-color": WHITE },
-    });
-    // The walk from the pin to the place picked, along the streets.
-    m.addSource("route", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "route-casing",
-      type: "line",
-      source: "route",
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": WHITE, "line-width": 7 },
-    });
-    m.addLayer({
-      id: "route-line",
-      type: "line",
-      source: "route",
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": ON_FOOT, "line-width": 4 },
-    });
-    // A distance that is only a straight line, not along the streets: dashed red, so it never
-    // passes for a route.
-    m.addSource("crow", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "crow-line",
-      type: "line",
-      source: "crow",
-      layout: { "line-cap": "round" },
-      paint: { "line-color": STRAIGHT_LINE, "line-width": 2.5, "line-dasharray": [2, 2] },
+      paint: { "text-color": byKind(() => WHITE, INK) },
     });
     // Getting around: the business centre the drive goes to, and the nearest hospital, station and mall.
     m.addSource("essentials", { type: "geojson", data: EMPTY });
     m.addLayer({
-      id: "essential-dots",
-      type: "circle",
+      id: "essential-icons",
+      type: "symbol",
       source: "essentials",
-      paint: {
-        "circle-radius": 8,
-        "circle-color": [
-          "match",
-          ["get", "kind"],
-          "hub",
-          NAVY,
-          "hospital",
-          PLACE.health,
-          "station",
-          PLACE.other,
-          PLACE.shop,
-        ],
-        "circle-stroke-color": WHITE,
-        "circle-stroke-width": 2.5,
-      },
+      layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true },
     });
     m.addLayer({
       id: "essential-labels",
@@ -1436,11 +1514,13 @@ export async function initMapApp(): Promise<void> {
         "text-field": ["get", "label"],
         "text-font": FONT_BOLD,
         "text-size": 12.5,
-        "text-offset": [0, 1.1],
-        "text-anchor": "top",
-        "text-max-width": 10,
+        // Under its icon, or beside or over it when something is in the way.
+        "text-variable-anchor": ["top", "left", "right", "bottom"],
+        "text-radial-offset": 1.4,
+        "text-justify": "auto",
+        "text-max-width": 9,
       },
-      paint: { "text-color": INK, "text-halo-color": WHITE, "text-halo-width": 1.6 },
+      paint: { "text-color": INK, "text-halo-color": WHITE, "text-halo-width": 2 },
     });
     m.addSource("selected", { type: "geojson", data: EMPTY });
     m.addLayer({
@@ -1479,6 +1559,15 @@ export async function initMapApp(): Promise<void> {
         "text-max-width": 9,
       },
       paint: { "text-color": INK, "text-halo-color": WHITE, "text-halo-width": 2 },
+    });
+    // Nothing to see: it keeps the room a pin stands in free, so no name is hidden behind one.
+    m.addImage("pin-room", { width: PIN.w, height: PIN.h, data: new Uint8Array(PIN.w * PIN.h * 4) });
+    m.addSource("pins", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "pin-room",
+      type: "symbol",
+      source: "pins",
+      layout: { "icon-image": "pin-room", "icon-anchor": "bottom", "icon-allow-overlap": true },
     });
   }
 
@@ -1915,19 +2004,19 @@ export async function initMapApp(): Promise<void> {
       mk.addTo(map!);
       markers.push(mk);
     });
-    (map.getSource("buffer") as GeoJSONSource).setData({
+    (map.getSource("pins") as GeoJSONSource).setData({
       type: "FeatureCollection",
-      features: spots.map((x) => circle(x, RADIUS)),
+      features: spots.map((x) => ({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "Point", coordinates: [x.lon, x.lat] },
+      })),
     });
-    // The police precinct: outlined always, shaded when the crime topic is open.
     const policeGeoms = infos.map((x) => x.areaGeom).filter((g): g is GeoJSON.Geometry => Boolean(g));
-    (map.getSource("police") as GeoJSONSource).setData({
-      type: "FeatureCollection",
-      features: policeGeoms.map((g) => ({ type: "Feature", properties: {}, geometry: g })),
-    });
     // The map follows the level a figure is about: the circle for the spot itself, the police precinct
     // for figures counted per precinct, the ward for election results, the municipality for council.
-    const scope = s.view === "topic" ? (TOPIC_SCOPE[s.topic ?? ""] ?? "spot") : "spot";
+    const scope =
+      s.view === "topic" ? (TOPIC_SCOPE[s.topic ?? ""] ?? "spot") : s.view === "profile" ? "police" : "spot";
     let scopeGeoms: GeoJSON.Geometry[] = [];
     if (scope === "police") scopeGeoms = policeGeoms;
     if (scope === "ward")
@@ -1940,22 +2029,46 @@ export async function initMapApp(): Promise<void> {
         .map((x) => munis.find((f) => f.properties?.["code"] === x.areaMuni)?.geometry)
         .filter((g): g is GeoJSON.Geometry => Boolean(g));
     }
-    (map.getSource("scope") as GeoJSONSource).setData({
+    // One outline at a time. Around a spot it is the circle, with the precinct thin behind it; for a
+    // figure that covers more, only the outline of that; for the way somewhere, none.
+    (map.getSource("buffer") as GeoJSONSource).setData({
       type: "FeatureCollection",
-      features:
-        scope === "ward" || scope === "muni"
-          ? scopeGeoms.map((g) => ({ type: "Feature", properties: {}, geometry: g }))
-          : [],
+      features: scope === "spot" ? spots.map((x) => circle(x, RADIUS)) : [],
     });
+    const cover = (geoms: GeoJSON.Geometry[], weight: "main" | "context" | "many") => {
+      (map!.getSource("cover") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: geoms.map((g) => ({ type: "Feature", properties: {}, geometry: g })),
+      });
+      const [line, casing] = { main: [2, 4.5], context: [1.25, 3], many: [0.9, 0] }[weight] as [
+        number,
+        number,
+      ];
+      map!.setPaintProperty("cover-line", "line-width", line);
+      map!.setPaintProperty("cover-casing", "line-width", casing);
+    };
+    if (scope === "spot") cover(policeGeoms, "context");
+    else cover(scopeGeoms, "main");
     const outerRings = (g: GeoJSON.Geometry) =>
       g.type === "Polygon"
         ? [g.coordinates[0]!]
         : g.type === "MultiPolygon"
           ? g.coordinates.map((p) => p[0]!)
           : [];
+    // All areas: the metro or province open in the panel, every police precinct in it outlined.
+    const group = s.view === "group" && s.g ? await groupAreas(s.g) : [];
+    const metro = Object.keys(METRO_SLUG).find((code) => METRO_SLUG[code] === s.g);
+    const region = group.length
+      ? (await regions[metro ? "districts" : "provinces"])?.features.find((f) =>
+          metro ? f.properties?.["code"] === metro : f.properties?.["slug"] === s.g,
+        )
+      : undefined;
+    if (group.length)
+      cover([{ type: "MultiLineString", coordinates: sharedEdges(group.map((f) => f.geometry)) }], "many");
     // Dim everything but the circles (or the area the figures cover): the inside stays bright.
-    const holes: GeoJSON.Position[][] =
-      scope === "route"
+    const holes: GeoJSON.Position[][] = region
+      ? outerRings(region.geometry)
+      : scope === "route"
         ? []
         : scope !== "spot" && scopeGeoms.length
           ? scopeGeoms.flatMap(outerRings)
@@ -1982,16 +2095,7 @@ export async function initMapApp(): Promise<void> {
           }
         : EMPTY,
     );
-    // All areas: the metro or province open in the panel, every police precinct in it outlined.
-    const group = s.view === "group" && s.g ? await groupAreas(s.g) : [];
-    if (group.length)
-      (map.getSource("police") as GeoJSONSource).setData({
-        type: "Feature",
-        properties: {},
-        geometry: { type: "MultiLineString", coordinates: sharedEdges(group.map((f) => f.geometry)) },
-      });
-    map.setPaintProperty("police-fill", "fill-opacity", scope === "police" ? 0.06 : 0);
-    map.setPaintProperty("police-line", "line-width", scope === "police" ? 3 : 2);
+    veiled = region || scope !== "spot" ? "police" : "circle";
     // Places: every family, or the topic's family, or the family the reader picked.
     const sel0 = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
     const fam: Family | null =
@@ -2001,7 +2105,8 @@ export async function initMapApp(): Promise<void> {
     const showPlaces =
       Boolean(s.a) &&
       s.view !== "compare" &&
-      !(s.view === "topic" && ["crime", "people", "ward", "council"].includes(s.topic ?? ""));
+      s.view !== "profile" &&
+      !(s.view === "topic" && !PLACE_TOPICS.includes(s.topic ?? ""));
     // The list keeps its order while a place is open, so the open place keeps its number.
     if (s.view !== "poi") placeList = showPlaces ? infos.flatMap((x) => x.places?.all ?? []) : [];
     const feats: GeoJSON.Feature[] = [];
@@ -2040,10 +2145,19 @@ export async function initMapApp(): Promise<void> {
         : EMPTY,
     );
     const ess = scope === "route" ? essentialPoints(infos[0]) : [];
+    await Promise.all(
+      Object.values(DESTINATIONS).map((d) => {
+        const id = iconId(d.family, d.glyph);
+        return ess.length && !map!.hasImage(id)
+          ? addSvgImage(map!, id, markerSvg(d.glyph, d.colour, 30), 30)
+          : null;
+      }),
+    );
     (map.getSource("essentials") as GeoJSONSource).setData({ type: "FeatureCollection", features: ess });
     if (sel && s.a) showWalk([s.a.lon, s.a.lat], [sel.at.lon, sel.at.lat]);
     else if (scope === "route") showEssential(infos[0]);
     else clearRoute();
+    if (layerPanel) applyLayers(map);
     if (!move) return;
     padMap();
     if (s.view === "start" || s.view === "static" || s.view === "browse" || (asked.length && !spots.length)) {
@@ -2125,7 +2239,6 @@ export async function initMapApp(): Promise<void> {
     if (k === routeKey) return;
     routeKey = k;
     setRoute(null);
-    map.setPaintProperty("route-line", "line-color", ON_FOOT);
     const run = async () => {
       if (routeKey !== k || !map) return;
       const r = await walkTo(map, from, to);
@@ -2134,7 +2247,7 @@ export async function initMapApp(): Promise<void> {
         key: k,
         text: r
           ? `${metres(r.metres)} on foot along the streets, about ${minutes(r.seconds)}`
-          : "No street route found here, so the distance is a straight line (dashed red on the map).",
+          : "No route found. The dashed line is the straight-line distance.",
       };
       setRoute(r, r ? undefined : [from, to]);
       const note = $("mx-walk");
@@ -2148,7 +2261,6 @@ export async function initMapApp(): Promise<void> {
     const k = `drive:${i ? keyOf(i.spot) : ""}:${i?.drive ? "y" : "n"}`;
     if (k === routeKey) return;
     routeKey = k;
-    map.setPaintProperty("route-line", "line-color", NAVY);
     setRoute(i?.drive ?? null);
   }
   /** Getting around: the way to the place picked, on foot when it's close, else by road. */
@@ -2164,7 +2276,6 @@ export async function initMapApp(): Promise<void> {
     const from: [number, number] = [i.spot.lon, i.spot.lat];
     const to: [number, number] = [e.at.lon, e.at.lat];
     const onFoot = e.distanceM < 1200;
-    map.setPaintProperty("route-line", "line-color", onFoot ? ON_FOOT : NAVY);
     const m = map;
     void (async () => {
       const r = onFoot ? await walkTo(m, from, to) : await osrmRoute("car", from, to);
@@ -2174,7 +2285,7 @@ export async function initMapApp(): Promise<void> {
         key: essKey(i),
         text: r
           ? `${name}: ${metres(r.metres)} ${onFoot ? "on foot" : "by road"}, about ${minutes(r.seconds)}${onFoot ? "" : " with no traffic"}`
-          : `${name}: no route found just now, so the distance is a straight line (dashed red on the map).`,
+          : `${name}: no route found. The dashed line is the straight-line distance.`,
       };
       setRoute(r, r ? undefined : [from, to]);
       const note = $("mx-ess-note");
@@ -2199,7 +2310,11 @@ export async function initMapApp(): Promise<void> {
     const add = (kind: keyof typeof ESSENTIAL_WORD, name: string, lon: number, lat: number) =>
       out.push({
         type: "Feature",
-        properties: { kind, label: name || ESSENTIAL_WORD[kind] },
+        properties: {
+          kind,
+          label: name || ESSENTIAL_WORD[kind],
+          icon: iconId(DESTINATIONS[kind].family, DESTINATIONS[kind].glyph),
+        },
         geometry: { type: "Point", coordinates: [lon, lat] },
       });
     if (i.drive) add("hub", i.drive.hub.name, i.drive.hub.lon, i.drive.hub.lat);
@@ -2226,7 +2341,7 @@ export async function initMapApp(): Promise<void> {
         [Math.min(...xs), Math.min(...ys)],
         [Math.max(...xs), Math.max(...ys)],
       ],
-      { duration: flight },
+      { duration: flight, padding: 40 },
     );
   }
 
@@ -2903,13 +3018,13 @@ export async function initMapApp(): Promise<void> {
       // Each place is a choice: tap it and the map draws the way there.
       const ul = el("ul", "mx-near");
       const pick = essPickFor(i);
-      const row = (idx: number, dot: string, name: string, kind: string, right: string) => {
+      const row = (idx: number, to: keyof typeof DESTINATIONS, name: string, kind: string, right: string) => {
         const li = el("li");
         const r = el("button", "mx-near-row mx-ess-row");
         r.type = "button";
         r.setAttribute("aria-pressed", String(pick === idx));
-        const ico = el("span", "mx-ess-dot");
-        ico.style.background = dot;
+        const ico = el("span", "mx-fam-ico");
+        ico.innerHTML = markerSvg(DESTINATIONS[to].glyph, DESTINATIONS[to].colour, 26); // our own SVG, no data in it
         const text = el("span", "mx-near-text");
         text.append(el("span", "mx-near-name", name), el("span", "mx-near-cat small", kind));
         r.append(ico, text, el("span", "mx-near-d small", right));
@@ -2924,16 +3039,15 @@ export async function initMapApp(): Promise<void> {
       if (i.drive)
         row(
           -1,
-          NAVY,
+          "hub",
           i.drive.hub.name,
           `Business centre · ${num(i.drive.metres / 1000, 1)} km by road`,
           `${minutes(i.drive.seconds)} drive`,
         );
-      const COLOUR = { hospital: PLACE.health, station: PLACE.other, mall: PLACE.shop };
       (i.essentials ?? []).forEach((e, idx) =>
         row(
           idx,
-          COLOUR[e.kind],
+          e.kind,
           e.name || ESSENTIAL_WORD[e.kind],
           ESSENTIAL_WORD[e.kind],
           `${metres(e.distanceM)} away`,

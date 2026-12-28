@@ -24,7 +24,7 @@ import {
   type MetricKey,
 } from "../lib/metrics";
 import { BASEMAP, NO_FIGURE } from "../lib/palette";
-import { SLOT_LINES, type Palette } from "./mapstyle";
+import { byZoom, SLOT_FILL, type Palette } from "./mapstyle";
 import { cssVar } from "./theme";
 
 export { quintileBreaks };
@@ -79,7 +79,7 @@ export type Legend =
       ends: [string, string];
       caption: string;
     }
-  | { kind: "categorical"; items: { color: string; label: string }[]; rest: string };
+  | { kind: "categorical"; items: { color: string; label: string }[]; none: string };
 
 export interface Classified {
   color: ExpressionSpecification;
@@ -120,7 +120,7 @@ export function classify(key: MetricKey, fc: Areas, noData: string): Classified 
       legend: {
         kind: "categorical",
         items: CLUSTERS.map((c, i) => ({ color: colors[i] ?? noData, label: CLUSTER_NAMES[c] as string })),
-        rest: "Pale: no significant cluster",
+        none: "No significant cluster",
       },
       classOf: (p) => CLUSTERS.indexOf(p.cluster as (typeof CLUSTERS)[number]),
       colorOf: (p) => colors[CLUSTERS.indexOf(p.cluster as (typeof CLUSTERS)[number])] ?? none,
@@ -166,7 +166,7 @@ export function classify(key: MetricKey, fc: Areas, noData: string): Classified 
       colors,
       ticks,
       ends,
-      caption: m.scale === "quintile" ? `${m.label}${m.unit && m.unit !== "%" ? `, ${m.unit}` : ""}` : "",
+      caption: m.scale === "quintile" && m.unit !== "%" ? (m.unit ?? "") : "",
     },
     classOf,
     colorOf: (p) => {
@@ -187,48 +187,74 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-export function renderLegend(root: HTMLElement | null, legend: Legend): void {
-  if (!root) return;
+/** The swatch for precincts without a figure, in the colour the map gives them. */
+function noFigure(words: string): HTMLElement {
+  const box = el("div", "mx-key-none");
+  const sw = el("i", "mx-key-sw");
+  sw.style.background = NO_FIGURE;
+  box.append(sw, el("span", undefined, words));
+  return box;
+}
+
+/**
+ * One key for every layer: a colour bar with words under it, placed where they belong along the bar
+ * (0 to 1), and beside it the swatch for no figure. The bar stands on the map's own land colour, and
+ * its strength follows the layer's (see keyStrength), so the key shows the colours the map does.
+ */
+export function keyBar(background: string, words: [number, string][], none?: string): HTMLElement {
+  const box = el("div", "mx-key-row");
+  const scale = el("div", "mx-key-scale");
+  const land = el("div", "mx-key-bar");
+  land.style.background = BASEMAP.paper;
+  land.setAttribute("aria-hidden", "true");
+  const bar = el("div");
+  bar.style.background = background;
+  land.append(bar);
+  const line = el("div", "mx-key-words");
+  for (const [at, word] of words) {
+    const w = el("span", undefined, word);
+    // The ends stand flush with the bar, the rest under their own point on it.
+    if (at > 0 && at < 1) {
+      w.style.left = `${at * 100}%`;
+      w.className = "mx-key-mid";
+    }
+    line.append(w);
+  }
+  scale.append(land, line);
+  box.append(scale);
+  if (none) box.append(noFigure(none));
+  return box;
+}
+
+/** Draw the key's colours as strongly as the map draws the layer now. */
+export function keyStrength(root: HTMLElement, opacity: number): void {
+  for (const c of root.querySelectorAll<HTMLElement>(".mx-key-bar > div, .mx-key-cats i"))
+    c.style.opacity = opacity.toFixed(2);
+}
+
+export function renderLegend(root: HTMLElement, legend: Legend): void {
   if (legend.kind === "categorical") {
-    const ul = el("ul", "zl-cats");
-    legend.items.forEach((it, i) => {
+    const ul = el("ul", "mx-key-cats");
+    for (const it of legend.items) {
       const li = el("li");
-      li.dataset.cls = String(i);
-      const sw = el("i", "zl-sw");
+      const sw = el("i", "mx-key-sw");
       sw.style.background = it.color;
-      li.append(sw, document.createTextNode(it.label));
+      li.append(sw, el("span", undefined, it.label));
       ul.append(li);
-    });
-    const rest = el("p", "zl-rest", legend.rest);
-    if (legend.rest === "No figure") rest.prepend(el("i", "zl-sw zl-hatch"));
-    root.replaceChildren(ul, rest);
+    }
+    root.replaceChildren(ul, noFigure(legend.none));
     return;
   }
-  const wrap = el("div", "zl-grad");
-  if (legend.caption) wrap.append(el("p", "zl-caption", legend.caption));
-  const bar = el("div", "zl-bar");
-  bar.setAttribute("aria-hidden", "true");
-  legend.colors.forEach((c, i) => {
-    const s = el("span");
-    s.dataset.cls = String(i);
-    s.style.background = c;
-    bar.append(s);
-  });
-  wrap.append(bar);
-  if (legend.ticks.length) {
-    const t = el("div", "zl-ticks");
-    for (const label of legend.ticks) t.append(el("span", undefined, label));
-    wrap.append(t);
-  }
-  if (legend.ends[0] || legend.ends[1]) {
-    const e = el("div", "zl-ends");
-    e.append(el("span", undefined, legend.ends[0]), el("span", undefined, legend.ends[1]));
-    wrap.append(e);
-  }
-  const none = el("p", "zl-rest", "No figure");
-  none.prepend(el("i", "zl-sw zl-hatch"));
-  wrap.append(none);
-  root.replaceChildren(wrap);
+  const n = legend.colors.length;
+  const blocks = legend.colors.map((c, i) => `${c} ${(i * 100) / n}% ${((i + 1) * 100) / n}%`);
+  const words: [number, string][] = legend.ticks.length
+    ? legend.ticks.map((t, i) => [(i + 1) / n, t])
+    : [
+        [0, legend.ends[0]],
+        [1, legend.ends[1]],
+      ];
+  root.replaceChildren(keyBar(`linear-gradient(90deg, ${blocks.join(", ")})`, words, "No figure"));
+  if (legend.caption) root.prepend(el("p", "mx-key-unit", legend.caption));
 }
 
 // ---------------------------------------------------------------------------
@@ -297,31 +323,45 @@ export function loadRasterMeta(name: string): Promise<LightMeta | null> {
   return p;
 }
 
-/** A hidden raster layer from one of our tile sets, under the outlines and labels. */
-export function addRaster(map: MlMap, name: string, meta: LightMeta, attribution: string, opacity = 1) {
+/**
+ * A hidden raster layer from one of our tile sets, under the relief, water, roads and names. Zoomed
+ * out past the point where a 256 px layer asks for tiles the set does not have, a second layer
+ * (`<name>-far`) draws its first tiles smaller, so a phone shows the whole country too.
+ */
+export function addRaster(map: MlMap, name: string, meta: LightMeta, attribution: string, opacity: number[]) {
   const tiles = new URL(url(`tiles/${name}/{z}/{x}/{y}.png`), window.location.href).href.replace(
     /%7B(\w)%7D/g,
     "{$1}",
   );
-  map.addSource(name, {
-    type: "raster",
-    tiles: [tiles],
-    tileSize: 256,
-    minzoom: meta.minzoom,
-    maxzoom: meta.maxzoom,
-    bounds: meta.bounds,
-    attribution,
-  });
-  map.addLayer(
-    {
-      id: name,
+  // MapLibre asks for tiles of the zoom rounded up by one for 256 px tiles, by two for 128 px.
+  const from = meta.minzoom - 1.5;
+  for (const far of [false, true]) {
+    const id = far ? `${name}-far` : name;
+    map.addSource(id, {
       type: "raster",
-      source: name,
-      layout: { visibility: "none" },
-      paint: { "raster-resampling": "linear", "raster-fade-duration": 0, "raster-opacity": opacity },
-    },
-    SLOT_LINES,
-  );
+      tiles: [tiles],
+      tileSize: far ? 128 : 256,
+      minzoom: meta.minzoom,
+      maxzoom: far ? meta.minzoom : meta.maxzoom,
+      bounds: meta.bounds,
+      attribution,
+    });
+    map.addLayer(
+      {
+        id,
+        type: "raster",
+        source: id,
+        ...(far ? { maxzoom: from } : { minzoom: from }),
+        layout: { visibility: "none" },
+        paint: {
+          "raster-resampling": "linear",
+          "raster-fade-duration": 0,
+          "raster-opacity": byZoom(opacity),
+        },
+      },
+      SLOT_FILL,
+    );
+  }
 }
 
 /** Draw an SVG symbol into the map's sprite at 2x. */
