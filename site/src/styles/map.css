@@ -15,9 +15,6 @@ body.app-map {
   inset: 0;
   background: var(--fill);
 }
-.mx-half {
-  --panel: 50vw;
-}
 .mx-map {
   width: 100%;
   height: 100%;
@@ -765,6 +762,9 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
 .mx-parties > li {
   padding: var(--s2) 0;
 }
+.mx-parties > li {
+  grid-template-columns: minmax(0, 1fr) 7rem 3rem;
+}
 .mx-ratios > li + li {
   border-top: 1px solid var(--line);
 }
@@ -816,7 +816,7 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
   margin-top: 0;
 }
 .mx-ratios + .mx-ratio-axis {
-  margin-top: var(--s1);
+  margin-top: calc(-1 * var(--s3));
 }
 .mx-ratio-axis > * {
   grid-area: 1 / 2;
@@ -1000,6 +1000,16 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   }
 }
 
+/* A phone on its side, or a page at 200%: the list of layers covers the sheet. */
+@media (max-height: 30rem) and (max-width: 47.99rem) {
+  .mx-over:has(.mx-layers:not([hidden])) {
+    z-index: 4;
+  }
+  .mx-layers {
+    max-height: calc(100dvh - 8.25rem);
+  }
+}
+
 @media (min-width: 48rem) {
   /* The search box heads the column; the map's own controls start where the column ends. */
   .mx-top {
@@ -1037,9 +1047,6 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   .mx-sheet[data-snap="peek"] .mx-scroll {
     overflow-y: auto;
   }
-  .mx-wider {
-    display: grid;
-  }
   .mx-over {
     top: var(--gap);
     left: calc(var(--panel) + var(--gap));
@@ -1059,6 +1066,16 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   /* A message under the search box moves the start text down instead of covering it. */
   .mx-top:has(.mx-status:not(:empty)) ~ .mx-sheet .mx-start {
     margin-top: 4.5rem;
+  }
+}
+
+/* Room for half the screen to be more than the column already is. */
+@media (min-width: 64rem) {
+  .mx-half {
+    --panel: 50vw;
+  }
+  .mx-wider {
+    display: grid;
   }
 }
 

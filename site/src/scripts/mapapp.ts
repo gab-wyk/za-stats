@@ -717,7 +717,7 @@ export async function initMapApp(): Promise<void> {
         right: 24,
         // Below the search box, the map's views and the key to the one that is on.
         top: Math.round(Math.max(64, $("mx-over")?.getBoundingClientRect().bottom ?? 0) + 8),
-        bottom: Math.max(0, Math.min(h - 200, Math.round(visible + 12))),
+        bottom: Math.max(0, Math.min(h - 200, Math.round(visible + 28))),
       };
     }
     // Setting the padding stops a camera move in flight, so only when it really changes.
@@ -964,6 +964,8 @@ export async function initMapApp(): Promise<void> {
       (current.view === "topic" && PLACE_TOPICS.includes(current.topic ?? "")));
   /** What the veil leaves bright now: the spot's circle, or the ground a figure covers. */
   let veiled: "circle" | "police" = "circle";
+  /** How the outline is drawn now: one figure's ground, a thin precinct behind a circle, or a whole group. */
+  let coverWeight: "main" | "context" | "many" = "context";
   const LAYERS: LayerDef[] = [
     {
       key: "places",
@@ -1085,6 +1087,10 @@ export async function initMapApp(): Promise<void> {
       m.setPaintProperty(id, "text-halo-width", coloured ? 2 : 1.6);
     }
     // The veil would wash the colours out of step with their key, so a colouring goes without it.
+    const shown = (key: string) => LAYERS.some((d) => d.key === key && d.on);
+    // On the darker colours the circle, and the edge of a group of precincts, need a white line behind them.
+    set("buffer-casing", coloured && shown("circle"));
+    if (coverWeight === "many") m.setPaintProperty("cover-casing", "line-width", coloured ? 2.5 : 0);
     set("focus-dim", !coloured && LAYERS.some((d) => d.key === veiled && d.on));
   }
 
@@ -1245,12 +1251,19 @@ export async function initMapApp(): Promise<void> {
     wrap.hidden = false;
     // The key takes room from the map on a phone: keep the country, or the spot, clear of it.
     let tall = 0;
+    let arriving = true;
     new ResizeObserver(() => {
       const h = wide.matches || !card.hidden ? tall : wrap.offsetHeight;
       if (h === tall) return;
       tall = h;
+      if (!h) return; // hidden behind the open sheet
       if (regionLevel() === "province") fitCountry(300);
-      else padMap();
+      else if (!moved && (current.a || current.g)) {
+        // The views' own names have only now appeared: the page is still arriving, so nothing flies.
+        if (arriving) flight = 0;
+        void drawMap(current, true);
+      } else padMap();
+      arriving = false;
     }).observe(wrap);
     btn.addEventListener("click", () => {
       render();
@@ -1429,6 +1442,13 @@ export async function initMapApp(): Promise<void> {
     // No simplifying: the circle showed its corners on a phone.
     m.addSource("buffer", { type: "geojson", data: EMPTY, tolerance: 0 });
     under({
+      id: "buffer-casing",
+      type: "line",
+      source: "buffer",
+      layout: { "line-join": "round", visibility: "none" },
+      paint: { "line-color": WHITE, "line-width": 4.5 },
+    });
+    under({
       id: "buffer-line",
       type: "line",
       source: "buffer",
@@ -1509,12 +1529,7 @@ export async function initMapApp(): Promise<void> {
     });
     // Getting around: the business centre the drive goes to, and the nearest hospital, station and mall.
     m.addSource("essentials", { type: "geojson", data: EMPTY });
-    m.addLayer({
-      id: "essential-icons",
-      type: "symbol",
-      source: "essentials",
-      layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true },
-    });
+    // Under the icons, so that they are placed first and no name runs over one.
     m.addLayer({
       id: "essential-labels",
       type: "symbol",
@@ -1530,6 +1545,12 @@ export async function initMapApp(): Promise<void> {
         "text-max-width": 9,
       },
       paint: { "text-color": INK, "text-halo-color": WHITE, "text-halo-width": 2 },
+    });
+    m.addLayer({
+      id: "essential-icons",
+      type: "symbol",
+      source: "essentials",
+      layout: { "icon-image": ["get", "icon"], "icon-allow-overlap": true },
     });
     m.addSource("selected", { type: "geojson", data: EMPTY });
     m.addLayer({
@@ -1563,7 +1584,8 @@ export async function initMapApp(): Promise<void> {
         "text-field": ["get", "name"],
         "text-font": FONT_BOLD,
         "text-size": 12.5,
-        "text-offset": [0, 1.5],
+        // Clear of the ring around an open place.
+        "text-offset": [0, 2.1],
         "text-anchor": "top",
         "text-max-width": 9,
       },
@@ -1595,7 +1617,10 @@ export async function initMapApp(): Promise<void> {
       if (!f || f.geometry.type !== "Point") return;
       const src = m.getSource("places") as GeoJSONSource;
       const zoom = await src.getClusterExpansionZoom(Number(f.properties?.["cluster_id"]));
-      m.easeTo({ center: f.geometry.coordinates as [number, number], zoom: Math.min(zoom, 19) });
+      m.easeTo(
+        { center: f.geometry.coordinates as [number, number], zoom: Math.min(zoom, 19) },
+        { originalEvent: e.originalEvent },
+      );
     });
     const tapAt = (point: { x: number; y: number }, at: { lng: number; lat: number }) => {
       // Zoomed far out a 500 m circle means nothing: a tap picks the province or district and flies there.
@@ -1632,7 +1657,10 @@ export async function initMapApp(): Promise<void> {
     m.once("touchstart", () => void warmAreas());
     m.on("mousedown", hideNote);
     m.on("touchstart", hideNote);
-    m.on("movestart", hideNote);
+    m.on("movestart", (e) => {
+      hideNote();
+      if (e.originalEvent) moved = true;
+    });
 
     // Without a mouse: arrow keys pan (MapLibre's own), a cross marks the middle, and Enter picks it.
     const canvas = m.getCanvas();
@@ -1998,8 +2026,15 @@ export async function initMapApp(): Promise<void> {
   /* ---- the map for a state ---- */
   /** The place in a link is simply there; from then on the map flies. */
   let flight = 0;
+  /** The reader has moved the map since it was last fitted: leave it where they put it. */
+  let moved = false;
+  /** Files can arrive after the reader has gone on: only the newest drawing finishes, and makes any move still owed. */
+  let drawing = 0;
+  let moveDue = false;
   async function drawMap(s: State, move: boolean) {
     if (!map || !ml || !mapReady) return;
+    const mine = ++drawing;
+    moveDue ||= move;
     for (const mk of markers.splice(0)) mk.remove();
     const asked = [s.a, s.view === "compare" ? s.b : null].filter((x): x is Spot => Boolean(x));
     const spots = asked.filter((x) => !load(x).outside);
@@ -2034,6 +2069,7 @@ export async function initMapApp(): Promise<void> {
         .filter((g): g is GeoJSON.Geometry => Boolean(g));
     if (scope === "muni") {
       const munis = await loadMunis();
+      if (mine !== drawing) return;
       scopeGeoms = infos
         .map((x) => munis.find((f) => f.properties?.["code"] === x.areaMuni)?.geometry)
         .filter((g): g is GeoJSON.Geometry => Boolean(g));
@@ -2044,7 +2080,8 @@ export async function initMapApp(): Promise<void> {
       type: "FeatureCollection",
       features: scope === "spot" ? spots.map((x) => circle(x, RADIUS)) : [],
     });
-    const cover = (geoms: GeoJSON.Geometry[], weight: "main" | "context" | "many") => {
+    const cover = (geoms: GeoJSON.Geometry[], weight: typeof coverWeight) => {
+      coverWeight = weight;
       (map!.getSource("cover") as GeoJSONSource).setData({
         type: "FeatureCollection",
         features: geoms.map((g) => ({ type: "Feature", properties: {}, geometry: g })),
@@ -2066,12 +2103,14 @@ export async function initMapApp(): Promise<void> {
           : [];
     // All areas: the metro or province open in the panel, every police precinct in it outlined.
     const group = s.view === "group" && s.g ? await groupAreas(s.g) : [];
+    if (mine !== drawing) return;
     const metro = Object.keys(METRO_SLUG).find((code) => METRO_SLUG[code] === s.g);
     const region = group.length
       ? (await regions[metro ? "districts" : "provinces"])?.features.find((f) =>
           metro ? f.properties?.["code"] === metro : f.properties?.["slug"] === s.g,
         )
       : undefined;
+    if (mine !== drawing) return;
     if (group.length)
       cover([{ type: "MultiLineString", coordinates: sharedEdges(group.map((f) => f.geometry)) }], "many");
     // Dim everything but the circles (or the area the figures cover): the inside stays bright.
@@ -2142,6 +2181,7 @@ export async function initMapApp(): Promise<void> {
     await Promise.all(
       [...needed].map(([id, svg]) => (map!.hasImage(id) ? null : addSvgImage(map!, id, svg, 30))),
     );
+    if (mine !== drawing) return;
     (map.getSource("places") as GeoJSONSource).setData({ type: "FeatureCollection", features: feats });
     const sel = s.view === "poi" && poiIndex !== null ? placeList[poiIndex] : undefined;
     (map.getSource("selected") as GeoJSONSource).setData(
@@ -2162,12 +2202,15 @@ export async function initMapApp(): Promise<void> {
           : null;
       }),
     );
+    if (mine !== drawing) return;
     (map.getSource("essentials") as GeoJSONSource).setData({ type: "FeatureCollection", features: ess });
     if (sel && s.a) showWalk([s.a.lon, s.a.lat], [sel.at.lon, sel.at.lat]);
     else if (scope === "route") showEssential(infos[0]);
     else clearRoute();
     if (layerPanel) applyLayers(map);
-    if (!move) return;
+    if (!moveDue) return;
+    moveDue = moved = false;
+    queueMicrotask(() => (flight = 600));
     padMap();
     if (s.view === "start" || s.view === "static" || s.view === "browse" || (asked.length && !spots.length)) {
       fitCountry(flight);
@@ -2194,7 +2237,8 @@ export async function initMapApp(): Promise<void> {
         ...ess.map((f) => (f.geometry as GeoJSON.Point).coordinates),
         [infos[0]!.spot.lon, infos[0]!.spot.lat],
       ];
-      fitGeom({ type: "Polygon", coordinates: [pts] });
+      // On a wide screen there is room to keep the names at the edges whole.
+      fitGeom({ type: "Polygon", coordinates: [pts] }, wide.matches ? 80 : 40);
     } else if (scope !== "spot" && scopeGeoms.length) {
       fitGeom({ type: "GeometryCollection", geometries: scopeGeoms });
     } else if (sel && s.a) {
@@ -2331,7 +2375,7 @@ export async function initMapApp(): Promise<void> {
     return out;
   }
 
-  function fitGeom(g: GeoJSON.Geometry) {
+  function fitGeom(g: GeoJSON.Geometry, padding = 40) {
     if (!map) return;
     const flat = (x: GeoJSON.Geometry): number[][] =>
       x.type === "Polygon"
@@ -2350,7 +2394,7 @@ export async function initMapApp(): Promise<void> {
         [Math.min(...xs), Math.min(...ys)],
         [Math.max(...xs), Math.max(...ys)],
       ],
-      { duration: flight, padding: 40 },
+      { duration: flight, padding },
     );
   }
 
@@ -2452,6 +2496,7 @@ export async function initMapApp(): Promise<void> {
     if (s.view === "browse") browseView(v);
     if (s.view === "group" && s.g) groupView(v, s.g);
     else if (s.view === "profile" && s.a) profileView(v, load(s.a));
+    fitTitle();
     if (fresh) {
       scroll!.scrollTop = 0;
       // Unless someone is already typing: the page may still be starting under their hands.
@@ -2507,7 +2552,7 @@ export async function initMapApp(): Promise<void> {
     // Head: where this is, and the button that widens the panel.
     const head = el("header", "mx-head");
     head.dataset["peek"] = "";
-    const h = titleEl(spotName(i), 26);
+    const h = el("h2", "mx-title", spotName(i));
     h.tabIndex = -1;
     head.append(h, widener());
     v.append(head);
@@ -2919,10 +2964,15 @@ export async function initMapApp(): Promise<void> {
   }
   $("mx-close")?.addEventListener("click", toStart);
 
-  /** A view's title, a size smaller when it has more letters than fit on one line beside its buttons. */
-  function titleEl(text: string, fits: number): HTMLElement {
-    return el("h2", text.length > fits ? "mx-title is-long" : "mx-title", text);
+  /** A view's title, a size smaller when it does not fit on one line beside its buttons. */
+  function fitTitle() {
+    const h = views[current.view]?.querySelector<HTMLElement>(".mx-title");
+    if (!h) return;
+    h.classList.remove("is-long");
+    h.classList.toggle("is-long", h.offsetHeight > 1.5 * parseFloat(getComputedStyle(h).lineHeight));
   }
+  window.addEventListener("resize", fitTitle);
+  void document.fonts.ready.then(fitTitle);
 
   function backBar(
     v: HTMLElement,
@@ -2938,7 +2988,7 @@ export async function initMapApp(): Promise<void> {
     back.setAttribute("aria-label", backLabel);
     back.append(svgIcon("M15 5l-7 7 7 7"));
     back.addEventListener("click", backTo);
-    const h = titleEl(title, info ? 20 : 24);
+    const h = el("h2", "mx-title", title);
     h.tabIndex = -1;
     bar.append(back, h);
     // The i button holds what the figures can't tell you and how we know them, folded away.
@@ -3505,7 +3555,7 @@ export async function initMapApp(): Promise<void> {
   render(first);
   if (badLink && first.view === "start") box.say("This link didn’t open a spot. Search, or tap the map.");
   await startMap();
-  void drawMap(current, true).then(() => (flight = 600));
+  void drawMap(current, true);
   // Keep the head of the sheet in view once its size is known (fonts, first figures).
   new ResizeObserver(() => setSnap(snap, false)).observe(views.start);
 }

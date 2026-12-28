@@ -61,7 +61,9 @@ test("water leads with homes that went without, not with the quality score", asy
   const water = line(page, "Homes without water");
   await expect(water.locator(".mx-fact-value")).toHaveText(/^\d+ in 100$/);
   await expect(water.locator(".mx-fact-sub")).toHaveText("In a year, all of Johannesburg");
-  // The score is in the topic.
+  // The score is in the topic. On a phone the row can be below the half-open sheet: open it all the way.
+  const grip = page.locator("#mx-grip-btn");
+  if (await grip.isVisible()) await grip.click();
   await water.click();
   await expect(page.locator('.mx-view[data-v="topic"]')).toContainText("Drinking-water score");
 });
