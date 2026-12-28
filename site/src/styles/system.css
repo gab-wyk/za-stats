@@ -26,8 +26,8 @@
   --bold: 600;
   --t1: 0.8125rem; /* notes, sources, axis labels */
   --t2: 1rem; /* text and controls */
-  --t3: 1.1875rem; /* section headings */
-  --t4: 1.5rem; /* titles in the panel, big figures */
+  --t3: 1.1875rem; /* section headings, titles too long for --t4 */
+  --t4: 1.5rem; /* titles in the panel */
   --t5: 2.25rem; /* the title of a page of text */
   --tight: 1.2;
   --loose: 1.5;
@@ -42,14 +42,16 @@
 
   /* The site itself */
   --white: #ffffff;
-  --ink: #141414;
-  --ink-2: #595959;
-  --line: #e2e2e2;
-  --line-2: #8a8a8a; /* control edges, axes: 3:1 on white */
-  --fill: #f1f1f1;
+  --ink: #141414; /* text */
+  --ink-2: #595959; /* notes, never a paragraph at --t2 */
+  --line: #e2e2e2; /* between rows; a control under the pointer */
+  --line-2: #8a8a8a; /* chart axes, the sheet's grip: 3:1 on white */
+  --fill: #f1f1f1; /* everything that can be pressed or typed in */
 
   /* Shape */
   --control: 2.75rem;
+  --bar: 0.625rem; /* a bar in a chart */
+  --page-nav: 18rem; /* the menu beside a page of text, as wide as the map's */
   --radius: 0.5rem;
   --circle: 50%;
   --shadow: 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 12px rgba(0, 0, 0, 0.16);
@@ -63,8 +65,8 @@
   /* Data: lines on a chart */
   --series-1: #141414;
   --series-2: #b7801a;
-  --series-3: #3d5a80;
-  --series-4: #7a4fb0;
+  --series-3: #2563b0;
+  --series-4: #a8324a;
   --series-muted: #8a8a8a;
 
   /* Data: map shading, lowest fifth to highest. lib/palette.ts repeats --ramp-crime for drawings
@@ -187,34 +189,39 @@ summary {
 .field {
   height: var(--control);
   padding: 0 var(--s4);
-  border: 1px solid var(--line-2);
+  border: 1px solid transparent; /* no edge, except where the reader's own high-contrast colours draw it */
   border-radius: var(--radius);
-  background: var(--white);
+  background: var(--fill);
+}
+.field::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
 }
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
-  font-weight: var(--bold);
   line-height: var(--tight);
   text-decoration: none;
   white-space: nowrap;
 }
-.btn:hover {
-  background: var(--fill);
+.btn:hover,
+.field:hover {
+  background: var(--line);
 }
 .btn.primary {
-  border-color: var(--ink);
   background: var(--ink);
   color: var(--white);
+}
+.btn.primary:hover {
+  background: var(--ink-2);
 }
 /* A control that is only an icon: same height, square. */
 .btn.icon {
   flex: none;
   width: var(--control);
   padding: 0;
-  border-color: transparent;
   background: transparent;
 }
 .btn.icon:hover,
@@ -237,6 +244,46 @@ summary {
   padding: 0 var(--s3);
 }
 
+/* ---- something that opens: its title, a chevron, a line under it ---- */
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: var(--control);
+  padding: var(--s1) 0;
+  font-weight: var(--regular);
+  line-height: var(--tight);
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 var(--s1);
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+.fold[open] > summary {
+  font-weight: var(--bold);
+}
+.fold[open] > summary::after {
+  transform: translateY(25%) rotate(225deg);
+}
+.fold > summary:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 /* ---- tables ---- */
 table {
   width: 100%;
@@ -257,7 +304,6 @@ td {
   vertical-align: top;
 }
 thead th {
-  border-bottom-color: var(--ink);
   color: var(--ink-2);
   font-size: var(--t1);
   vertical-align: bottom;

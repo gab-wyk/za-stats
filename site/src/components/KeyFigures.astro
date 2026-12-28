@@ -1,5 +1,5 @@
 ---
-/** A topic's key figures as a plain list: the figure, what it is, and where it stands in words. */
+/** A topic's key figures in the panel's own rows (.mx-figs in map.css): what it is, where it stands, the figure. */
 import { standing, type DistKey } from "../lib/dist";
 
 export interface KeyFigure {
@@ -21,12 +21,12 @@ const items = Astro.props.items.map((it) => ({
 }));
 ---
 
-<ul class="key-figs">
+<ul class="mx-figs">
   {items.map((it) => (
     <li>
-      <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(it.value) }]}>{it.value}</b>
-      <span class="kf-label">{it.label}</span>
-      {it.beside && <span class="kf-note small muted">{it.beside}</span>}
+      <span class="mx-fig-label">{it.label}</span>
+      {it.beside && <span class="mx-fig-standing">{it.beside}</span>}
+      <b class="mx-fig-value">{it.value}</b>
     </li>
   ))}
 </ul>

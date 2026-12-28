@@ -85,7 +85,7 @@ const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
     )}
   </head>
-  <body class={map ? "app-map" : undefined}>
+  <body class={map ? "app-map" : "app-page"}>
     <a class="skip" href="#main">
       Skip to content
     </a>
@@ -121,24 +121,19 @@ const countEndpoint = goatcounterCode ? `https://${goatcounterCode}.goatcounter.
     {!map && (
       <footer class="site-footer">
         <div class="footer-row">
-          <span class="footer-brand">
-            <Logo /> za-stats
-          </span>
-          <div>
-            <nav aria-label="Footer" class="footer-links">
-              <a href={url("licences/")}>Data licences</a>
-              <a href={url("privacy/")}>Privacy</a>
-            </nav>
-            <p>
-              Free public data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic
-              Education, National Treasury, the Auditor-General, the IEC, OpenStreetMap and others listed on
-              the licences page. Not security, financial or legal advice.
-            </p>
-            <p class="footer-note">
-              Crime figures to {dataTo}, the latest SAPS release. Other sources have their own dates, given
-              where they are used.
-            </p>
-          </div>
+          <nav aria-label="Footer" class="footer-links">
+            <a href={url("licences/")}>Data licences</a>
+            <a href={url("privacy/")}>Privacy</a>
+          </nav>
+          <p>
+            Free public data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic Education,
+            National Treasury, the Auditor-General, the IEC, OpenStreetMap and others listed on the licences
+            page. Not security, financial or legal advice.
+          </p>
+          <p class="footer-note">
+            Crime figures to {dataTo}, the latest SAPS release. Other sources have their own dates, given
+            where they are used.
+          </p>
         </div>
       </footer>
     )}
