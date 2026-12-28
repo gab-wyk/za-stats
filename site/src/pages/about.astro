@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getMeta, getSources } from "../lib/data";
-import { monthRange, num } from "../lib/format";
+import { asOf, monthRange, num } from "../lib/format";
 import { url } from "../lib/paths";
 import {
   MIN_CASES_FOR_RATIO,
@@ -365,13 +365,13 @@ const registry = getSources().filter((r) => r.key !== "saps" && r.key !== "goatc
           {saps.map((s) => (
             <li>
               SAPS {s.kind === "annual" ? "annual" : "quarterly"} release <code>{s.file}</code> (
-              {s.first_period} to {s.last_period})
+              {asOf(s.first_period ?? "")} to {asOf(s.last_period ?? "")})
             </li>
           ))}
           {registry.map((r) => (
             <li>
               {r.topic}: <a href={r.url}>{r.publisher}</a>
-              {r.as_of && !r.live ? `, ${r.as_of}` : r.live ? ", read live" : ""} ({r.licence}).
+              {r.as_of && !r.live ? `, ${asOf(r.as_of)}` : r.live ? ", read live" : ""} ({r.licence}).
             </li>
           ))}
         </ul>

@@ -291,8 +291,35 @@ ol.columns {
   columns: 16rem;
   column-gap: var(--s6);
 }
+.text td.as-of {
+  white-space: nowrap;
+}
 @media (width < 48rem) {
   .chart-box {
     height: 15rem;
+  }
+  .text :is(.table-wrap, .row-body) th[scope="row"] {
+    min-width: 0;
+  }
+  :is(.table-wrap, .row-body) :is(th, td).r {
+    padding-left: var(--s2);
+    padding-right: 0;
+  }
+  /* The licences: a row is a block, so that its last column is in sight. */
+  .stacked thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stacked :is(tbody, tr, th, td) {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .stacked tbody tr {
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--line);
   }
 }

@@ -156,3 +156,67 @@ test("closing a spot puts the focus on the start panel", async ({ page }) => {
   await page.getByRole("button", { name: "Close and start again" }).click();
   await expect(page.locator(".mx-start-h")).toBeFocused();
 });
+
+/** What the map is drawing, read from its own sources (the map is only reachable with ?debugmap). */
+type DebugMap = {
+  getSource(id: string): { serialize(): { data: { features?: unknown[] } } };
+  getZoom(): number;
+  isMoving(): boolean;
+};
+const drawn = (page: Page) =>
+  page.evaluate(() => {
+    const m = (window as unknown as { zaMap: DebugMap }).zaMap;
+    return {
+      circles: m.getSource("buffer").serialize().data.features?.length ?? 0,
+      zoom: Math.round(m.getZoom()),
+      still: !m.isMoving(),
+    };
+  });
+
+test("on a slow line, Back before an outline arrives leaves no trace of it on the map", async ({ page }) => {
+  let free = () => {};
+  const held = new Promise<void>((r) => (free = r));
+  await page.route(/geo\/municipalities/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.goto("./area/sea-point/?debugmap=1");
+  await expect(fact(page, "Violent crime")).toContainText("SA rate", wait);
+  await page.waitForFunction(() => "zaMap" in window, null, wait);
+  await expect.poll(() => drawn(page), wait).toMatchObject({ circles: 1, still: true });
+  const before = await drawn(page);
+  const asked = page.waitForRequest(/geo\/municipalities/);
+  await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.mx-view[data-v="spot"] .mx-fact')]
+      .find((x) => x.textContent?.includes("Council’s accounts"))!
+      .click(),
+  );
+  await asked;
+  await page.goBack();
+  await expect(page.locator("#mx")).toHaveAttribute("data-view", "spot");
+  const came = page.waitForResponse(/geo\/municipalities/);
+  free();
+  await (await came).finished();
+  await page.waitForTimeout(1000);
+  await expect.poll(() => drawn(page), wait).toEqual(before);
+});
+
+test("on a small phone both pins of a comparison stay in sight when a colouring opens its key", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("./?lat=-33.9175&lon=18.387&label=A&lat2=-33.9806&lon2=18.4653&label2=B");
+  await expect(page.locator(".spot-pin")).toHaveCount(2, wait);
+  for (const view of ["Crime", "People", "Night lights", "Places"]) {
+    await page.getByRole("button", { name: view, exact: true }).click(wait);
+    await expect(async () => {
+      const over = (await page.locator("#mx-over").boundingBox())!;
+      const credits = (await page.locator(".mx-attrib").boundingBox())!;
+      for (const pin of await page.locator(".spot-pin").all()) {
+        const b = (await pin.boundingBox())!;
+        expect(b.y).toBeGreaterThan(over.y + over.height);
+        expect(b.y + b.height).toBeLessThan(credits.y);
+      }
+    }).toPass({ timeout: 10_000 });
+  }
+});

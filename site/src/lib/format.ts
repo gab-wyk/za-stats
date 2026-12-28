@@ -50,6 +50,15 @@ export function monthRange(first: string, last: string): string {
   return fy === ly ? `${a}–${b} ${ly}` : `${a} ${fy}–${b} ${ly}`;
 }
 
+/** When a source is from, as the site writes dates: "Sep 2026", "18 Dec 2026", "Jul–Sep 2026", "1981–2010". */
+export function asOf(text: string): string {
+  const [, y, m, d] = /^(\d{4})-(\d\d)(?:-(\d\d))?$/.exec(text) ?? [];
+  if (y) return `${d ? `${Number(d)} ` : ""}${monthLabel(`${y}-${m}`)}`;
+  const [, qy, q] = /^(\d{4})-Q([1-4])$/.exec(text) ?? [];
+  if (qy) return monthRange(`${qy}-${Number(q) * 3 - 2}`, `${qy}-${Number(q) * 3}`);
+  return text.replace(/^(\d{4})-(\d{4})$/, "$1–$2");
+}
+
 export function ordinal(n: number): string {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;

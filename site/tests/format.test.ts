@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import {
   aboutPeople,
+  asOf,
   direction,
   distance,
   duration,
@@ -102,4 +103,15 @@ describe("analysis formatting", () => {
     expect(ratioSpan(0.5).left).toBeCloseTo(33.33, 1);
     expect(ratioSpan(0.01)).toEqual({ left: 0, width: 50, cut: "left" });
   });
+});
+
+test("a source's date is written the way the site writes dates", () => {
+  expect(["2026-09", "2026-12-18", "2026-Q3", "1981-2010", "2025", "v2.1"].map(asOf)).toEqual([
+    "Sep 2026",
+    "18 Dec 2026",
+    "Jul–Sep 2026",
+    "1981–2010",
+    "2025",
+    "v2.1",
+  ]);
 });

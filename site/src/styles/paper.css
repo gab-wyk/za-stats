@@ -154,7 +154,7 @@
   white-space: nowrap;
 }
 
-/* The map: red fifths; ground without a figure is hatched, so it is not taken for the lowest fifth in grey. */
+/* The map: red fifths; ground without a figure is the map's grey, hatched, so it is not taken for the lowest fifth in grey. */
 .rp svg {
   display: block;
   width: 100%;
@@ -163,11 +163,8 @@
 .rp-map > svg {
   border: 1px solid var(--line);
 }
-.rp-map .none {
-  fill: var(--white);
-}
 .rp-map .none-line {
-  stroke: var(--line-2);
+  stroke: var(--white);
   stroke-width: 1;
 }
 .rp-map .shape {
@@ -383,8 +380,8 @@
   max-width: 210mm;
   margin: var(--s5) auto 0;
 }
-.embed summary {
-  min-height: var(--control);
+.embed > :not(summary) {
+  margin-bottom: var(--s4);
 }
 .embed textarea {
   height: auto;

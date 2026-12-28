@@ -16,7 +16,7 @@ import { districtLabel, MIN_CASES_FOR_RATIO, shareText } from "../../../lib/scal
 import { standing } from "../../../lib/dist";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
-import { CRIME_FILLS } from "../../../lib/palette";
+import { CRIME_FILLS, NO_FIGURE } from "../../../lib/palette";
 import {
   changeCell,
   factOf,
@@ -350,7 +350,7 @@ const night = card.visitor?.kind === "light";
                       patternUnits="userSpaceOnUse"
                       patternTransform="rotate(45)"
                     >
-                      <rect width="5" height="5" class="none" />
+                      <rect width="5" height="5" fill={NO_FIGURE} />
                       <line x1="0" y1="0" x2="0" y2="5" class="none-line" />
                     </pattern>
                   </defs>
@@ -646,7 +646,7 @@ const night = card.visitor?.kind === "light";
     </article>
   </div>
 
-  <details class="embed no-print">
+  <details class="fold embed no-print">
     <summary>Put these figures on another website</summary>
     <p class="small">Free, with a link back here. It updates when new figures come out.</p>
     <label for="embed-code" class="small muted">
