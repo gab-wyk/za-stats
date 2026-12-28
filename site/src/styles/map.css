@@ -211,13 +211,8 @@ body.app-map {
   height: var(--control);
   padding: 0 var(--s3);
   border: 0;
-  border-left: 1px solid var(--line);
   background: none;
-  font-weight: var(--bold);
   white-space: nowrap;
-}
-.mx-views button:first-child {
-  border-left: 0;
 }
 .mx-views button:hover {
   background: var(--fill);
@@ -527,16 +522,22 @@ body.app-map {
 .mx-view h3 + * {
   margin-top: calc(-1 * var(--s2));
 }
-.mx-sub,
-.mx-lede,
-.mx-start-p {
+.mx-sub {
   color: var(--ink-2);
+  font-size: var(--t1);
 }
 .mx-start-p {
   margin-top: var(--s1);
 }
 .mx-start-h {
   text-wrap: balance;
+}
+/* Every view opens on the same line: one height for the title, whatever stands beside it. */
+.mx-start-h,
+.mx-static .mx-title {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
 }
 .mx-try,
 .mx-actions {
@@ -552,9 +553,6 @@ body.app-map {
 .mx-try .btn,
 .mx-actions .btn {
   padding: 0 var(--s3);
-}
-.mx-try .btn {
-  font-weight: var(--regular);
 }
 .mx-when-country,
 .mx-when-district,
@@ -577,6 +575,9 @@ body.app-map {
   display: flex;
   align-items: center;
   gap: var(--s1);
+  min-height: var(--control);
+  /* The last button's icon, not its shade, stands on the panel's right edge. */
+  margin-right: calc(-1 * var(--s3));
 }
 .mx-head h2,
 .mx-dhead h2 {
@@ -590,9 +591,6 @@ body.app-map {
 }
 .mx-wider {
   display: none;
-}
-.mx-answer {
-  font-weight: var(--bold);
 }
 .mx-sorry {
   display: flex;
@@ -627,14 +625,10 @@ body.app-map {
 .mx-near,
 .mx-areas {
   padding: 0;
-  border-top: 1px solid var(--line);
   list-style: none;
 }
-:is(.mx-facts, .mx-figs, .mx-fams, .mx-near, .mx-areas) > li {
+:is(.mx-facts, .mx-figs, .mx-fams, .mx-near, .mx-areas) > li:not(:last-child) {
   border-bottom: 1px solid var(--line);
-}
-.mx-view[data-v="spot"] .mx-facts > li:last-child {
-  border-bottom: 0;
 }
 .mx-fact,
 .mx-fam,
@@ -651,19 +645,22 @@ body.app-map {
   line-height: var(--tight);
   text-align: left;
 }
+/* A row to tap is a little wider than its text, so that its shade and its focus ring are one box. */
+button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area) {
+  width: calc(100% + 2 * var(--s2));
+  margin: 0 calc(-1 * var(--s2));
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radius);
+}
+button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
+  outline-offset: -2px;
+}
 :is(.mx-fam, .mx-near-row)[aria-pressed="true"] {
-  /* The shade runs past the text to the panel's edges. */
   background: var(--fill);
-  box-shadow:
-    calc(-1 * var(--s4)) 0 var(--fill),
-    var(--s4) 0 var(--fill);
 }
 @media (hover: hover) {
   button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):hover {
     background: var(--fill);
-    box-shadow:
-      calc(-1 * var(--s4)) 0 var(--fill),
-      var(--s4) 0 var(--fill);
   }
 }
 :is(.mx-fam, .mx-near-row)[aria-pressed="true"] :is(.mx-fam-label, .mx-near-name) {
@@ -689,15 +686,16 @@ body.app-map {
 }
 .mx-fact-sub,
 .mx-near-cat,
-.mx-near-d,
 .mx-area-sub {
   color: var(--ink-2);
   font-size: var(--t1);
 }
 .mx-fact-value,
+.mx-near-d,
 .mx-fam-n {
   flex: none;
   max-width: 50%;
+  font-size: var(--t2);
   font-weight: var(--bold);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -715,22 +713,33 @@ body.app-map {
   border-radius: var(--circle);
 }
 .mx-walk {
-  font-weight: var(--bold);
+  font-size: var(--t2);
 }
 
-/* A figure in a topic: the number, what it counts, and where it stands. */
+/* A figure in a topic: the same row, with its notes under the label. */
 .mx-figs > li {
   display: grid;
-  padding: var(--s3) 0;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  column-gap: var(--s3);
+  align-content: center;
+  align-items: center;
+  min-height: var(--control);
+  padding: var(--s2) 0;
+  line-height: var(--tight);
 }
-.mx-fig-value {
-  font-size: var(--t4);
+.mx-figs > li > * {
+  grid-column: 1;
+}
+.mx-figs > li > .mx-fig-value {
+  grid-column: 2;
+  grid-row: 1 / span 3;
   font-weight: var(--bold);
   font-variant-numeric: tabular-nums;
-  line-height: var(--tight);
+  text-align: right;
 }
 .mx-fig-standing {
   color: var(--ink-2);
+  font-size: var(--t1);
 }
 .mx-ratios,
 .mx-parties {
@@ -802,13 +811,14 @@ body.app-map {
   color: var(--ink);
   font-size: var(--t2);
   font-weight: var(--bold);
+  vertical-align: top;
 }
 .mx-cmp-name {
   display: block;
-  margin-top: var(--s1);
+  margin-top: var(--s2);
 }
-.mx-cmp tbody th {
-  color: var(--ink-2);
+.mx-cmp tbody tr:last-child > * {
+  border-bottom: 0;
 }
 .mx-cmp td {
   font-weight: var(--bold);
@@ -818,19 +828,18 @@ body.app-map {
 .mx-more > p {
   margin-bottom: var(--s3);
 }
-.mx-fold {
-  border-top: 1px solid var(--line);
-}
 .mx-fold:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.mx-fold > summary {
-  min-height: var(--control);
-  padding: var(--s3) 0;
-  line-height: var(--tight);
+  border-bottom: 0;
 }
 .mx-fold > :not(summary) {
   margin-bottom: var(--s4);
+}
+/* One table under another keeps the same columns. */
+:is(.mx-more, .mx-static-more) table:is(table + table, :has(+ table)) {
+  table-layout: fixed;
+}
+:is(.mx-more, .mx-static-more) table:is(table + table, :has(+ table)) thead th:not(:first-child) {
+  width: 5rem;
 }
 .mx-more :is(th, td):not(:first-child) {
   text-align: right;

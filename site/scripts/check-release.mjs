@@ -97,16 +97,16 @@ function check(p, html) {
   // a smoothed rate or a rank among areas.
   if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
   if (/murder [0-4] cases? \(too few cases to compare reliably\)/.test(body)) estimates++;
-  // The key figure: "0 / Murders in 2025/26" must not sit above "Higher than 70% of precincts".
+  // The key figure: "Murders in 2025/26 ... 0" must not carry "Higher than 70% of precincts".
   for (const m of html.matchAll(
-    /<b class="num"[^>]*>([0-4])<\/b><span class="kf-label"[^>]*>Murders in [^<]*<\/span>([\s\S]*?)<\/li>/g,
+    /<span class="mx-fig-label"[^>]*>Murders in [^<]*<\/span>((?:(?!<\/li>)[\s\S])*?)<b class="mx-fig-value"[^>]*>([0-4])<\/b><\/li>/g,
   )) {
-    const rest = text(m[2]);
+    const rest = text(m[1]);
     if (/(Higher|Lower) than \d+%|per 100 000 residents/.test(rest))
-      fail(`${p}: ${m[1]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
+      fail(`${p}: ${m[2]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
     else if (/Too few cases to compare reliably/.test(rest)) fewFigures++;
     // A rated page (it has the ratio chart) must say why there is no rank; an unrated one shows counts only.
-    else if (/class="rb"/.test(html)) fail(`${p}: ${m[1]} murders with no plain words`);
+    else if (/class="rb"/.test(html)) fail(`${p}: ${m[2]} murders with no plain words`);
   }
   // The ratio chart: no bar, multiple or title ratio for 0 to 4 murders.
   for (const m of html.matchAll(/title="Murder: ([0-4]) cases?, ([^"]*)"/g)) {

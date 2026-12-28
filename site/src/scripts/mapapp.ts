@@ -2383,7 +2383,7 @@ export async function initMapApp(): Promise<void> {
     // Head: where this is, and the button that widens the panel.
     const head = el("header", "mx-head");
     head.dataset["peek"] = "";
-    const h = el("h2", spotName(i).length > 18 ? "mx-title is-long" : "mx-title", spotName(i));
+    const h = titleEl(spotName(i), 26);
     h.tabIndex = -1;
     head.append(h, widener());
     v.append(head);
@@ -2427,7 +2427,10 @@ export async function initMapApp(): Promise<void> {
       const li = el("li");
       const b = el("button", `mx-fact${f === undefined ? " is-loading" : ""}`);
       b.type = "button";
-      b.append(factText(f?.label ?? name, f?.sub ?? "\u00a0"), el("span", "mx-fact-value", f?.value ?? "…"));
+      b.append(
+        f ? factText(f.label, f.sub) : el("span", "mx-fact-label", name),
+        el("span", "mx-fact-value", f?.value ?? "…"),
+      );
       b.addEventListener("click", () => go({ ...current, view: "topic", topic }));
       li.append(b);
       list.append(li);
@@ -2576,7 +2579,7 @@ export async function initMapApp(): Promise<void> {
   /** Every figure for the spot's police precinct, in the panel: the area profile without leaving the map. */
   function profileView(v: HTMLElement, i: SpotInfo) {
     const d = i.data;
-    backBar(v, d ? d.name : "Full profile", backToSpot, "Back to this spot");
+    backBar(v, "Full profile", backToSpot, "Back to this spot");
     if (!d) {
       v.append(trouble(i) ?? el("p", "mx-answer", READING));
       return;
@@ -2689,7 +2692,7 @@ export async function initMapApp(): Promise<void> {
       return t;
     };
     const fold = (title: string, ...inside: Node[]) => {
-      const d = el("details", "mx-fold");
+      const d = el("details", "fold mx-fold");
       d.append(el("summary", undefined, title), ...inside);
       v.append(d);
     };
@@ -2787,6 +2790,11 @@ export async function initMapApp(): Promise<void> {
   }
   $("mx-close")?.addEventListener("click", toStart);
 
+  /** A view's title, a size smaller when it has more letters than fit on one line beside its buttons. */
+  function titleEl(text: string, fits: number): HTMLElement {
+    return el("h2", text.length > fits ? "mx-title is-long" : "mx-title", text);
+  }
+
   function backBar(
     v: HTMLElement,
     title: string,
@@ -2801,7 +2809,7 @@ export async function initMapApp(): Promise<void> {
     back.setAttribute("aria-label", backLabel);
     back.append(svgIcon("M15 5l-7 7 7 7"));
     back.addEventListener("click", backTo);
-    const h = el("h2", "mx-title", title);
+    const h = titleEl(title, info ? 20 : 24);
     h.tabIndex = -1;
     bar.append(back, h);
     // The i button holds what the figures can't tell you and how we know them, folded away.
