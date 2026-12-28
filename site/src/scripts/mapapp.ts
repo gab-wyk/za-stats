@@ -384,7 +384,7 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
       if (!i.places) return undefined;
       return {
         label: "Shops and other places",
-        sub: `Within ${RADIUS} m, on OpenStreetMap`,
+        sub: `Within ${RADIUS} m, OpenStreetMap`,
         value: i.places.total ? num(i.places.total) : "None mapped",
       };
   }
