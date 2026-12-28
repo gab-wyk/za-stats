@@ -11,7 +11,7 @@ import { getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel } from "../../../lib/format";
 import { facts } from "../../../lib/glance";
 import { hasOutline } from "../../../lib/geodata";
-import { districtLabel } from "../../../lib/scale";
+import { districtLabel, ratioText } from "../../../lib/scale";
 import { getScorecard } from "../../../lib/scores";
 import { url } from "../../../lib/paths";
 import { CRIME_FILLS, NO_FIGURE } from "../../../lib/palette";
@@ -26,7 +26,20 @@ const meta = getMeta();
 const noData = s.data_status === "no_data";
 // A precinct SAPS publishes nothing for says so in a sentence, not in a row.
 const SHOWN = ["violent", "burglary-residential", "theft-from-motor-vehicle", "schools"];
-const rows = noData ? [] : facts(s, card).filter((f) => SHOWN.includes(f.key));
+const lead = card.violent?.headline;
+// No notes here, so the violent line names the crime an "About" reading may not hide, with its unit.
+const rows = noData
+  ? []
+  : facts(s, card)
+      .filter((f) => SHOWN.includes(f.key))
+      .map((f) =>
+        f.key === "violent" && lead
+          ? {
+              ...f,
+              but: `${lead.label[0]!.toUpperCase()}${lead.label.slice(1)} ${ratioText(lead.ratio)} SA rate`,
+            }
+          : { ...f, but: "" },
+      );
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
 ---
 
@@ -48,7 +61,10 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
         <ul hidden={rows.length === 0}>
           {rows.map((f) => (
             <li>
-              <span>{f.label}</span>
+              <span>
+                {f.label}
+                {f.but && <small>{f.but}</small>}
+              </span>
               <b>{f.value}</b>
             </li>
           ))}
@@ -59,14 +75,15 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
           <figure>
             <img src={url(`geo/crime/${id}.svg`)} alt="" />
             <figcaption class="og-key">
-              <span>Violent crime per resident</span>
-              Lowest
+              <span>Violent crime per resident, {meta.latest_year}</span>
+              Lowest fifth
               {CRIME_FILLS.map((c) => (
                 <i style={`background:${c}`} />
               ))}
-              Highest
-              <i class="is-none" style={`background:${NO_FIGURE}`} />
-              No figure
+              Highest fifth
+              <span>
+                <i style={`background:${NO_FIGURE}`} /> No figure
+              </span>
             </figcaption>
           </figure>
         ) : (
@@ -76,7 +93,7 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
           <Logo />
           <span>
             za-stats
-            <small>Crime figures to {dataTo}. Free, from official sources</small>
+            <small>{!noData && `Crime figures to ${dataTo}. `}Free, from official sources</small>
           </span>
         </div>
       </div>

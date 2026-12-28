@@ -35,12 +35,19 @@ export function validCollection(f: { collection_rate: number | null } | null | u
 
 /** "Johannesburg" for the metro, "Bushbuckridge municipality", "Alfred Nzo district". */
 export function wsaShort(name: string): string {
-  return name
-    .replace(/\s+Metropolitan Municipality$/i, "")
-    .replace(/\s+Local Municipality$/i, " municipality")
-    .replace(/\s+District Municipality$/i, " district")
-    .replace(/\s+(MM|LM|DM)$/, "")
-    .replace(/^City of /, "");
+  return (
+    name
+      .replace(/\s+Metropolitan Municipality$/i, "")
+      .replace(/\s+Local Municipality$/i, " municipality")
+      .replace(/\s+District Municipality$/i, " district")
+      // The Green Drop report's short forms.
+      .replace(/\s+MM$/, "")
+      .replace(/\s+LM$/, " municipality")
+      .replace(/\s+DM$/, " district")
+      // Metros that one of the two reports lists as local.
+      .replace(/^(Buffalo City|Mangaung) municipality$/, "$1")
+      .replace(/^City of /, "")
+  );
 }
 
 /** What the service figures mean. The figures themselves are in serviceNums: neither repeats the other. */
@@ -83,15 +90,21 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
       v: wq.blue,
     });
   const sq = s.municipality?.sewage_quality;
-  if (sq?.green !== null && sq?.green !== undefined)
+  if (sq?.green !== null && sq?.green !== undefined) {
+    // The two reports spell some authorities differently (Amathole, Amatole): the one above gives the name for both.
+    const isDistrict = (n: string) => / district$/.test(n);
+    const own = wsaShort(sq.wsa);
+    const above = wq?.blue === null || wq?.blue === undefined ? own : wsaShort(wq.wsa);
+    const wsa = isDistrict(above) === isDistrict(own) ? above : own;
     out.push({
       value: `${n0(sq.green)}%`,
-      label: `Sewage treatment score, ${wsaShort(sq.wsa)}, ${meta?.sewage_quality?.audit ?? ""} (Green Drop)`,
+      label: `Sewage treatment score, ${wsa}, ${meta?.sewage_quality?.audit ?? ""} (Green Drop)`,
       what: "Sewage treatment score",
-      where: `Green Drop audit, ${wsaShort(sq.wsa)}, ${meta?.sewage_quality?.audit ?? ""}`,
+      where: `Green Drop audit, ${wsa}, ${meta?.sewage_quality?.audit ?? ""}`,
       dist: "green",
       v: sq.green,
     });
+  }
   const c = s.living?.clinics;
   if (c?.nearest_km !== null && c?.nearest_km !== undefined)
     out.push({
@@ -141,6 +154,13 @@ export function environmentNums(s: Station): KeyNum[] {
     });
   return out.slice(0, 3);
 }
+
+/**
+ * Where a precinct's drive starts. The few without a published location (no outline, no pin) were measured from the
+ * place of the same name on OpenStreetMap (data/canonical/commute.csv and places.csv).
+ */
+export const driveFrom = (s: Station): string =>
+  s.lat === null ? `the place called ${s.name} on OpenStreetMap` : "the precinct’s centre";
 
 /** "25 min", "1 h 40 min". */
 export const driveTime = duration;

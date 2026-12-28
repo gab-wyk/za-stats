@@ -7,10 +7,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { measureOf, shareBelow, spreadOf, standing } from "./dist";
 import { noteOf, type Fact } from "./glance";
-import { driveTime, type KeyNum } from "./living";
+import { driveFrom, driveTime, type KeyNum } from "./living";
 import { polylabel } from "./polylabel";
 import { getScorecards, hubInside, type Scorecard } from "./scores";
-import { num } from "./format";
+import { distance, num } from "./format";
 import { displayName, MIN_CASES_FOR_RATIO, shareText } from "./scale";
 import { CRIME_FILLS, WHITE } from "./palette";
 import { fifthFill } from "./thumb";
@@ -64,13 +64,12 @@ export function factOf(k: KeyNum): Fact {
     label,
     value: k.value,
     note: noteOf(
-      rest.replace(/^[a-z]/, (c) => c.toUpperCase()),
+      // Not "EThekwini".
+      rest.replace(/^[a-z](?![A-Z])/, (c) => c.toUpperCase()),
       k.note ?? place(k).text,
     ),
   };
 }
-
-const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
 
 /** Getting around: the drive to the nearest business centre, the hospital, and a station or shops when there is no drive. */
 export function travelFacts(s: Station): Fact[] {
@@ -82,7 +81,7 @@ export function travelFacts(s: Station): Fact[] {
       key: "commute",
       label: `Drive to ${drive.hub}`,
       value: driveTime(drive.min),
-      note: noteOf("Without traffic, from the precinct’s centre", standing("commute", drive.min)?.text),
+      note: noteOf(`Without traffic, from ${driveFrom(s)}`, standing("commute", drive.min)?.text),
     });
   const near = (key: string) => s.access?.find((a) => a.key === key);
   const hospital = near("hospital");
@@ -90,7 +89,7 @@ export function travelFacts(s: Station): Fact[] {
     out.push({
       key: "hospital",
       label: "Nearest hospital",
-      value: km(hospital.km),
+      value: distance(hospital.km),
       note: noteOf(hospital.name, standing("hospital", hospital.km)?.text),
     });
   const rail = near("rail");
@@ -99,7 +98,7 @@ export function travelFacts(s: Station): Fact[] {
     out.push({
       key: other.key,
       label: other.key === "rail" ? "Nearest train station" : "Nearest shopping centre",
-      value: km(other.km),
+      value: distance(other.km),
       note: noteOf(other.name),
     });
   return out;
@@ -111,11 +110,11 @@ export function trendFact(card: Scorecard): Fact | null {
   return d ? { key: "direction", label: "Crime trend", value: d.word, note: noteOf(d.detail) } : null;
 }
 
-/** A change in a table cell: whole %, or the two counts when either is under 10 cases. */
+/** A change in a table cell: whole %, or the two counts, new then old, when either is under 10 cases. */
 export function changeCell(before: number | null | undefined, now: number | null | undefined): string {
   if (before === null || before === undefined || now === null || now === undefined) return "–";
   if (before < MIN_CASES_FOR_RATIO || now < MIN_CASES_FOR_RATIO)
-    return before === now ? "No change" : `${num(before)}, then ${num(now)}`;
+    return before === now ? "No change" : `${num(now)}, was ${num(before)}`;
   const pct = Math.round((now / before - 1) * 100);
   return pct === 0 ? "No change" : `${pct > 0 ? "+" : "−"}${num(Math.abs(pct))}%`;
 }
@@ -329,7 +328,7 @@ export interface MapShape {
   /** Its fifth of all precincts by violent crime per resident; null when it has no figure. */
   fill: string | null;
   /** The colour it stands on (its halo), whether that is dark, and whether it is set at the larger size. */
-  label: { x: number; y: number; name: string; ground: string; dark: boolean; big: boolean } | null;
+  label: { x: number; y: number; lines: string[]; ground: string; dark: boolean; big: boolean } | null;
 }
 export interface ReportMap {
   w: number;
@@ -406,7 +405,7 @@ export function reportMap(s: Station, w = 344, h = 268): ReportMap | null {
       const [lx, ly] = polylabel(biggest as [number, number][][]);
       named.push({
         id: f.properties.id,
-        name: displayName(f.properties.id, f.properties.name),
+        lines: [displayName(f.properties.id, f.properties.name)],
         self,
         size: self ? NAME_PX : LABEL_PX,
         area: ringArea(biggest[0]!),
@@ -428,7 +427,7 @@ export function reportMap(s: Station, w = 344, h = 268): ReportMap | null {
     shapes.find((sh) => sh.id === n.id)!.label = {
       x: at[0],
       y: at[1],
-      name: n.name,
+      lines: n.lines,
       ground: !on ? WHITE : (on.fill ?? WHITE),
       dark: CRIME_FILLS.indexOf(on?.fill ?? "") >= 3,
       big: n.size > LABEL_PX,
@@ -448,7 +447,8 @@ export function reportMap(s: Station, w = 344, h = 268): ReportMap | null {
 
 interface Named {
   id: string;
-  name: string;
+  /** The name: one line, or one word to a line. */
+  lines: string[];
   self: boolean;
   /** Its size in drawing units, and its ground's, to rank names. */
   size: number;
@@ -467,6 +467,8 @@ interface Box {
 /** The names' sizes in drawing units: --chart-name and --chart in styles/paper.css. */
 const NAME_PX = 14;
 const LABEL_PX = 11;
+/** From one line of a name to the next. */
+export const LINE_PX = 14;
 /** Libre Franklin's widths, in hundredths of the size, rounded up a little. */
 export function textWidth(text: string, size: number, bold = false): number {
   let sum = 0;
@@ -490,8 +492,8 @@ export function textWidth(text: string, size: number, bold = false): number {
 }
 
 function boxAt([x, y]: [number, number], n: Named): Box {
-  const half = textWidth(n.name, n.size, n.self) / 2 + 3;
-  const tall = n.size * 0.62;
+  const half = Math.max(...n.lines.map((l) => textWidth(l, n.size, n.self))) / 2 + 3;
+  const tall = n.size * 0.62 + ((n.lines.length - 1) * LINE_PX) / 2;
   return { x0: x - half, x1: x + half, y0: y - tall, y1: y + tall };
 }
 const meet = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -532,12 +534,19 @@ function seat(n: Named, own: Ring[], placed: Box[], w: number, h: number): [numb
     for (let dx = -90; dx <= 90; dx += 5)
       spots.push({ at: [n.at[0] + dx, n.at[1] + dy], far: Math.hypot(dx, dy * 1.5) });
   spots.sort((a, b) => a.far - b.far);
-  // The precinct's own name is set smaller before it leaves its ground.
-  for (const size of n.self ? [NAME_PX, LABEL_PX] : [LABEL_PX]) {
+  // The precinct's own name is set smaller, then one word to a line, before it leaves its ground.
+  const whole = n.lines;
+  const words = whole[0]!.split(" ");
+  // Size, lines, and how far its longest word may run over the outline on each side: still plainly on its own ground.
+  const tries: [number, string[], number][] = [[LABEL_PX, whole, 0]];
+  if (n.self) tries.unshift([NAME_PX, whole, 0]);
+  if (n.self && words.length > 1) for (const over of [0, 10, 18]) tries.push([LABEL_PX, words, over]);
+  for (const [size, lines, over] of tries) {
     n.size = size;
+    n.lines = lines;
     for (const { at } of spots) {
       const b = free(at);
-      if (b && within(at, n.rings) && !crosses(edge, b)) return at;
+      if (b && within(at, n.rings) && !crosses(edge, { ...b, x0: b.x0 + over, x1: b.x1 - over })) return at;
     }
   }
   if (!n.self) {
@@ -550,6 +559,7 @@ function seat(n: Named, own: Ring[], placed: Box[], w: number, h: number): [numb
     return null;
   }
   n.size = NAME_PX;
+  n.lines = whole;
   const main = n.rings.reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a));
   const xs = main.map((p) => p[0]);
   const ys = main.map((p) => p[1]);
@@ -558,7 +568,7 @@ function seat(n: Named, own: Ring[], placed: Box[], w: number, h: number): [numb
   const out: [number, number][] = [];
   for (let gap = 14; gap <= 40; gap += 4)
     for (const dx of [0, -20, 20, -40, 40]) out.push([cx + dx, y0 - gap], [cx + dx, y1 + gap]);
-  const half = textWidth(n.name, NAME_PX, true) / 2 + 8;
+  const half = textWidth(whole[0]!, NAME_PX, true) / 2 + 8;
   for (let dy = 0; dy <= 40; dy += 10)
     for (const y of [(y0 + y1) / 2 - dy, (y0 + y1) / 2 + dy]) out.push([x1 + half, y], [x0 - half, y]);
   const clear = out.find((at) => {

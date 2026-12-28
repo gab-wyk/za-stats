@@ -3,7 +3,7 @@
  * Pure: shared by the build (scores, report, rankings, compare cards) and the browser (search,
  * finder, compare). Change a threshold here and every surface follows. Unit-tested.
  */
-import { num } from "./format";
+import { andList, num } from "./format";
 import type { DataStatus, Nonresidential, Station } from "./types";
 
 export type Tone = "good" | "fair" | "poor" | "neutral";
@@ -240,12 +240,22 @@ export type VisitorReason =
   | {
       kind: "ratio";
       crime: CrimeRatio;
-      /** The highest of murder, rape and serious assault against the SA rate. */
+      /** The highest of murder, rape and serious assault against the SA rate: what the rule tests, never printed. */
       resident: number;
-      /** That highest one rests on too few cases to print as a multiple. */
-      residentFew?: true;
+      /** Murder, rape and serious assault, those with enough cases for a multiple: what the text sets it against. */
+      against: CrimeRatio[];
     }
   | { kind: "light" };
+
+/** Murder, rape and serious assault, without those from too few cases to print as a multiple. */
+const residentMeasured = (ratios: CrimeRatio[]): CrimeRatio[] =>
+  ratios.filter((r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key) && !few(r));
+
+/** "rape and serious assault are at most 0,8×", "rape is 0,4×", or "" when there is none to measure. */
+const atMost = (rs: CrimeRatio[]): string =>
+  rs.length < 2
+    ? rs.map((r) => `${r.label} is ${ratioText(r.ratio)}`).join("")
+    : `${andList(rs.map((r) => r.label))} are at most ${ratioText(Math.max(...rs.map((r) => r.ratio)))}`;
 
 /**
  * The visitor caveat, mechanically. An area's crime per resident overstates residents' own risk when far
@@ -273,12 +283,7 @@ export function visitorReason(f: VisitorFacts): VisitorReason | null {
         (r.count === null || r.count >= MIN_CASES_FOR_RATIO),
     )
     .sort((a, b) => b.ratio - a.ratio)[0];
-  if (top) {
-    const rests = f.ratios.some(
-      (r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key) && r.ratio === resident && few(r),
-    );
-    return { kind: "ratio", crime: top, resident, ...(rests ? { residentFew: true as const } : {}) };
-  }
+  if (top) return { kind: "ratio", crime: top, resident, against: residentMeasured(f.ratios) };
   if ((f.lightPct ?? 0) >= 80 && (f.densityPct ?? 100) < 60 && resident < 2) return { kind: "light" };
   return null;
 }
@@ -289,13 +294,13 @@ export function visitorReason(f: VisitorFacts): VisitorReason | null {
  * the seven rated crimes, but the visitor caveat does not apply (usually because murder, rape or assault is
  * too high for the 4x contrast: Point, Durban: theft from cars 9.9x, murder 2.5x), one note says that cars
  * parked by people who do not live there are counted too. It is about theft from cars only: it never touches
- * the ratings, never names another crime as overstated, and says the other crimes are not discounted.
+ * the ratings, never names another crime as overstated, and says it does not apply to the other crimes.
  * Pure; unit-tested; published on the about page.
  */
 export interface CarNote {
   ratio: number;
-  /** The highest of murder, rape and serious assault against the SA rate. */
-  resident: number;
+  /** Murder, rape and serious assault, those with enough cases for a multiple. */
+  against: CrimeRatio[];
 }
 export function carNote(f: VisitorFacts): CarNote | null {
   if (visitorReason(f)) return null;
@@ -303,11 +308,7 @@ export function carNote(f: VisitorFacts): CarNote | null {
   if (!car || car.ratio < VISITOR_RATIO || (car.count !== null && car.count < MIN_CASES_FOR_RATIO))
     return null;
   if (f.ratios.some((r) => r.key !== car.key && r.ratio > car.ratio)) return null;
-  const resident = Math.max(
-    0,
-    ...f.ratios.filter((r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key)).map((r) => r.ratio),
-  );
-  return { ratio: car.ratio, resident };
+  return { ratio: car.ratio, against: residentMeasured(f.ratios) };
 }
 
 // ---- schools ----------------------------------------------------------------------------------
@@ -475,12 +476,12 @@ export function visitorText(name: string, v: VisitorReason): string {
   // Only crimes that fall on whoever passes through are said to read high (Red Team round 3, S3): never the
   // crimes residents bear at home, which visitors do not add to.
   const tail =
-    "Crimes against visitors (armed robbery, theft from cars, carjacking) are divided among the few who live there, so those figures read higher than the risk to residents. Home burglary, murder, rape and assault are not discounted.";
+    "Crimes against visitors (armed robbery, theft from cars, carjacking) are divided among the few who live there, so those figures read higher than the risk to residents. Home burglary, murder, rape and assault fall mostly on residents, so this does not apply to them.";
   if (v.kind === "nonres")
     return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
   if (v.kind === "ratio")
     // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
-    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are ${v.residentFew ? "far lower" : `at most ${ratioText(v.resident)}`}. Cases involving visitors, workers and shoppers are counted too, so this figure reads higher than the risk to residents.`;
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident${v.against.length ? `, while ${atMost(v.against)}` : ""}. Cases involving visitors, workers and shoppers are counted too, so this figure reads higher than the risk to residents.`;
   return `${name} is among the brightest fifth of precincts at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
 }
 
@@ -544,8 +545,23 @@ export function displayName(id: string, name: string): string {
   return name.replace(/\s*\((C|WC|EC|NC|GP|Gp|KZN|MP|NW|FS|LP)\)$/, (_, c: string) => ` (${CODES[c]})`);
 }
 
-/** Readable names on a station document: its own, its neighbours' and its peers'. */
+/** A name as it is printed: curly apostrophes, no country after it, and a small s after an apostrophe ("St David’s"). */
+export const properName = (name: string): string =>
+  name
+    .replace(/'/g, "’")
+    .replace(/’S\b/g, "’s")
+    .replace(/, South Africa$/, "");
+
+/** Readable names on a station document: its own, its neighbours', its peers', and those of the places in it. */
 export function named(s: Station): Station {
+  // The country is listed as a village in one precinct; a place spelled two ways is one place.
+  const seen = new Set(["south africa"]);
+  s.places = (s.places ?? [])
+    .map((p) => ({ ...p, name: properName(p.name) }))
+    .filter((p) => !seen.has(p.name.toLowerCase()) && seen.add(p.name.toLowerCase()));
+  for (const x of [...(s.access ?? []), ...(s.schools?.list ?? [])]) if (x.name) x.name = properName(x.name);
+  const clinics = s.living?.clinics;
+  if (clinics?.nearest) clinics.nearest = properName(clinics.nearest);
   s.name = displayName(s.id, s.name);
   for (const n of s.neighbours ?? []) n.name = displayName(n.id, n.name);
   for (const p of s.analysis?.peers?.areas ?? []) p.name = displayName(p.id, p.name);

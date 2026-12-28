@@ -231,10 +231,11 @@ if (existsSync(areaDir)) {
           `area/${id}/report: "Clinics and hospitals 0" beside a clinic mapped ${near} km away, unexplained`,
         );
     }
-    // F3: the trend chart's caption starts at the first year it draws, never over empty years.
+    // F3: the yearly table starts at the first year with cases, never over empty years or the zeros SAPS gives
+    // for years before the station opened.
     const cap = /Serious crime (?:per 100 000 residents|cases) a year, (\d{4}\/\d{2}) to/.exec(text(page));
     if (cap && st?.series) {
-      const first = metaYears[st.series.findIndex((v) => v !== null)];
+      const first = metaYears[st.series.findIndex((v) => v !== null && v > 0)];
       if (first && cap[1] !== first)
         fail(`area/${id}: trend caption starts ${cap[1]}, the first figure is ${first}`);
     }

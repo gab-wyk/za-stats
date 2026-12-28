@@ -591,6 +591,10 @@
 .og li + li {
   border-top: 1px solid var(--line);
 }
+.og li small {
+  display: block;
+  font-size: var(--t1);
+}
 .og li b {
   color: var(--ink);
   font-size: var(--t3);
@@ -619,18 +623,15 @@
 .og-key span {
   flex: 1 0 100%;
 }
-.og-key i:first-of-type,
-.og-key .is-none {
+.og-key > i:first-of-type {
   margin-left: 8px;
 }
-.og-key i:nth-of-type(5),
-.og-key .is-none {
+.og-key > i:last-of-type,
+.og-key span i {
   margin-right: 8px;
 }
-.og-key .is-none:nth-of-type(6) {
-  margin-left: 20px;
-}
 .og-key i {
+  display: inline-block;
   width: 18px;
   height: 12px;
 }

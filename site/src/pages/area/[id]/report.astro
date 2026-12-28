@@ -12,8 +12,8 @@ import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
 import { carNoteText, facts, noteOf, visitorText, type Fact } from "../../../lib/glance";
-import { districtLabel, MIN_CASES_FOR_RATIO, shareText } from "../../../lib/scale";
-import { standing } from "../../../lib/dist";
+import { districtLabel, MIN_CASES_FOR_RATIO } from "../../../lib/scale";
+import { standing, type DistKey } from "../../../lib/dist";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
 import { CRIME_FILLS } from "../../../lib/palette";
@@ -22,6 +22,7 @@ import {
   factOf,
   healthOutside,
   highlights,
+  LINE_PX,
   opening,
   place,
   questions,
@@ -183,10 +184,24 @@ const CRIMES = [
   "burglary-residential",
   "theft-from-motor-vehicle",
 ];
+/** "Higher than 63% of precincts": the same standing as page one's and the map's. */
+const RANKED: Record<string, DistKey> = {
+  murder: "rate-murder",
+  rape: "rate-rape",
+  "assault-gbh": "rate-assault",
+  "robbery-aggravating": "rate-robbery",
+  carjacking: "rate-carjacking",
+  "burglary-residential": "rate-burglary",
+  "theft-from-motor-vehicle": "rate-car-theft",
+};
+const rankOf = (key: string, eb: number | null): string | undefined =>
+  RANKED[key] && eb !== null
+    ? standing(RANKED[key], eb)?.text.replace(/^Per resident, (.)/, (_, c: string) => c.toUpperCase())
+    : undefined;
 const rateOf = (key: string) => s.analysis?.rates.find((r) => r.key === key) ?? null;
 // Ten years per 100 000 residents against the province as a whole: the same measure as the
 // area page's chart (counts against an "average area" would mostly measure population).
-const perRes = Boolean(rated && card.violent && pop);
+const perRes = Boolean(rated && pop);
 const yrs = meta.years.slice(-10);
 // The years before a station opened are zeros in the source: no figure, not no crime.
 const opened = s.series.findIndex((v) => v !== null && v > 0);
@@ -223,7 +238,7 @@ const crimeRows = [...CRIMES, "total"]
             ? (r?.eb ?? r?.rate ?? null)
             : null,
       national: r?.national ?? null,
-      rank: few && rated ? "Too few to compare" : shown && r && r.pct !== null ? shareText(r.pct) : "–",
+      rank: few && rated ? "Too few to compare" : (shown && rankOf(key, r?.eb ?? null)) || "–",
     };
   })
   .filter((r) => r.count !== null && status !== "no_data");
@@ -266,12 +281,13 @@ if (ends.length === 2) {
 for (const e of ends) e.y = Math.min(Math.max(e.y, 11), TH - 20);
 const firstYear = yrs[mineS.findIndex((v) => v !== null)] ?? yrs[0];
 const where = districtLabel(s.district);
-const dataTo = partial ? monthLabel(partial.last_month) : latest;
+// Nothing to date where SAPS publishes nothing.
+const dataTo = status === "no_data" ? null : partial ? monthLabel(partial.last_month) : latest;
 const night = card.visitor?.kind === "light";
 ---
 
 <Base
-  title={`${s.name} police precinct summary, ${dataTo}, za-stats`}
+  title={`${s.name} police precinct summary, ${dataTo ? `${dataTo}, ` : ""}za-stats`}
   description={`A two-page printable summary for ${s.name}: ${verdictText}`}
   paper
 >
@@ -308,7 +324,7 @@ const night = card.visitor?.kind === "light";
           <Logo /> za-stats
         </span>
         <span>
-          Made on {issued} from public data · Crime figures to {dataTo}
+          Made on {issued} from public data{dataTo && ` · Crime figures to ${dataTo}`}
         </span>
       </header>
 
@@ -375,7 +391,14 @@ const night = card.visitor?.kind === "light";
                         class:list={["lbl", { self: sh.self, big: sh.label!.big, dark: sh.label!.dark }]}
                         stroke={sh.label!.ground}
                       >
-                        {sh.label!.name}
+                        {sh.label!.lines.map((l, i) => (
+                          <tspan
+                            x={sh.label!.x}
+                            dy={i ? LINE_PX : (-(sh.label!.lines.length - 1) * LINE_PX) / 2}
+                          >
+                            {l}
+                          </tspan>
+                        ))}
                       </text>
                     ))}
                   <g transform={`translate(10 ${map.h - 11})`} class="bar">
@@ -551,11 +574,11 @@ const night = card.visitor?.kind === "light";
                     <td class="rp-under">
                       {noteOf(
                         r.rate !== null && `${rateFmt(r.rate)} per 100 000 residents`,
-                        r.rate !== null && r.national !== null && `SA ${rateFmt(r.national)}`,
+                        r.national !== null && `SA rate ${rateFmt(r.national)} per 100 000`,
                         r.rank !== "–" && r.rank,
                         r.year !== "–" &&
-                          (r.year.includes("then")
-                            ? `${r.year} (${meta.previous_year}, ${latest})`
+                          (r.year.includes("was")
+                            ? `${r.year} (${latest}, ${meta.previous_year})`
                             : `${r.year} on ${meta.previous_year}`),
                         partial && r.recent !== "–" && `${r.recent}, ${partialNow} vs ${partialBefore}`,
                       )}
@@ -669,5 +692,12 @@ const night = card.visitor?.kind === "light";
 
   const sheets = document.querySelector<HTMLElement>(".rp");
   fitReport(sheets);
+  // Back to the spot the reader came from, not just its precinct; the link still works without a way back.
+  document.querySelector(".report-back")?.addEventListener("click", (e) => {
+    if (!document.referrer || new URL(document.referrer).origin !== location.origin || history.length < 2)
+      return;
+    e.preventDefault();
+    history.back();
+  });
   document.getElementById("print")?.addEventListener("click", () => window.print());
 </script>

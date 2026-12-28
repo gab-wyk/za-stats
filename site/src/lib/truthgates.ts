@@ -725,7 +725,7 @@ export const TRUTH_GATES: TruthGate[] = [
         const text = ctx.carNoteText(ctx.stations.get(id)!.name, c.carNote!);
         if (
           /risk to residents|visitors, workers and shoppers|the ratings/.test(text) ||
-          !/Nothing else is discounted/.test(text)
+          !/This does not apply to the other crimes/.test(text)
         )
           out.push(`${id}: ${text}`);
       }
@@ -957,7 +957,7 @@ export const TRUTH_GATES: TruthGate[] = [
   {
     id: "visitor-scope",
     sprint: 3,
-    name: "business-district caveat names only street crimes and never discounts home burglary, murder, rape or assault; no preset lists a business district with one of those at 2× the SA rate or more; finder chips carry the tile's word (rule re-implemented here)",
+    name: "business-district caveat names only street crimes and never touches home burglary, murder, rape or assault; no preset lists a business district with one of those at 2× the SA rate or more; finder chips carry the tile's word (rule re-implemented here)",
     check: (ctx) => {
       const out: string[] = [];
       const HOME = ["murder", "rape", "assault-gbh", "burglary-residential"];
@@ -978,8 +978,12 @@ export const TRUTH_GATES: TruthGate[] = [
           caveats++;
           // The Red Team's case: "the ratings read higher than the risk to residents" beside home burglary 3,9×.
           if (/the ratings read higher/.test(r.caveat)) out.push(`${r.id}: a blanket caveat, "${r.caveat}"`);
-          if (!/Home burglary, murder, rape and assault are not discounted\./.test(r.caveat))
-            out.push(`${r.id}: caveat does not say which crimes it does not discount`);
+          if (
+            !/Home burglary, murder, rape and assault fall mostly on residents, so this does not apply to them\./.test(
+              r.caveat,
+            )
+          )
+            out.push(`${r.id}: caveat does not say which crimes it does not apply to`);
         }
         if ((r.vword ?? null) !== (c.violent?.word ?? null))
           out.push(`${r.id}: finder chip "${r.vword}" is not the tile's "${c.violent?.word}"`);

@@ -32,7 +32,7 @@ export const METRIC_LIST: MetricInfo[] = [
     label: "Serious crime per resident",
     group: "Safety",
     blurb:
-      "Smoothed where few people live. Each colour is a fifth of all precincts. Includes theft from cars, so busy visitor precincts read high.",
+      "Smoothed where few people live. Each colour is a fifth of all precincts. Busy visitor precincts read high.",
     ramp: "--ramp-crime",
     scale: "percentile",
   },
@@ -113,8 +113,8 @@ export const TIER_NAMES: Record<string, string> = {
 export const CLUSTERS = ["hot", "high-outlier", "low-outlier", "cold"] as const;
 export const CLUSTER_NAMES: Record<string, string> = {
   hot: "High, with high neighbours",
-  "high-outlier": "High outlier",
-  "low-outlier": "Low outlier",
+  "high-outlier": "High, with low neighbours",
+  "low-outlier": "Low, with high neighbours",
   cold: "Low, with low neighbours",
 };
 const CLUSTER_TEXT: Record<string, string> = {

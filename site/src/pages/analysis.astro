@@ -1,9 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getAnalysis, getMeta, inlineJson } from "../lib/data";
+import { getAnalysis, getMeta, getStation, inlineJson } from "../lib/data";
 import { lowerText, num, pct, pValue } from "../lib/format";
 import { linkShade } from "../lib/palette";
 import { areaUrl, url } from "../lib/paths";
+import { tooFew } from "../lib/scale";
 
 const meta = getMeta();
 const a = getAnalysis();
@@ -44,6 +45,10 @@ const chartData = {
   light: a.scatter.light_total,
   density: a.scatter.density_murder,
   names: a.names,
+  // A rate from fewer than 10 murders is a dot in the pattern, never a figure to read off.
+  fewMurders: a.scatter.density_murder
+    .map(([, , id]) => id)
+    .filter((id) => tooFew(getStation(id).categories.find((c) => c.key === "murder")?.count)),
 };
 const peaks = chartData.seasonality.map((c) => {
   const vals = c.data ?? [];
@@ -374,8 +379,8 @@ const description = `How recorded crime differs between South Africa’s police 
     </summary>
     <div class="row-body">
       <p class="small muted">
-        Murders per 100 000 residents (smoothed) against people per km², both on a log scale. Select a dot to
-        open that precinct.
+        Murders per 100 000 residents (smoothed) against people per km², both on a log scale. Many dots rest
+        on fewer than 10 murders. Select a dot to open that precinct.
       </p>
       <div class="chart-box">
         <canvas
@@ -495,6 +500,7 @@ const description = `How recorded crime differs between South Africa’s police 
     light: [number, number, string][];
     density: [number, number, string][];
     names: Record<string, string>;
+    fewMurders: string[];
   };
 
   /** Charts inside a folded section are drawn when it is first opened, at their real size. */
@@ -571,7 +577,7 @@ const description = `How recorded crime differs between South Africa’s police 
     rows: [number, number, string][],
     xLabel: string,
     yLabel: string,
-    says: (x: number, y: number) => string,
+    says: (x: number, y: number, id: string) => string,
   ) => {
     const el = document.getElementById(id) as HTMLCanvasElement | null;
     if (!el) return;
@@ -585,7 +591,7 @@ const description = `How recorded crime differs between South Africa’s police 
           yLabel,
           tip: (i) => {
             const r = kept[i];
-            return r ? `${d.names[r[2]] ?? r[2]}: ${says(r[0], r[1])}` : "";
+            return r ? `${d.names[r[2]] ?? r[2]}: ${says(r[0], r[1], r[2])}` : "";
           },
           onClick: (i) => {
             const row = kept[i];
@@ -603,11 +609,13 @@ const description = `How recorded crime differs between South Africa’s police 
     "Serious crime per 100 000",
     (x, y) => `${per(y)}, light ${num(x, x < 10 ? 2 : 0)} nW/cm²/sr`,
   );
+  const few = new Set(d.fewMurders);
   plot(
     "scatter-density",
     d.density,
     "People per km²",
     "Murders per 100 000",
-    (x, y) => `${per(y)}, ${num(x, x < 10 ? 1 : 0)} people per km²`,
+    (x, y, id) =>
+      `${few.has(id) ? "under 10 murders, too few to compare" : per(y)}, ${num(x, x < 10 ? 1 : 0)} people per km²`,
   );
 </script>

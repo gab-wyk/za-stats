@@ -5,7 +5,7 @@
 import { AUDIT_WORDS } from "./audit";
 import { getMeta } from "./data";
 import { standing, type DistKey } from "./dist";
-import { finYear, num } from "./format";
+import { andList, finYear, num } from "./format";
 import type { Scorecard } from "./scores";
 import {
   bandLevel,
@@ -56,8 +56,12 @@ export { visitorText } from "./scale";
  * The theft-from-cars note in words (lib/scale.ts carNote): theft from cars only, and it says so. Deliberately
  * free of the caveat's phrases ("risk to residents", "visitors, workers and shoppers"), which belong to the rule.
  */
+const highest = (rs: CrimeRatio[]) =>
+  rs.length
+    ? `: ${rs.length > 1 ? `the highest of ${andList(rs.map((r) => r.label))}` : rs[0]!.label} is ${ratioText(Math.max(...rs.map((r) => r.ratio)))} the SA rate`
+    : "";
 export function carNoteText(name: string, c: CarNote): string {
-  return `Theft from cars in ${name} is ${ratioText(c.ratio)} the SA rate per resident. It is counted where the car was broken into, not where its owner lives, so cars parked by people who come to work or shop push it up. Nothing else is discounted: the highest of murder, rape and serious assault is ${ratioText(c.resident)} the SA rate.`;
+  return `Theft from cars in ${name} is ${ratioText(c.ratio)} the SA rate per resident. It is counted where the car was broken into, not where its owner lives, so cars parked by people who come to work or shop push it up. This does not apply to the other crimes${highest(c.against)}.`;
 }
 
 /** Where a crime percentile falls, in fifths: two exact percentiles from noisy rates claim too much. */
@@ -81,7 +85,9 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
       ? { word: "No SAPS figures", note: "SAPS publishes none for this precinct" }
       : st === "too_small"
         ? { word: "Not rated", note: `Fewer than ${num(MIN_RATED_RESIDENTS)} residents` }
-        : { word: "No figure", note: undefined };
+        : card.violentFew
+          ? { word: "Too few to compare", note: "Fewer than 10 cases in the five crimes together" }
+          : { word: "No figure", note: undefined };
   const crime = (key: "violent" | "property", label: string): Tile => {
     const r = card[key];
     return r
@@ -209,7 +215,6 @@ export function facts(s: Station, card: Scorecard): Fact[] {
   const out: Fact[] = [];
   const v = card.violent;
   if (v) {
-    const lead = v.headline && !measured(v.headline);
     const named = violentShown(v.ratios ?? []).map((c) =>
       measured(c)
         ? `${c.label} ${ratioText(c.ratio)} SA rate`
@@ -218,7 +223,8 @@ export function facts(s: Station, card: Scorecard): Fact[] {
     out.push({
       key: "violent",
       label: "Violent crime",
-      value: slot(lead ? v.word.replace(/, but .*$/, "") : v.word),
+      // The note names the crime an "About" reading leads with, and its multiple.
+      value: slot(v.word.replace(/, but .*$/, "")),
       note: noteOf(
         `Five crimes together, per resident, ${year}`,
         named.length ? up(named.join("; ")) : "",

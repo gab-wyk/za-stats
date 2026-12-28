@@ -5,6 +5,9 @@ import { standing, type DistKey } from "../lib/dist";
 export interface KeyFigure {
   value: string;
   label: string;
+  /** The label in two parts: what it is, and under it where and when. Without them, `label` is the row. */
+  what?: string;
+  where?: string;
   /** The measure to compare on, and this precinct's figure in that measure's unit. */
   dist?: DistKey;
   v?: number | null;
@@ -24,7 +27,8 @@ const items = Astro.props.items.map((it) => ({
 <ul class="mx-figs">
   {items.map((it) => (
     <li>
-      <span class="mx-fig-label">{it.label}</span>
+      <span class="mx-fig-label">{it.what ?? it.label}</span>
+      {it.what && it.where && <span class="mx-fig-standing">{it.where}</span>}
       {it.beside && <span class="mx-fig-standing">{it.beside}</span>}
       <b class="mx-fig-value">{it.value}</b>
     </li>

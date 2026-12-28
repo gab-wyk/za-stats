@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { getMeta } from "../../lib/data";
 import { groups } from "../../lib/rankings";
 import { allStations, getScorecard } from "../../lib/scores";
 import { districtLabel, ratioText, tooFew } from "../../lib/scale";
@@ -13,11 +14,13 @@ export const GET: APIRoute = () => {
     const c = getScorecard(id);
     return (
       c.violent?.word ??
-      (c.status.status === "no_data"
-        ? "No SAPS figures"
-        : c.status.status === "too_small"
-          ? "Not rated"
-          : null)
+      (c.violentFew
+        ? "Too few to compare"
+        : c.status.status === "no_data"
+          ? "No SAPS figures"
+          : c.status.status === "too_small"
+            ? "Not rated"
+            : null)
     );
   };
   /** Home burglary and theft from cars, each on its own: never one reading for the two. */
@@ -38,6 +41,7 @@ export const GET: APIRoute = () => {
       p: property(s.id),
     };
   const body = {
+    year: getMeta().latest_year,
     groups: groups().map((g) => ({ slug: g.slug, name: g.name, kind: g.kind, ids: g.ids })),
     areas,
   };
