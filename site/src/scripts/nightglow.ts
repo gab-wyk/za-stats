@@ -11,6 +11,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { url } from "../lib/paths";
 import type { LightMeta } from "./areamap";
+import { byZoom, SLOT_FILL } from "./mapstyle";
 
 type ML = typeof import("maplibre-gl");
 type RGBA = [number, number, number, number];
@@ -20,11 +21,12 @@ const CLEAR_BELOW = 0.14;
 /** The new ramp: position 0-1 -> colour, alpha rising with the light. */
 const GLOW: [number, RGBA][] = [
   [CLEAR_BELOW, [255, 214, 110, 0]],
-  [0.3, [254, 196, 79, 90]],
-  [0.5, [254, 153, 41, 165]],
-  [0.7, [236, 112, 20, 215]],
-  [0.85, [204, 76, 2, 238]],
-  [1, [140, 45, 4, 250]],
+  [0.2, [254, 206, 92, 120]],
+  [0.3, [254, 190, 70, 185]],
+  [0.45, [252, 150, 40, 225]],
+  [0.65, [230, 105, 16, 240]],
+  [0.82, [196, 70, 2, 248]],
+  [1, [130, 38, 4, 255]],
 ];
 
 function rampAt(stops: [number, RGBA][], t: number): RGBA {
@@ -65,9 +67,26 @@ function inverter(meta: LightMeta) {
   };
 }
 
+/** Up to this tile zoom a town is a pixel or two: each light is drawn one pixel wider all round. */
+const SPREAD_TO = 7;
+/** Every pixel takes the brightest light of itself and the eight around it. */
+function spread(light: Float32Array, w: number): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(light.length);
+  const h = light.length / w;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let max = 0;
+      for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++)
+        for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++)
+          max = Math.max(max, light[v * w + u]!);
+      out[y * w + x] = max;
+    }
+  return out;
+}
+
 let registered = false;
-/** Adds the hidden "ntl" raster layer, recoloured as a glow, under the map's lines and labels. */
-export function addNightGlow(ml: ML, map: MlMap, meta: LightMeta, before?: string) {
+/** Adds the hidden "ntl" raster layer, recoloured as a glow, under the relief, water, roads and names. */
+export function addNightGlow(ml: ML, map: MlMap, meta: LightMeta, opacity: number[]) {
   if (!registered) {
     registered = true;
     const toT = inverter(meta);
@@ -84,9 +103,12 @@ export function addNightGlow(ml: ML, map: MlMap, meta: LightMeta, before?: strin
       ctx.drawImage(bmp, 0, 0);
       const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
       const px = img.data;
+      let light = new Float32Array(px.length / 4);
+      for (let i = 0; i < px.length; i += 4)
+        if (px[i + 3]) light[i / 4] = toT(px[i]!, px[i + 1]!, px[i + 2]!, px[i + 3]!);
+      if (Number(path.split("/")[0]) <= SPREAD_TO) light = spread(light, bmp.width);
       for (let i = 0; i < px.length; i += 4) {
-        if (px[i + 3] === 0) continue;
-        const t = toT(px[i]!, px[i + 1]!, px[i + 2]!, px[i + 3]!);
+        const t = light[i / 4]!;
         const n = glow[Math.round(t * 255)]!;
         px[i] = n[0];
         px[i + 1] = n[1];
@@ -113,14 +135,17 @@ export function addNightGlow(ml: ML, map: MlMap, meta: LightMeta, before?: strin
       type: "raster",
       source: "ntl",
       layout: { visibility: "none" },
-      paint: { "raster-resampling": "linear", "raster-fade-duration": 0, "raster-opacity": 0.95 },
+      paint: { "raster-resampling": "linear", "raster-fade-duration": 0, "raster-opacity": byZoom(opacity) },
     },
-    before,
+    SLOT_FILL,
   );
 }
 
-/** The legend's colours, from the same ramp. */
-export const GLOW_LEGEND: number[][] = [
-  [0, 255, 196, 80, 0],
-  ...GLOW.map(([t, [r, g, b, a]]) => [t, r, g, b, a]),
-];
+/** The key's colours, from the same ramp: it starts where light starts being drawn. */
+export const GLOW_LEGEND: number[][] = GLOW.map(([t, [r, g, b, a]]) => [
+  (t - CLEAR_BELOW) / (1 - CLEAR_BELOW),
+  r,
+  g,
+  b,
+  a,
+]);

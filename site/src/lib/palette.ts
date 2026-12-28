@@ -8,26 +8,27 @@
 export const INK = "#141414";
 export const WHITE = "#ffffff";
 export const INK_2 = "#595959";
-/** No figure for this measure, or no cluster. */
-export const NO_FIGURE = "#e2e2e2";
+/** No figure for this measure, or no cluster: darker than the land, so it never passes for the lowest fifth. */
+export const NO_FIGURE = "#d2d2d2";
 /** Violent crime per resident, lowest fifth to highest: the --ramp-crime tokens. */
 export const CRIME_FILLS = ["#fde0d9", "#f6a493", "#e05a41", "#b42318", "#6c210d"];
 export const CLEAR = "rgba(0,0,0,0)";
 
-/* Lines on the map: one colour for each kind of thing a line can mean */
-export const POLICE = "#b7801a";
-/** The ward or municipality a figure covers, and the way by car. */
-export const NAVY = "#001489";
-export const ON_FOOT = "#007749";
-export const STRAIGHT_LINE = "#e03c31";
+/* Lines on the map: one colour for each thing a line can mean. The spot's own circle is INK. */
+/** What a figure covers: a police precinct, ward or municipality. */
+export const BOUNDARY = "#8a5a00";
+/** The way there, on foot or by car. Dashed when it is only a straight line. */
+export const ROUTE = "#001489";
+/** Country and provinces; districts step back. */
 export const BORDER = "#4d4d4d";
+export const BORDER_2 = "#8c8c8c";
 
 /* Kinds of place, on pins, counts and lists alike */
 export const PLACE = {
   food: "#b45309",
-  shop: "#2c5aa0",
-  health: "#b42318",
-  learn: "#6b3fa0",
+  shop: "#1f5fae",
+  health: "#b01030",
+  learn: "#8a2f86",
   comm: "#2f6b45",
   other: "#595959",
 } as const;
@@ -40,7 +41,7 @@ export const BASEMAP = {
   sand: "#f1ece0",
   water: "#b9d0dd",
   waterLine: "#9dbccd",
-  waterText: "#3f6c86",
+  waterText: "#2f5a73",
   shadow: "#3a3a3a",
   highlight: "#ffffff",
   road: "#ffffff",

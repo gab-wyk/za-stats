@@ -238,10 +238,11 @@ body.app-map {
   stroke-width: 2;
   stroke-linejoin: round;
 }
+/* One key for every layer: a title, the colours, words along them, the swatch for no figure, the source. */
 .mx-key {
   width: 20rem;
   max-width: 100%;
-  padding: var(--s3);
+  padding: var(--s3) var(--s4);
   font-size: var(--t1);
   line-height: var(--tight);
 }
@@ -254,54 +255,58 @@ body.app-map {
 .mx-key p {
   color: var(--ink-2);
 }
-.mx-bar,
-.zl-bar {
+.mx-key .mx-key-title {
+  color: var(--ink);
+  font-weight: var(--bold);
+}
+.mx-key-row {
+  display: flex;
+  gap: var(--s4);
+}
+.mx-key-scale {
+  flex: 1;
+  min-width: 0;
+}
+.mx-key-bar,
+.mx-key-bar > div {
   height: 0.75rem;
 }
-.zl-bar {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-}
-.mx-bar-words,
-.zl-ends {
+.mx-key-words {
+  position: relative;
   display: flex;
   justify-content: space-between;
-  gap: var(--s2);
+  min-height: 1.2em;
   margin-top: var(--s1);
-}
-.zl-caption {
-  margin-bottom: var(--s1);
-}
-.zl-ticks {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: var(--s1);
-  padding: 0 10%;
-  text-align: center;
   white-space: nowrap;
 }
-.zl-cats {
-  display: grid;
-  gap: var(--s1);
-  padding: 0;
-  list-style: none;
+.mx-key-mid {
+  position: absolute;
+  transform: translateX(-50%);
 }
-.zl-cats li,
-.zl-rest {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-}
-.zl-rest {
-  margin-top: var(--s2);
-}
-.zl-sw {
+.mx-key-sw {
   flex: none;
+  display: block;
   width: 0.75rem;
   height: 0.75rem;
 }
-.zl-hatch {
-  border: 1px solid var(--line-2);
+.mx-key-row .mx-key-sw {
+  margin-bottom: var(--s1);
+}
+.mx-key-unit {
+  margin-bottom: var(--s1);
+}
+.mx-key-cats {
+  display: grid;
+  gap: var(--s1);
+  margin-bottom: var(--s1);
+  padding: 0;
+  list-style: none;
+}
+.mx-key-cats li,
+.mx-key-cats + .mx-key-none {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
 }
 .mx-layers {
   width: 20rem;
@@ -435,8 +440,13 @@ body.app-map {
   z-index: 2;
   right: 0;
   bottom: 0;
+  display: flex;
+  gap: var(--s2);
   padding: 0 var(--s2);
   background: var(--white);
+}
+.mx-attrib a:not(:hover) {
+  text-decoration: none;
 }
 .mx .maplibregl-ctrl-group button {
   width: var(--control);
@@ -706,12 +716,6 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
 .mx-fam-ico svg {
   display: block;
 }
-.mx-ess-dot {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: var(--circle);
-}
 .mx-walk {
   font-size: var(--t2);
 }
@@ -969,7 +973,10 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   .mx-over > * {
     width: 100%;
   }
-  .mx-key > p {
+  .mx-key {
+    padding: var(--s2) var(--s3);
+  }
+  .mx-key > p:not(.mx-key-title, .mx-key-source) {
     display: none;
   }
   /* Down to the sheet, never under it. */

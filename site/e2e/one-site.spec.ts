@@ -120,6 +120,21 @@ test("the old national map opens the map's Crime view, with its key", async ({ p
   );
 });
 
+for (const [layer, view, title] of [
+  ["people", "People", "People per km²"],
+  ["lights", "Night lights", "Night lights, "],
+] as const)
+  test(`?layer=${layer} opens the map in those colours, with their key and source`, async ({ page }) => {
+    await page.goto(`./?layer=${layer}`);
+    await expect(page.getByRole("button", { name: view, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 15_000 },
+    );
+    await expect(page.locator("#mx-key")).toContainText(title);
+    await expect(page.locator("#mx-key .mx-key-source")).toContainText("CC BY 4.0");
+  });
+
 test("the map's views are named on it, and every layer is one tap away", async ({ page }) => {
   await page.goto("./");
   await started(page);
@@ -142,8 +157,14 @@ test("the map's views are named on it, and every layer is one tap away", async (
   await view("All layers").click();
   const list = page.locator("#mx-layer-list");
   await expect(list.getByRole("checkbox")).toHaveCount(11);
+  // The places and a colouring take turns; ticked by hand, they show together.
+  const places = list.getByLabel("Places", { exact: false });
+  await expect(places).toBeChecked();
   // Ticking a layer in the list and naming a view are the same thing.
-  await list.getByLabel("Lights at night").check();
+  await list.getByLabel("Night lights").check();
+  await expect(view("Night lights")).toHaveAttribute("aria-pressed", "true");
+  await expect(places).not.toBeChecked();
+  await places.check();
   await expect(view("Night lights")).toHaveAttribute("aria-pressed", "true");
 });
 
