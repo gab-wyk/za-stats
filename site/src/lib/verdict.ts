@@ -27,6 +27,8 @@ export interface VerdictFacts {
   /** For areas without figures: the neighbouring station that probably records their crime. */
   neighbourName?: string | null;
   violent?: Word | null;
+  /** Fewer than 10 cases in the five violent crimes together: no reading. */
+  violentFew?: boolean;
   property?: Word | null;
   /**
    * The crime furthest from the national rate per resident, if any is far from it. Low car crime is
@@ -65,12 +67,14 @@ function against(c: CrimeRatio): string {
  */
 function safetySentence(f: VerdictFacts): string {
   const v = f.violent;
-  if (!v) return "";
+  if (!v && !f.violentFew) return "";
   // "about the SA rate per resident, but murder is 2,1× the SA rate": the figure the word may not hide.
-  const word = v.headline ? v.word.replace(/, but .*$/, "") : v.word;
+  const word = v?.headline ? v.word.replace(/, but .*$/, "") : (v?.word ?? "");
   // A murder line from 0 to 4 cases never leads (lib/scale.ts aboutHeadline), so the headline is always measured.
-  const but = !v.headline ? "" : `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate`;
-  const head = `Recorded violent crime in ${f.name} is ${lc(word)} per resident${but}`;
+  const but = !v?.headline ? "" : `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate`;
+  const head = v
+    ? `Recorded violent crime in ${f.name} is ${lc(word)} per resident${but}`
+    : `Fewer than ${MIN_CASES_FOR_RATIO} violent crimes were recorded in ${f.name}${f.year ? ` in ${f.year}` : ""}, too few to compare`;
   const r = f.property?.ratios ?? [];
   const b = r.find((x) => x.key === "burglary-residential");
   const c = r.find((x) => x.key === "theft-from-motor-vehicle");
@@ -98,26 +102,18 @@ function standoutSentence(f: VerdictFacts, rates: boolean): string {
     s.count !== undefined
       ? ` (${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""})`
       : "";
-  if (!rates && (s.count === undefined || s.count >= MIN_CASES_FOR_RATIO)) return "";
+  // Beside the rows that already give the count and the multiple there is nothing to add.
+  if (!rates) return "";
+  // Under 10 cases nothing is compared, in words either: the count alone.
+  if (s.count !== undefined && s.count < MIN_CASES_FOR_RATIO) {
+    const when = `${f.name}${s.year ? ` in ${s.year}` : ""}`;
+    if (s.count === 0)
+      return `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${when}.`;
+    const what = s.crime === "murder" ? (s.count === 1 ? "murder was" : "murders were") : "";
+    return `${num(s.count)} ${what || `${s.count === 1 ? "case" : "cases"} of ${s.crime} ${s.count === 1 ? "was" : "were"}`} recorded in ${when}.`;
+  }
   if (ratio >= 1.5) return `${cap(s.crime)} is ${ratioText(ratio)} the SA rate${cases}.`;
   if (ratio > 0.5) return "";
-  // F6: a count is set against a count, never against a rate.
-  const expect = f.population ? (s.national * f.population) / 1e5 : null;
-  const atNational =
-    expect !== null
-      ? ` At the SA rate, a precinct the size of ${f.name} would have about ${num(expect, expect < 2 ? 1 : 0)}.`
-      : "";
-  const when = s.year ? ` in ${s.year}` : "";
-  if (s.count === 0)
-    return `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${when}.${atNational}`;
-  if (s.count !== undefined && s.count < MIN_CASES_FOR_RATIO) {
-    // Too few cases for a rate worth quoting: the count against the count the SA rate implies.
-    const what =
-      s.crime === "murder"
-        ? `${num(s.count)} ${s.count === 1 ? "murder" : "murders"}`
-        : `${num(s.count)} ${s.count === 1 ? "case" : "cases"} of ${s.crime}`;
-    return `${f.name} recorded ${what}${when}.${atNational}`;
-  }
   return `${cap(s.crime)} in ${f.name} is ${ratioText(ratio)} the SA rate${cases}.`;
 }
 
@@ -215,7 +211,7 @@ export function verdict(f: VerdictFacts, skip: readonly VerdictPart[] = []): str
     out.push(
       `${f.name} is ${NONRES_NOTE[f.nonres]}: far more people work, shop or travel through it than live in it, so street crime per resident reads high.`,
     );
-  if (!f.violent && f.total)
+  if (!f.violent && !f.violentFew && f.total)
     out.push(
       `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no rate per resident yet.`,
     );

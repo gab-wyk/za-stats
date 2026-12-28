@@ -20,6 +20,7 @@ const r = (pct: number, tone: Reading["tone"], word = "x"): Reading => ({
 const card = (over: Partial<Scorecard>): Scorecard => ({
   status: { status: "ok", nonres: null, neighbour: null },
   violent: null,
+  violentFew: false,
   property: null,
   direction: null,
   convenience: null,
@@ -97,8 +98,8 @@ describe("the lines of the printed summary", () => {
     expect(changeCell(80, 96)).toBe("+20%");
     expect(changeCell(96, 80)).toBe("−17%");
     expect(changeCell(1000, 1004)).toBe("No change");
-    expect(changeCell(9, 14)).toBe("9, then 14");
-    expect(changeCell(14, 9)).toBe("14, then 9");
+    expect(changeCell(9, 14)).toBe("14, was 9");
+    expect(changeCell(14, 9)).toBe("9, was 14");
     expect(changeCell(0, 0)).toBe("No change");
     expect(changeCell(null, 4)).toBe("–");
   });

@@ -12,6 +12,7 @@
  * few index nodes and the features inside it with HTTP range requests, not the whole file.
  */
 import { deserialize } from "flatgeobuf/geojson";
+import { properName } from "../scale";
 import type { PlaceGroup } from "./categories";
 import type { LonLat } from "./geo";
 import type { PlaceFeature } from "./overture";
@@ -84,6 +85,8 @@ export async function readOsmPlaces(centre: LonLat, radiusM: number, signal?: Ab
       if (g?.type !== "Point") continue;
       const props = (f.properties ?? {}) as Record<string, unknown>;
       if (file === "osm-places.fgb" && isOsmSchool(props)) continue;
+      if (file === "schools.fgb" && typeof props["name"] === "string")
+        props["name"] = properName(props["name"]);
       const p = toPlace(props, g.coordinates, i++);
       if (p) out.push(p);
     }

@@ -901,10 +901,16 @@ export async function initMapApp(): Promise<void> {
   const showCompareLayer = () => showNational("compare");
   /** Where a precinct figure comes from, for its key. */
   function metricSource(k: MetricKey): string {
-    if (METRICS[k].group === "Safety") return `SAPS, ${$("mx-key")?.dataset["year"] ?? ""}`;
+    const at = $("mx-key")?.dataset ?? {};
+    // Said on the key, which phones show too: the darkest precincts here can have little violent crime.
+    if (k === "rate") return `SAPS, ${at["year"]}. Includes theft from cars`;
+    if (METRICS[k].group === "Safety") return `SAPS, ${at["year"]}`;
     return (
-      { density: "Census 2022", amenities: "OpenStreetMap", turnout: "Electoral Commission" }[k as string] ??
-      ""
+      {
+        density: "Census 2022",
+        amenities: `OpenStreetMap, ${at["places"]}`,
+        turnout: `Electoral Commission, ${at["vote"]}`,
+      }[k as string] ?? ""
     );
   }
   /** The key to the areas' colours, with the measure they show to choose from. */
@@ -2569,7 +2575,10 @@ export async function initMapApp(): Promise<void> {
         await navigator.clipboard.writeText(location.href);
         copy.textContent = "Link copied";
       } catch {
-        copy.textContent = "Copy the address bar";
+        copy.textContent = "Not copied";
+        // Over the middle of the map that shows, clear of the pin.
+        const mid = map?.project(map.getCenter());
+        if (mid) noteAt({ x: mid.x, y: mid.y - 32 }, "Copy the link from the address bar.");
       }
     });
     actions.append(cmp, copy);
@@ -2610,6 +2619,8 @@ export async function initMapApp(): Promise<void> {
   /* ---- all areas, by metro and province, and an area's every figure ---- */
 
   interface Browse {
+    /** The financial year of the figures: "2025/26". */
+    year: string;
     groups: { slug: string; name: string; kind: "metro" | "province"; ids: string[] }[];
     areas: Record<string, { n: string; d: string; pop: number | null; v: string | null; p: string | null }>;
   }
@@ -2714,7 +2725,7 @@ export async function initMapApp(): Promise<void> {
       find.placeholder = `Find a precinct in ${g.name}`;
       find.setAttribute("aria-label", find.placeholder);
       v.append(find);
-      v.append(el("p", "small muted", "Recorded crime per resident, against the SA rate"));
+      v.append(el("p", "small muted", `Recorded crime per resident, against the SA rate, ${b.year}`));
       const ul = el("ul", "mx-areas");
       for (const x of rows) {
         const li = el("li");
@@ -2732,9 +2743,11 @@ export async function initMapApp(): Promise<void> {
                   [
                     x.a.v === "Not rated"
                       ? "Too few residents for a crime rate"
-                      : / rate/.test(x.a.v)
-                        ? `Violent crime ${lowerWord(x.a.v).replace("the SA rate", "SA rate")}`
-                        : x.a.v,
+                      : x.a.v === "Too few to compare"
+                        ? "Too few violent crimes to compare"
+                        : / rate/.test(x.a.v)
+                          ? `Violent crime ${lowerWord(x.a.v).replace("the SA rate", "SA rate")}`
+                          : x.a.v,
                     x.a.p,
                   ]
                     .filter(Boolean)

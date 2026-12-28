@@ -149,6 +149,7 @@ describe.skipIf(!HAVE)("every truth gate can fail", async () => {
           kind: "ratio",
           crime: { key: "murder", label: "murder", ratio: 2, count: 40 },
           resident: 1,
+          against: [],
         },
       })),
     townships: (ctx) => card(ctx, "philippi-east", (c) => ({ ...c, visitorCaveat: true })),

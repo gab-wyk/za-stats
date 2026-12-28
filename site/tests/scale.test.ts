@@ -214,10 +214,21 @@ describe("the visitor rule (published on /about/#visitors)", () => {
     // Sea Point: theft from cars 35x, murder 0.4x, rape 0.8x.
     const car = cr("theft-from-motor-vehicle", 35.2);
     const sea = [car, cr("murder", 0.4), cr("rape", 0.8)];
-    expect(visitorReason({ ...base, ratios: sea })).toEqual({ kind: "ratio", crime: car, resident: 0.8 });
-    // Rape on 9 cases still counts for the rule, but its multiple is not printed.
-    const few = visitorReason({ ...base, ratios: [car, cr("rape", 0.8, 9)] });
-    expect(few && visitorText("X", few)).toMatch(/serious assault are far lower\./);
+    expect(visitorReason({ ...base, ratios: sea })).toEqual({
+      kind: "ratio",
+      crime: car,
+      resident: 0.8,
+      against: sea.slice(1),
+    });
+    expect(visitorText("X", visitorReason({ ...base, ratios: sea })!)).toMatch(
+      /while murder and rape are at most 0,8×\. Cases/,
+    );
+    // A crime on 9 cases still counts for the rule, but the text neither names nor measures it.
+    const few = (...rs: ReturnType<typeof cr>[]) =>
+      visitorText("X", visitorReason({ ...base, ratios: [car, cr("rape", 0.8, 9), ...rs] })!);
+    expect(few(cr("murder", 0.4))).toMatch(/per resident, while murder is 0,4×\. Cases/);
+    expect(few()).toMatch(/35× the SA rate per resident\. Cases/);
+    expect(few()).not.toMatch(/rape|while/);
     expect(visitorReason({ ...base, ratios: [{ ...car, ratio: 4.99 }] })).toBeNull();
     expect(visitorReason({ ...base, ratios: [{ ...car, count: 9 }] })).toBeNull();
   });
@@ -255,8 +266,10 @@ describe("the business-district caveat names only street crimes (Red Team round 
     const t = visitorText("Brooklyn", { kind: "nonres", nonres: "commercial" });
     expect(t).not.toMatch(/the ratings read higher/);
     expect(t).toMatch(/Crimes against visitors \(armed robbery, theft from cars, carjacking\)/);
-    expect(t).toMatch(/Home burglary, murder, rape and assault are not discounted\.$/);
-    expect(visitorText("X", { kind: "light" })).toMatch(/are not discounted\.$/);
+    expect(t).toMatch(
+      /Home burglary, murder, rape and assault fall mostly on residents, so this does not apply to them\.$/,
+    );
+    expect(visitorText("X", { kind: "light" })).toMatch(/so this does not apply to them\.$/);
   });
   it("finds the crime residents bear at home at 2× or more, on enough cases", () => {
     const r = (key: string, label: string, ratio: number, count: number | null) => ({

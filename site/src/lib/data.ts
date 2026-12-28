@@ -33,6 +33,17 @@ export function getSource(key: string): DataSource | undefined {
   return getSources().find((s) => s.key === key);
 }
 
+let vote: string | undefined;
+/** The election behind the map's voter turnout: "2026 local election". */
+export function latestVote(): string {
+  if (vote === undefined) {
+    const at = getIndex().find((r) => getStation(r.id).electoral?.results?.length);
+    const last = at && getStation(at.id).electoral!.results.at(-1);
+    vote = last ? `${last.year} ${last.election} election` : "";
+  }
+  return vote;
+}
+
 let analysis: NationalAnalysis | undefined;
 export function getAnalysis(): NationalAnalysis {
   if (!analysis) {

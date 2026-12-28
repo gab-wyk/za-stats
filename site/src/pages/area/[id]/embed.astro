@@ -22,6 +22,7 @@ const { name } = Astro.props as { name: string };
 const card = getScorecard(id);
 const station = getStation(id);
 const meta = getMeta();
+// Nothing to date where SAPS publishes nothing.
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
 // The rows below give the rates, the schools, the places and the council: the text says what they don't.
 const text = verdict(station, card, [
@@ -65,7 +66,8 @@ const full = new URL(areaUrl(id), Astro.site).href;
       <Facts items={facts(station, card)} label="Figures" />
       <p class="small muted embed-foot">
         SAPS, Census 2022 (Stats SA, own processing), Basic Education and Auditor-General figures, and places
-        © OpenStreetMap contributors (ODbL), for the whole {name} police precinct. Crime figures to {dataTo}.{" "}
+        © OpenStreetMap contributors (ODbL), for the whole {name} police precinct.
+        {station.data_status !== "no_data" && `Crime figures to ${dataTo}. `}
         <a href={full} target="_blank" rel="noopener">
           za-stats
         </a>

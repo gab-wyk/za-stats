@@ -6,7 +6,8 @@
  */
 import Logo from "./Logo.astro";
 import { searchData } from "../lib/areaspot";
-import { getMeta, inlineJson } from "../lib/data";
+import { getMeta, getSource, inlineJson, latestVote } from "../lib/data";
+import { monthLabel } from "../lib/format";
 import { SITE_MENU } from "../lib/menu";
 import { areaHref, placeHref, url } from "../lib/paths";
 import { search, type Hit } from "../lib/search";
@@ -124,6 +125,8 @@ const hrefOf = (h: Hit) =>
       id="mx-key"
       aria-label="Key to the map"
       data-year={getMeta().latest_year}
+      data-places={monthLabel(getSource("osm")?.as_of ?? "")}
+      data-vote={latestVote()}
       hidden
     ></section>
   </div>

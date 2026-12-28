@@ -57,7 +57,7 @@ export function nearestOf(items: AccessItem[] | null | undefined, key: AccessIte
 export function aroundText(name: string, items: AccessItem[]): string {
   const close = items.filter((a) => a.km <= 5 && a.key !== "coast").map((a) => a.label.toLowerCase());
   if (!close.length)
-    return `No station, hospital, shopping centre, college or beach is within 5 km of the centre of ${name}.`;
+    return `No passenger train station, hospital, shopping centre, college or beach is within 5 km of the centre of ${name}.`;
   const list = close.length > 1 ? `${close.slice(0, -1).join(", ")} and ${close.at(-1)}` : close[0];
   return `Within 5 km of the centre of ${name}: ${list}.`;
 }

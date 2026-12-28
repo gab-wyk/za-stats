@@ -9,6 +9,7 @@ import { aroundText } from "./extras";
 import { distance, finYear, lowerText, monthLabel, num, people as peopleText, share } from "./format";
 import { shortLabel } from "./labels";
 import {
+  driveFrom,
   driveTime,
   environmentLede,
   environmentNums,
@@ -77,12 +78,18 @@ export function areaTopics(s: Station) {
   const rated = st.status === "ok";
   const short = (key: string) => shortLabel(key, categoryLabel(key));
 
+  // Nothing at all the year before: the station had not opened, so there is no earlier count to set beside this one.
+  const cat = (key: string) => {
+    const c = s.categories.find((x) => x.key === key);
+    return c && s.total_prev === 0 ? { ...c, prev: null } : c;
+  };
+
   // The rates per resident, and the crimes well above the SA rate among them.
   const rateRows = (s.analysis?.rates ?? [])
     .filter((r) => RATIO_KEYS.includes(r.key) && r.national)
     .map((r) => {
       const rate = r.eb ?? r.rate;
-      const c = s.categories.find((x) => x.key === r.key);
+      const c = cat(r.key);
       return rate === null
         ? null
         : {
@@ -162,7 +169,6 @@ export function areaTopics(s: Station) {
       ...withRate(c.key, c.count),
     };
   };
-  const cat = (key: string) => s.categories.find((c) => c.key === key);
   const w = recentWindow();
   const tt = shownTrend(s);
   const from = tt?.from ?? "2016/17";
@@ -241,9 +247,9 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: driveTime(commute.min),
-            label: `Drive to ${commute.hub} from the precinct’s centre, without traffic`,
+            label: `Drive to ${commute.hub} from ${driveFrom(s)}, without traffic`,
             what: `Drive to ${commute.hub}`,
-            where: "From the precinct’s centre, without traffic",
+            where: `From ${driveFrom(s)}, without traffic`,
             dist: "commute" as DistKey,
             v: commute.min,
           },
@@ -354,6 +360,7 @@ export function areaTopics(s: Station) {
 
   const m = s.schools?.matric;
   const ratedSchools = Boolean(card.schools);
+  const nSchools = `${m?.schools} ${m?.schools === 1 ? "school" : "schools"}`;
   const schoolFigs: KeyNum[] = s.schools
     ? [
         { value: num(s.schools.count), label: "Schools in the precinct" },
@@ -361,9 +368,10 @@ export function areaTopics(s: Station) {
           ? [
               {
                 value: `${num(m.pct, 0)}%`,
-                what: "Matric pass",
-                where: `${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}${ratedSchools ? "" : ", too few to speak for the precinct"}`,
-                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}${ratedSchools ? "" : " (too few to speak for the precinct)"}`,
+                // Without a rate for the precinct, the figure is those schools' own and its name says so.
+                what: `Matric pass${ratedSchools ? "" : `, ${nSchools}`}`,
+                where: `${areaMeta?.schools?.nsc_year ?? ""}, ${ratedSchools ? nSchools : "too few to speak for the precinct"}`,
+                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${nSchools}${ratedSchools ? "" : " (too few to speak for the precinct)"}`,
                 ...(ratedSchools ? { dist: "matric" as DistKey, v: m.pct } : {}),
               },
             ]

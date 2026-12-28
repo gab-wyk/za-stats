@@ -108,6 +108,12 @@ def fix_mojibake(name: Any) -> Any:
     return _MOJIBAKE.sub(lambda m: MOJIBAKE[m.group(1)] + m.group(2).lower(), name)
 
 
+def tidy_name(name: Any) -> Any:
+    """A title-cased masterlist name put right: Afrikaans letters, and "St David'S" -> "St David's"."""
+    fixed = fix_mojibake(name)
+    return re.sub(r"(['’])S\b", r"\1s", fixed) if isinstance(fixed, str) else fixed
+
+
 def parse_masterlist(raw: pd.DataFrame) -> pd.DataFrame:
     """Open schools with clean columns. ``raw`` is the sheet read with ``header=None``."""
     head = next(
@@ -129,7 +135,7 @@ def parse_masterlist(raw: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(
         {
             "emis": pd.to_numeric(df[emis], errors="coerce"),
-            "name": df[name].astype(str).str.split().str.join(" ").str.title().map(fix_mojibake) if name else "",
+            "name": df[name].astype(str).str.split().str.join(" ").str.title().map(tidy_name) if name else "",
             "sector": df[sector].astype(str).str.strip().str.lower() if sector else "public",
             "phase": df[phase].map(phase_of) if phase else "other",
             "quintile": pd.to_numeric(df[quint].astype(str).str.extract(r"(\d)")[0], errors="coerce")

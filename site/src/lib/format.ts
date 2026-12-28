@@ -130,6 +130,10 @@ export const partyName = (p: string) => (p.includes("|") ? p.split("|").at(-1)!.
 export const lowerText = (s: string) =>
   s.replace(/[A-Za-zÀ-ÿ]+/g, (w) => (/^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()));
 
+/** "rape", "rape and serious assault", "murder, rape and serious assault". */
+export const andList = (xs: string[]): string =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+
 /** A municipal financial year from the year it ends in: 2024 -> "2023/24" (July 2023 to June 2024). */
 export const finYear = (end: number | string) => {
   const y = Number(end);
