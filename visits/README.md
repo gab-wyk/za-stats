@@ -1,7 +1,7 @@
 # za-stats visits
 
 Updated every hour from [GoatCounter](https://gab-wyk.goatcounter.com) by `.github/workflows/visits.yml`.
-Last update: 2026-12-28 07:57 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
+Last update: 2026-12-28 18:15 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
 
 A visit is one person opening one page, counted once per 8-hour session. No cookies, no IP addresses,
 and nothing here identifies anyone. Browsers that block trackers are not counted, so treat these as a floor.
@@ -17,17 +17,6 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 
 | Hour | Visits |
 |---|---|
-| 2026-12-27 08:00 | 0 |
-| 2026-12-27 09:00 | 0 |
-| 2026-12-27 10:00 | 0 |
-| 2026-12-27 11:00 | 0 |
-| 2026-12-27 12:00 | 0 |
-| 2026-12-27 13:00 | 0 |
-| 2026-12-27 14:00 | 0 |
-| 2026-12-27 15:00 | 0 |
-| 2026-12-27 16:00 | 0 |
-| 2026-12-27 17:00 | 0 |
-| 2026-12-27 18:00 | 0 |
 | 2026-12-27 19:00 | 0 |
 | 2026-12-27 20:00 | 0 |
 | 2026-12-27 21:00 | 0 |
@@ -41,6 +30,17 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 | 2026-12-28 05:00 | 0 |
 | 2026-12-28 06:00 | 0 |
 | 2026-12-28 07:00 | 0 |
+| 2026-12-28 08:00 | 0 |
+| 2026-12-28 09:00 | 0 |
+| 2026-12-28 10:00 | 0 |
+| 2026-12-28 11:00 | 0 |
+| 2026-12-28 12:00 | 0 |
+| 2026-12-28 13:00 | 0 |
+| 2026-12-28 14:00 | 0 |
+| 2026-12-28 15:00 | 0 |
+| 2026-12-28 16:00 | 0 |
+| 2026-12-28 17:00 | 0 |
+| 2026-12-28 18:00 | 0 |
 
 ## Top pages, last 30 days
 
