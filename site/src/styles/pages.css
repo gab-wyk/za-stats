@@ -193,12 +193,6 @@ article.wide {
 .methods dd {
   margin: 0;
 }
-.callout {
-  margin-top: var(--s4);
-  padding: var(--s3) var(--s4);
-  border-radius: var(--radius);
-  background: var(--fill);
-}
 .table-wrap {
   overflow-x: auto;
 }
@@ -281,7 +275,7 @@ table.compact {
 }
 .chart-box {
   position: relative;
-  height: 20rem;
+  height: 18rem;
   margin-top: var(--s2);
 }
 .heat td {
@@ -302,152 +296,8 @@ ol.columns {
   columns: 16rem;
   column-gap: var(--s6);
 }
-
-/* ---- figures on the embedded card, and bars on an area page's own text ---- */
-.rb ul,
-.scorecard {
-  padding: 0;
-  list-style: none;
-}
-.score {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: var(--s3) 0;
-  border-top: 1px solid var(--line);
-}
-.score-word {
-  font-size: var(--t4);
-  font-weight: var(--bold);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--tight);
-}
-.score-word {
-  font-size: var(--t3);
-}
-.score-detail,
-.rb-axis,
-.rb-key {
-  color: var(--ink-2);
-  font-size: var(--t1);
-  font-style: normal;
-}
-
-/* Each crime against the SA rate: bars either side of 1x. */
-.rb li,
-.rb-axis {
-  display: grid;
-  grid-template-columns: minmax(6rem, 9.5rem) minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: center;
-  min-height: 1.75rem;
-  margin: 0;
-}
-.rb-label {
-  line-height: var(--tight);
-}
-.rb-track {
-  position: relative;
-  height: 1.75rem;
-  background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 1px 100% no-repeat;
-}
-.rb-grid {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid var(--line);
-}
-.rb-bar {
-  position: absolute;
-  top: 0.5rem;
-  height: 0.75rem;
-}
-.rb :is(.rb-bar, .sw).worse {
-  background: var(--poor-fill);
-}
-.rb :is(.rb-bar, .sw).better {
-  background: var(--good-fill);
-}
-.rb-val {
-  position: absolute;
-  top: 0.25rem;
-  font-size: var(--t1);
-  font-weight: var(--bold);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.rb-val.inside {
-  padding: 0 var(--s1);
-  background: var(--ink);
-  color: var(--white);
-}
-.rb-few {
-  color: var(--ink-2);
-}
-/* Two lines, so "SA rate" under the centre never meets a label beside it on a narrow phone. */
-.rb-axis {
-  height: 2.75rem;
-  border-top: 1px solid var(--line);
-}
-.rb-ticks {
-  position: relative;
-  height: 100%;
-}
-.rb-ticks i {
-  position: absolute;
-  top: 0.25rem;
-  font-style: normal;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.rb-ticks i:first-child {
-  transform: none;
-}
-.rb-ticks i:nth-last-child(2) {
-  transform: translateX(-100%);
-}
-.rb-ticks .rb-sa {
-  top: 1.5rem;
-  color: var(--ink);
-  font-weight: var(--bold);
-}
-.rb-key {
-  display: flex;
-  gap: var(--s5);
-}
-.rb .sw {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-right: var(--s1);
-}
-
-/* ---- the card other sites embed ---- */
-.embed-main {
-  max-width: 40rem;
-  padding: var(--s4);
-}
-.embed-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s1) var(--s4);
-}
-.embed-title {
-  font-size: var(--t4);
-}
-.embed-main .scorecard {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--s4);
-}
-.embed-main p {
-  margin-top: var(--s2);
-}
-.embed-main p.score-detail {
-  margin-top: var(--s1);
-}
-.embed-main .scorecard {
-  margin-top: var(--s4);
+@media (width < 48rem) {
+  .chart-box {
+    height: 15rem;
+  }
 }

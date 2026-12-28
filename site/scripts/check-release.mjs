@@ -94,7 +94,7 @@ function check(p, html) {
   // A figure from under 10 cases is never compared: wherever it is rendered it shows the count and "too few to
   // compare", never a multiple, a smoothed rate or a rank among precincts (lib/scale.ts MIN_CASES_FOR_RATIO).
   if (/murder \d cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside under 10 cases`);
-  if (/murder \d cases? \(?:\(too few to compare\)|, too few to compare)/i.test(body)) estimates++;
+  if (/murder \d cases?(?: \(too few to compare\)|, too few to compare)/i.test(body)) estimates++;
   // The key figures of a precinct with no rates: "Murders in 2025/26 ... 9" never sits beside "Higher than 70%".
   for (const m of html.matchAll(
     /<span class="mx-fig-label"[^>]*>(Murders|Home burglaries|Carjackings)[^<]*<\/span>((?:(?!<\/li>)[\s\S])*?)<b class="mx-fig-value"[^>]*>(\d)<\/b><\/li>/g,

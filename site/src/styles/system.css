@@ -56,12 +56,6 @@
   --circle: 50%;
   --shadow: 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 12px rgba(0, 0, 0, 0.16);
 
-  /* Data: better and worse than the country, always beside words that say so */
-  --good: #1f6b4f;
-  --poor: #a8321c;
-  --good-fill: #5b9a7f;
-  --poor-fill: #d27a52;
-
   /* Data: lines on a chart */
   --series-1: #141414;
   --series-2: #b7801a;
@@ -150,12 +144,6 @@ code {
 }
 .num {
   font-variant-numeric: tabular-nums;
-}
-.tone-good {
-  color: var(--good);
-}
-.tone-poor {
-  color: var(--poor);
 }
 .visually-hidden {
   position: absolute !important;

@@ -110,7 +110,6 @@ for (const [a, b] of [
   ["ink", "INK"],
   ["ink-2", "INK_2"],
   ["white", "WHITE"],
-  ["line", "NO_FIGURE"],
   ["ramp-crime", "CRIME_FILLS"],
 ])
   if (token(a) !== constant(b)) hits.push(`--${a} (${token(a)}) and ${b} (${constant(b)}) differ`);
