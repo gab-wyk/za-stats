@@ -18,47 +18,47 @@ anything steps outside them. This page says how to use them.
 - Plain word first, official term second. State, don't steer: no better, worse, improving, stands out, main.
 - Missing is said in words, never as zero: "Not known", "None mapped", "Too few to compare".
 
-| Thing | Say | Not |
-| --- | --- | --- |
-| What the reader picked | spot | place, pin, area |
-| Police ground | police precinct, then precinct | area |
-| The country's cases per resident | the SA rate (in a figure: "1,9× SA rate") | national rate, nationally |
-| All serious crime together | serious crime | crime (as a label) |
-| Home burglary; theft from cars | two separate figures | burglary and theft from cars |
-| Two spots together | Compare | side by side |
-| Map coloured by crime | Crime map | Compare precincts |
-| Any precinct colouring | Precinct figures | Compare precincts |
-| Light raster and measure | Night lights | lights at night, light at night |
-| Things mapped on OpenStreetMap | Shops and other places (a row or layer), then places; per km²: mapped places | amenities, everyday places |
-| Where the drive goes | business centre | economic node, city centre |
-| Municipality's audit | Council’s accounts; plain words on a row ("Reliable, with findings"), the official opinion in the topic and the paper note; both from `site/src/lib/audit.ts` | council audit, unqualified (as a headline) |
-| Ten-year direction | Rising, Falling, Steady, Mixed; Falling lately, Rising lately | Improving, Worsening, Easing |
-| Everything on a precinct | Full profile | every figure for |
-| The two printed pages | Printable summary | report |
-| Waiting | Loading… | Reading… |
+| Thing                            | Say                                                                                                                                                           | Not                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| What the reader picked           | spot                                                                                                                                                          | place, pin, area                           |
+| Police ground                    | police precinct, then precinct                                                                                                                                | area                                       |
+| The country's cases per resident | the SA rate (in a figure: "1,9× SA rate")                                                                                                                     | national rate, nationally                  |
+| All serious crime together       | serious crime                                                                                                                                                 | crime (as a label)                         |
+| Home burglary; theft from cars   | two separate figures                                                                                                                                          | burglary and theft from cars               |
+| Two spots together               | Compare                                                                                                                                                       | side by side                               |
+| Map coloured by crime            | Crime map                                                                                                                                                     | Compare precincts                          |
+| Any precinct colouring           | Precinct figures                                                                                                                                              | Compare precincts                          |
+| Light raster and measure         | Night lights                                                                                                                                                  | lights at night, light at night            |
+| Things mapped on OpenStreetMap   | Shops and other places (a row or layer), then places; per km²: mapped places                                                                                  | amenities, everyday places                 |
+| Where the drive goes             | business centre                                                                                                                                               | economic node, city centre                 |
+| Municipality's audit             | Council’s accounts; plain words on a row ("Reliable, with findings"), the official opinion in the topic and the paper note; both from `site/src/lib/audit.ts` | council audit, unqualified (as a headline) |
+| Ten-year direction               | Rising, Falling, Steady, Mixed; Falling lately, Rising lately                                                                                                 | Improving, Worsening, Easing               |
+| Everything on a precinct         | Full profile                                                                                                                                                  | every figure for                           |
+| The two printed pages            | Printable summary                                                                                                                                             | report                                     |
+| Waiting                          | Loading…                                                                                                                                                      | Reading…                                   |
 
 - A note under a label, a caption and a table cell end without a full stop, even after two sentences; a paragraph ends with one.
 - Above rows with bars, a sentence says only what the rows cannot show: the whole, the ten years, the visitors.
 
-Patterns: *error* "What didn't load. What still works, or what to do." *Unknown* "Not known", then why. Apostrophes are curly.
+Patterns: _error_ "What didn't load. What still works, or what to do." _Unknown_ "Not known", then why. Apostrophes are curly.
 
 ## Numbers
 
 Everything goes through `site/src/lib/format.ts`.
 
-| Kind | Rule | Example |
-| --- | --- | --- |
-| Count | whole, thin groups | 1 002 |
-| Residents, census | nearest 100 | 24 300 |
-| People, estimate | "About", nearest 100 (under 1 000: nearest 10) | About 4 900 |
-| Multiple | one decimal below 10, whole above | 1,9× · 35× |
-| Share | whole %; under 1 is "<1%" | 81% |
-| Change on a year | words and whole %; under 10 cases either side, the two counts; 0 is "no change" | up 20% on 2024/25 |
-| Rate | per 100 000 residents | 394 · 5,0 |
-| Distance, time | metres under 1 km; h and min from 60 min | 480 m · 1,6 km · 2 h 5 min |
-| Unit | always with the value | 9,7 µg/m³ · 3,3 months |
-| Financial or crime year | slash | 2025/26 |
-| Range | en dash; true minus for negatives | Apr–Sep 2026 · −0,13 |
+| Kind                    | Rule                                                                            | Example                    |
+| ----------------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| Count                   | whole, thin groups                                                              | 1 002                      |
+| Residents, census       | nearest 100                                                                     | 24 300                     |
+| People, estimate        | "About", nearest 100 (under 1 000: nearest 10)                                  | About 4 900                |
+| Multiple                | one decimal below 10, whole above                                               | 1,9× · 35×                 |
+| Share                   | whole %; under 1 is "<1%"                                                       | 81%                        |
+| Change on a year        | words and whole %; under 10 cases either side, the two counts; 0 is "no change" | up 20% on 2024/25          |
+| Rate                    | per 100 000 residents                                                           | 394 · 5,0                  |
+| Distance, time          | metres under 1 km; h and min from 60 min                                        | 480 m · 1,6 km · 2 h 5 min |
+| Unit                    | always with the value                                                           | 9,7 µg/m³ · 3,3 months     |
+| Financial or crime year | slash                                                                           | 2025/26                    |
+| Range                   | en dash; true minus for negatives                                               | Apr–Sep 2026 · −0,13       |
 
 Two comparisons, and no third:
 
@@ -82,15 +82,16 @@ is in the cell. What holds for the whole table (ground, limits, traffic) is the 
 Back to front: land; one colouring (crime, people or lights) under the water and relief; roads; official borders; the veil outside what a figure
 covers; the one outline a figure covers; the route; names; places; the pin.
 
-| Meaning | Drawn as |
-| --- | --- |
-| The spot, 500 m around it | ink, solid |
-| What the open figure covers: precinct, ward or municipality | ochre, solid, on a white casing; one at a time |
-| The way there | navy, solid; dashed when it is only a straight line |
-| Country, province, district | grey, solid, thinner each step |
-| Kinds of place | six colours, on icons and on counts that hold one kind; mixed counts are white with ink |
-| Recorded crime | red, five equal fifths, on screen, on paper and on the share card |
-| People; night lights | blue-green ramp; orange ramp |
+| Meaning                                                     | Drawn as                                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The spot, 500 m around it                                   | ink, solid                                                                              |
+| What the open figure covers: precinct, ward or municipality | ochre, solid, on a white casing; one at a time                                          |
+| The way there                                               | navy, solid                                                                             |
+| A distance that is only a straight line                     | red, dashed                                                                             |
+| Country, province, district                                 | grey, solid, thinner each step                                                          |
+| Kinds of place                                              | six colours, on icons and on counts that hold one kind; mixed counts are white with ink |
+| Recorded crime                                              | red, five equal fifths, on screen, on paper and on the share card                       |
+| People; night lights                                        | blue-green ramp; orange ramp                                                            |
 
 One key for every layer: title with unit and year, colour bar, end labels, "No figure" swatch, source.
 

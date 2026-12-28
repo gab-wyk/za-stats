@@ -17,8 +17,10 @@ export const CLEAR = "rgba(0,0,0,0)";
 /* Lines on the map: one colour for each thing a line can mean. The spot's own circle is INK. */
 /** What a figure covers: a police precinct, ward or municipality. */
 export const BOUNDARY = "#8a5a00";
-/** The way there, on foot or by car. Dashed when it is only a straight line. */
+/** The way there, on foot or by car. */
 export const ROUTE = "#001489";
+/** A distance that is only a straight line, always dashed: the owner asked for red. */
+export const STRAIGHT_LINE = "#e03c31";
 /** Country and provinces; districts step back. */
 export const BORDER = "#4d4d4d";
 export const BORDER_2 = "#8c8c8c";

@@ -30,6 +30,7 @@ import {
   INK,
   NO_FIGURE,
   ROUTE,
+  STRAIGHT_LINE,
   SWATCH,
   WHITE,
 } from "../lib/palette";
@@ -1489,7 +1490,7 @@ export async function initMapApp(): Promise<void> {
       id: "crow-line",
       type: "line",
       source: "crow",
-      paint: { "line-color": ROUTE, "line-width": 2.5, "line-dasharray": [3, 2] },
+      paint: { "line-color": STRAIGHT_LINE, "line-width": 2.5, "line-dasharray": [3, 2] },
     });
     m.addSource("places", {
       type: "geojson",
@@ -2306,7 +2307,7 @@ export async function initMapApp(): Promise<void> {
         key: k,
         text: r
           ? `${metres(r.metres)} on foot along the streets, about ${minutes(r.seconds)}`
-          : "No route found. The dashed line is the straight-line distance.",
+          : "No route found. The dashed red line is the straight-line distance.",
       };
       setRoute(r, r ? undefined : [from, to]);
       const note = $("mx-walk");
@@ -2344,7 +2345,7 @@ export async function initMapApp(): Promise<void> {
         key: essKey(i),
         text: r
           ? `${name}: ${metres(r.metres)} ${onFoot ? "on foot" : "by road"}, about ${minutes(r.seconds)}${onFoot ? "" : " with no traffic"}`
-          : `${name}: no route found. The dashed line is the straight-line distance.`,
+          : `${name}: no route found. The dashed red line is the straight-line distance.`,
       };
       setRoute(r, r ? undefined : [from, to]);
       const note = $("mx-ess-note");
