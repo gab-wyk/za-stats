@@ -130,9 +130,9 @@ def _schools(df: pd.DataFrame | None) -> pd.DataFrame | None:
     """The canonical schools, with DBE names re-decoded (a canonical file ingested before the fix keeps them)."""
     if df is None:
         return None
-    from .schools import fix_mojibake
+    from .schools import tidy_name
 
-    return df.assign(name=df["name"].map(fix_mojibake))
+    return df.assign(name=df["name"].map(tidy_name))
 
 
 def load_area_data(src: Path) -> dict[str, Any]:

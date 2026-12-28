@@ -281,12 +281,15 @@ def test_alike_keeps_school_levels_and_specialities_apart():
 
 
 def test_mojibake_is_redecoded():
-    from zastats.schools import fix_mojibake
+    from zastats.schools import fix_mojibake, tidy_name
 
     assert fix_mojibake("Saxonsea SekondﾊR") == "Saxonsea Sekondêr"
     assert fix_mojibake("Rusthof PrimﾊRe Skool") == "Rusthof Primêre Skool"
     assert fix_mojibake("HoﾋRskool Gimnasium Paarl") == "Hoërskool Gimnasium Paarl"
     assert fix_mojibake("Bryanston High School") == "Bryanston High School"
+    assert tidy_name("St David'S Marist PrimﾊRe Skool") == "St David's Marist Primêre Skool"
+    assert tidy_name("Shaw'S Pass") == "Shaw's Pass" and tidy_name("N'Wa Sithole") == "N'Wa Sithole"
+    assert tidy_name(None) is None
 
 
 def _pilot_fixture(extra_names):
