@@ -236,11 +236,6 @@ article.wide {
   display: grid;
   gap: 0 var(--s6);
 }
-@media (min-width: 60rem) {
-  .grid-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 .grid > *,
 .part {
   min-width: 0;
