@@ -1,117 +1,46 @@
 ---
 /**
- * Main crimes against the SA rate per resident: one bar each, a
- * reference line at the SA rate, the multiple at the bar's end.
- * Bars to the right of the line are higher.
+ * Crimes against the SA rate per resident, one row each: the name, a bar from the SA rate, the multiple, and
+ * the cases it rests on. The panel builds the same rows (scripts/mapapp.ts crimeRatios); the scale and the
+ * cut of a bar that runs off it are in lib/format.ts ratioSpan, the look in styles/map.css.
  */
-import { num } from "../../lib/format";
-import { FEW_CASES_NOTE } from "../../lib/scale";
+import { ratioSpan } from "../../lib/format";
+import { cases, ratioNote, ratioText } from "../../lib/scale";
+import type { RatioBarRow } from "../../lib/topics";
 
-export interface RatioRow {
-  label: string;
-  /** Area rate / national rate. */
-  ratio: number;
-  count: number | null;
-  /** 0 to 4 murders (lib/scale.ts fewMurders): the count and plain words, no bar and no multiple (F9). */
-  few?: boolean;
-}
 interface Props {
-  name: string;
-  rows: RatioRow[];
+  rows: RatioBarRow[];
   caption: string;
 }
-const { name, rows, caption } = Astro.props;
-// One fixed log scale on every page (⅛× to 8×), centred on the SA rate, so "half" and
-// "double" sit the same distance from the line and a bar means the same on Sea Point as on
-// Moroka. Anything beyond is drawn to the edge with an arrow and its real multiple.
-const lim = 3;
-const pos = (r: number) => 50 + (Math.max(-lim, Math.min(lim, Math.log2(Math.max(r, 0.001)))) / lim) * 50;
-const clipped = (r: number) => Math.abs(Math.log2(Math.max(r, 0.001))) > lim;
-const word = (r: number) =>
-  r >= 1.15 ? `${num(r, r < 10 ? 1 : 0)}×` : r <= 0.87 ? `${num(r, r < 0.1 ? 2 : 1)}×` : "≈1×";
-const TICKS = [
-  { r: 1 / 8, label: "⅛×" },
-  { r: 1 / 4, label: "" },
-  { r: 1 / 2, label: "½×" },
-  { r: 2, label: "2×" },
-  { r: 4, label: "4×" },
-  { r: 8, label: "8×" },
-];
+const { rows, caption } = Astro.props;
 ---
 
-<figure
-  class="rb"
-  role="img"
-  aria-label={`${name}: ${rows.map((r) => (r.few ? `${r.label} ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}` : `${r.label} ${num(r.ratio, 1)} times the SA rate`)).join("; ")}.`}
->
+<figure>
   <figcaption class="chart-title">{caption}</figcaption>
-  <ul>
+  <ul class="mx-ratios">
     {rows.map((r) => {
-      if (r.few)
-        return (
-          <li title={`${r.label}: ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${FEW_CASES_NOTE}`}>
-            <span class="rb-label">{r.label}</span>
-            <span class="rb-few small">
-              {num(r.count)} {r.count === 1 ? "case" : "cases"}: {FEW_CASES_NOTE}
-            </span>
-          </li>
-        );
-      const at = pos(r.ratio);
-      const worse = r.ratio > 1;
-      const cut = clipped(r.ratio);
-      // The multiple sits just past the bar's end; near the edge it sits on the bar in an ink chip.
-      const inside = worse ? at > 80 : at < 20;
+      const at = ratioSpan(r.ratio);
       return (
-        <li
-          title={`${r.label}: ${num(r.count)} ${r.count === 1 ? "case" : "cases"}, ${num(r.ratio, 2)}× the SA rate`}
-        >
-          <span class="rb-label">{r.label}</span>
-          <span class="rb-track">
-            {TICKS.map((t) => (
-              <span class="rb-grid" style={`left:${pos(t.r)}%`} />
-            ))}
-            <span
-              class:list={["rb-bar", worse ? "worse" : "better"]}
-              style={worse ? `left:50%;width:${at - 50}%` : `left:${at}%;width:${50 - at}%`}
-            />
-            <span
-              class:list={["rb-val", { inside }]}
-              style={
-                worse
-                  ? inside
-                    ? `right:calc(${100 - at}% + 0.2rem)`
-                    : `left:calc(${at}% + 0.3rem)`
-                  : inside
-                    ? `left:calc(${at}% + 0.2rem)`
-                    : `right:calc(${100 - at}% + 0.3rem)`
-              }
-            >
-              {cut && !worse ? "◂ " : ""}
-              {word(r.ratio)}
-              {cut && worse ? " ▸" : ""}
-            </span>
+        <li data-cases={r.count}>
+          <span class="mx-ratio-label">{r.label}</span>
+          <span class="mx-ratio-bar" aria-hidden="true">
+            {!r.few && (
+              <span
+                class:list={["mx-ratio-fill", at.cut && `cut-${at.cut}`]}
+                style={`left:${at.left}%;width:${at.width}%`}
+              />
+            )}
           </span>
+          <span class="mx-ratio-x">{r.few ? cases(r.count ?? 0) : ratioText(r.ratio)}</span>
+          <span class="mx-ratio-note">{ratioNote(r)}</span>
+          {r.rank && <span class="mx-ratio-note">{r.rank}</span>}
         </li>
       );
     })}
   </ul>
-  <div class="rb-axis" aria-hidden="true">
-    <span />
-    <span class="rb-ticks">
-      {TICKS.filter((t) => t.label).map((t) => (
-        <i style={`left:${pos(t.r)}%`}>{t.label}</i>
-      ))}
-      <i class="rb-sa" style="left:50%">
-        SA rate
-      </i>
-    </span>
-  </div>
-  <p class="rb-key">
-    <span>
-      <i class="sw worse" /> Above the SA rate
-    </span>
-    <span>
-      <i class="sw better" /> Below
-    </span>
+  <p class="mx-ratio-axis" aria-hidden="true">
+    <span>⅛×</span>
+    <span>SA rate</span>
+    <span>8×</span>
   </p>
 </figure>

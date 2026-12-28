@@ -1,16 +1,15 @@
 /**
  * What the collapsed "What the numbers say" section (components/AreaAnalysis.astro) may print about murder.
  * Below MURDER_EST_BELOW murders a figure is mostly the province's, so the section gives the count with
- * "too few cases to compare reliably", never a ratio, a smoothed rate or a rank among areas, as the about page
+ * "too few to compare", never a ratio, a smoothed rate or a rank among areas, as the about page
  * promises (judge round 3, J2). The same rule covers each similar area in the peer table, by its own count.
  *
  * Pure: the component renders this, and the truth gate `j2-analysis-murder` checks it.
  */
-import { FEW_CASES_NOTE, fewMurders } from "./scale";
+import { cases, FEW_CASES_NOTE, fewMurders } from "./scale";
 import type { Station, StationAnalysis } from "./types";
 
-const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
-/** "0 cases: too few cases to compare reliably". */
+/** "0 cases: too few to compare". */
 export const fewCasesText = (n: number) => `${cases(n)}: ${FEW_CASES_NOTE}`;
 
 /** A murder cell: the smoothed rate, or (note set, rate null) the count with the plain words. */

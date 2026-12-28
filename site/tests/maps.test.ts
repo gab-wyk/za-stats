@@ -80,8 +80,8 @@ describe("map classes", () => {
     expect(classOf(area({}), "density", b)).toBe(-1);
   });
   it("words percentiles from the nearer end", () => {
-    expect(shortValue(area({ rate: 88 }), "rate")).toBe("Top 12%");
-    expect(shortValue(area({ rate: 7 }), "rate")).toBe("Bottom 7%");
+    expect(shortValue(area({ rate: 88 }), "rate")).toBe("Higher than 88% of precincts");
+    expect(shortValue(area({ rate: 7 }), "rate")).toBe("Lower than 93% of precincts");
     expect(shortValue(area({}), "rate")).toBe("No figure");
   });
 });

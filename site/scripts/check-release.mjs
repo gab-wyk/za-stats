@@ -10,7 +10,7 @@
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
 //   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
-//   - F9: a murder figure from 0 to 4 cases is the count with "too few cases to compare reliably": no bare
+//   - F9: a figure from under 10 cases is the count with "too few to compare": no bare
 //     ratio in a note ("murder 0 cases (1,0×)"), no percentile on the key figure ("Worse than 70% of areas"),
 //     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row;
 //     J2 (judge round 3): in "What the numbers say" too: no peer rank "6 of 11 on murder", no "0,00×" in
@@ -64,7 +64,6 @@ let pages = 0;
 let invalid = 0;
 let signups = 0;
 let estimates = 0;
-let fewFigures = 0;
 let fewBars = 0;
 let fewRows = 0;
 let fewPeerCells = 0;
@@ -92,25 +91,23 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
-  // F9 (judge Sprint 2; Red Team round 3, S2): a murder figure from 0 to 4 cases is mostly the province's, so
-  // every place it is rendered shows the count and "too few cases to compare reliably", never a bare ratio,
-  // a smoothed rate or a rank among areas.
-  if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
-  if (/murder [0-4] cases? \(too few cases to compare reliably\)/.test(body)) estimates++;
-  // The key figure: "Murders in 2025/26 ... 0" must not carry "Higher than 70% of precincts".
+  // A figure from under 10 cases is never compared: wherever it is rendered it shows the count and "too few to
+  // compare", never a multiple, a smoothed rate or a rank among precincts (lib/scale.ts MIN_CASES_FOR_RATIO).
+  if (/murder \d cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside under 10 cases`);
+  if (/murder \d cases? \(too few to compare\)/.test(body)) estimates++;
+  // The key figures of a precinct with no rates: "Murders in 2025/26 ... 9" never sits beside "Higher than 70%".
   for (const m of html.matchAll(
-    /<span class="mx-fig-label"[^>]*>Murders in [^<]*<\/span>((?:(?!<\/li>)[\s\S])*?)<b class="mx-fig-value"[^>]*>([0-4])<\/b><\/li>/g,
-  )) {
-    const rest = text(m[1]);
-    if (/(Higher|Lower) than \d+%|per 100 000 residents/.test(rest))
-      fail(`${p}: ${m[2]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
-    else if (/Too few cases to compare reliably/.test(rest)) fewFigures++;
-    // A rated page (it has the ratio chart) must say why there is no rank; an unrated one shows counts only.
-    else if (/class="rb"/.test(html)) fail(`${p}: ${m[2]} murders with no plain words`);
-  }
-  // The ratio chart: no bar, multiple or title ratio for 0 to 4 murders.
-  for (const m of html.matchAll(/title="Murder: ([0-4]) cases?, ([^"]*)"/g)) {
-    if (/×/.test(m[2])) fail(`${p}: ratio chart draws ${m[1]} murders as "${m[2]}"`);
+    /<span class="mx-fig-label"[^>]*>(Murders|Home burglaries|Carjackings)[^<]*<\/span>((?:(?!<\/li>)[\s\S])*?)<b class="mx-fig-value"[^>]*>(\d)<\/b><\/li>/g,
+  ))
+    if (/(Higher|Lower|higher|lower) than \d+%|per 100 000 residents/.test(text(m[2])))
+      fail(`${p}: ${m[3]} ${m[1]} beside a rank or rate`);
+  // The crimes against the SA rate: under 10 cases, no bar, multiple, rank or yearly percentage, and the words.
+  for (const m of html.matchAll(/<li data-cases="(\d+)"[^>]*>([\s\S]*?)<\/li>/g)) {
+    const t = text(m[2]);
+    const bare = !/×|%|than/.test(t) && !/mx-ratio-fill/.test(m[2]);
+    if (Number(m[1]) >= 10) {
+      if (!/×/.test(t)) fail(`${p}: ${m[1]} cases without a multiple: "${t.trim()}"`);
+    } else if (!bare || !/Too few to compare/.test(t)) fail(`${p}: compares ${m[1]} cases: "${t.trim()}"`);
     else fewBars++;
   }
   // The report's crime table: no rate and no position dot on a murder row of 0 to 4 cases.
@@ -125,7 +122,7 @@ function check(p, html) {
   let ownFew = false;
   for (const m of html.matchAll(/<td class="r num" data-murders="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g)) {
     if (Number(m[1]) >= 5) continue;
-    if (!/too few cases to compare reliably/.test(text(m[3])) || /\d,\d/.test(text(m[3])))
+    if (!/too few to compare/.test(text(m[3])) || /\d,\d/.test(text(m[3])))
       fail(`${p}: a smoothed murder rate beside ${m[1]} murders: "${text(m[3]).trim()}"`);
     else if (/data-own/.test(m[2])) ownFew = true;
     else fewPeerCells++;
@@ -135,7 +132,7 @@ function check(p, html) {
     const actual = /\((\d+) vs /.exec(t);
     if (/×/.test(t) && actual && Number(actual[1]) < 5)
       fail(`${p}: actual against expected gives ${actual[1]} murders a ratio: "${t.trim()}"`);
-    else if (/too few cases to compare reliably/.test(t)) fewExpected++;
+    else if (/too few to compare/.test(t)) fewExpected++;
   }
   if (ownFew) {
     if (/\d+ of \d+ on murder/.test(body)) fail(`${p}: a peer murder rank from 0 to 4 murders`);
@@ -156,13 +153,13 @@ if (!existsSync(root)) {
   process.exit(1);
 }
 walk(root);
-if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50 || fewRows < 50))
+if (pages > 100 && (estimates < 50 || fewBars < 50 || fewRows < 50))
   fail(
-    `only ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows give 0 to 4 murders in plain words: is the F9 check reading the text?`,
+    `only ${estimates} notes, ${fewBars} ratio rows and ${fewRows} report rows say in plain words that cases are too few: is the check reading the text?`,
   );
 else
   console.log(
-    `F9: ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows say "too few cases to compare reliably"`,
+    `Few cases: ${estimates} notes, ${fewBars} ratio rows and ${fewRows} report rows say "too few to compare"`,
   );
 if (judged)
   fail(
