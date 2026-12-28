@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { groups } from "../../lib/rankings";
 import { allStations, getScorecard } from "../../lib/scores";
-import { districtLabel, MIN_CASES_FOR_RATIO, ratioText } from "../../lib/scale";
+import { districtLabel, ratioText, tooFew } from "../../lib/scale";
 
 /**
  * Every police precinct, by metro and by province, for the map's "All precincts" panel, in the same words
@@ -22,11 +22,8 @@ export const GET: APIRoute = () => {
   };
   /** Home burglary and theft from cars, each on its own: never one reading for the two. */
   const property = (id: string) => {
-    const r = (getScorecard(id).property?.ratios ?? []).filter(
-      (x) => x.count === null || x.count >= MIN_CASES_FOR_RATIO,
-    );
-    const text = r.map((x) => `${x.label} ${ratioText(x.ratio)}`).join(", ");
-    return text ? `${text[0]!.toUpperCase()}${text.slice(1)} the SA rate` : null;
+    const r = (getScorecard(id).property?.ratios ?? []).filter((x) => !tooFew(x.count));
+    return r.map((x) => `${x.label} ${ratioText(x.ratio)}`).join(" · ") || null;
   };
   const areas: Record<
     string,

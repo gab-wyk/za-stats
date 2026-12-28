@@ -4,7 +4,8 @@
  * scripts/areamap.ts uses it in the browser.
  */
 import type { AreaProps } from "./types";
-import { lowerText } from "./format";
+import { lowerText, num } from "./format";
+import { ratioText, shareText } from "./scale";
 
 export type MetricKey =
   "rate" | "excess" | "cluster" | "tier" | "lights" | "density" | "amenities" | "turnout";
@@ -28,10 +29,10 @@ export interface MetricInfo {
 export const METRIC_LIST: MetricInfo[] = [
   {
     key: "rate",
-    label: "Crime per resident",
+    label: "Serious crime per resident",
     group: "Safety",
     blurb:
-      "Serious crime per resident, smoothed where few people live. Each colour is a fifth of all precincts.",
+      "Smoothed where few people live. Each colour is a fifth of all precincts. Includes theft from cars, so busy visitor precincts read high.",
     ramp: "--ramp-crime",
     scale: "percentile",
   },
@@ -49,7 +50,7 @@ export const METRIC_LIST: MetricInfo[] = [
     label: "Crime clusters",
     group: "Safety",
     blurb:
-      "Precincts whose crime rate clusters with their neighbours' (local Moran's I, 999 permutations, p < 0.05).",
+      "Precincts whose crime rate is clearly like, or unlike, their neighbours’. The test is on About the data.",
     ramp: "--ramp-cluster",
     scale: "category",
   },
@@ -123,8 +124,6 @@ const CLUSTER_TEXT: Record<string, string> = {
   cold: "Low recorded crime, as in the precincts around it",
 };
 
-const fmt = new Intl.NumberFormat("en-ZA");
-
 /** Whether an area has a figure for the measure. */
 export function hasValue(p: AreaProps, k: MetricKey): boolean {
   if (k === "tier") return p.tier !== "none";
@@ -133,30 +132,26 @@ export function hasValue(p: AreaProps, k: MetricKey): boolean {
   return (p[k] as number) >= 0;
 }
 
-/** Short value for a tooltip, e.g. "1,240 per km²" or "Top 12%". */
+/** Short value for a tooltip, e.g. "1 240 per km²" or "Higher than 88% of precincts". */
 export function shortValue(p: AreaProps, k: MetricKey): string {
   if (!hasValue(p, k)) return k === "cluster" ? "No significant cluster" : "No figure";
   switch (k) {
     case "rate":
-    case "lights": {
-      const v = p[k];
-      return v >= 50 ? `Top ${Math.max(1, 100 - v)}%` : `Bottom ${Math.max(1, v)}%`;
-    }
-    case "excess": {
-      const r = 2 ** p.excess;
-      if (r >= 0.8 && r <= 1.25) return `${r.toFixed(2)}× expected (in line)`;
-      return `${r.toFixed(r >= 10 ? 0 : 1)}× expected`;
-    }
+      return shareText(p.rate);
+    case "lights":
+      return shareText(p.lights, "precincts", ["Brighter than", "Darker than"]);
+    case "excess":
+      return `${ratioText(2 ** p.excess)} expected`;
     case "cluster":
       return CLUSTER_NAMES[p.cluster] ?? "";
     case "tier":
       return `${TIER_NAMES[p.tier] ?? p.tier} tier`;
     case "density":
-      return `${fmt.format(p.density)} per km²`;
+      return `${num(p.density)} per km²`;
     case "amenities":
-      return `${fmt.format(p.amenities)} mapped places`;
+      return `${num(p.amenities)} mapped places`;
     case "turnout":
-      return `${p.turnout.toFixed(1)}% (${p.turnout_year})`;
+      return `${num(p.turnout, 1)}% (${p.turnout_year})`;
   }
 }
 
@@ -168,21 +163,21 @@ export function describe(p: AreaProps, k: MetricKey): string {
       : `No ${lowerText(METRICS[k].label)} figure`;
   switch (k) {
     case "rate":
-      return `More serious crime per resident than ${p.rate}% of precincts`;
+      return `Serious crime per resident: ${lowerText(shareText(p.rate))}`;
     case "lights":
-      return `Brighter at night than ${p.lights}% of precincts`;
+      return shareText(p.lights, "precincts", ["Brighter at night than", "Darker at night than"]);
     case "excess":
-      return `${(2 ** p.excess).toFixed(1)}× the serious crime expected for a precinct like it`;
+      return `${ratioText(2 ** p.excess)} the serious crime expected for a precinct like it`;
     case "cluster":
       return CLUSTER_TEXT[p.cluster] ?? "";
     case "tier":
       return `Safety tier: ${TIER_NAMES[p.tier] ?? p.tier}`;
     case "density":
-      return `${fmt.format(p.density)} people per km²`;
+      return `${num(p.density)} people per km²`;
     case "amenities":
-      return `${fmt.format(p.amenities)} mapped amenities`;
+      return `${num(p.amenities)} mapped places`;
     case "turnout":
-      return `${p.turnout.toFixed(1)}% turnout in the ${p.turnout_year} ward vote`;
+      return `${num(p.turnout, 1)}% turnout in the ${p.turnout_year} ward vote`;
   }
 }
 
@@ -201,9 +196,9 @@ export function niceBreak(x: number): number {
   return Math.round(x / mag) * mag;
 }
 
-/** log2 ratio class edges for "Crime vs expected": ½×, 0.8×, 1.25×, 2×. */
+/** log2 ratio class edges for "Crime vs expected". */
 export const RATIO_BREAKS = [-1, -0.32, 0.32, 1];
-export const RATIO_LABELS = ["½×", "0.8×", "1.25×", "2×"];
+export const RATIO_LABELS = ["0,5×", "0,8×", "1,25×", "2×"];
 
 /** Class index (0-4) of an area for a graduated measure, or -1. */
 export function classOf(p: AreaProps, k: MetricKey, breaks: number[]): number {

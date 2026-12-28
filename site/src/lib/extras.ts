@@ -1,10 +1,11 @@
 /** Plain-language lines for schools, distances and council finances. */
+import { num } from "./format";
 import { MIN_RATED_SCHOOLS, schoolsGate } from "./scale";
 import type { AccessItem, AreaMeta, SchoolsFigures } from "./types";
 
 type SchoolsMeta = NonNullable<AreaMeta["schools"]>;
 
-const n = (v: number) => v.toLocaleString("en-ZA");
+const n = (v: number) => num(v);
 
 /** May the area's combined matric pass rate be set against the national one? Only past the schools gate. */
 export function schoolsComparable(s: SchoolsFigures): boolean {
@@ -32,7 +33,7 @@ export function schoolSummary(name: string, s: SchoolsFigures, meta: SchoolsMeta
     const diff = m.pct - meta.national_pass;
     const how = Math.abs(diff) < 2 ? "about the same as" : diff > 0 ? "above" : "below";
     parts.push(
-      `Together its matric candidates passed at ${m.pct.toFixed(0)}%, ${how} the national ${meta.national_pass.toFixed(0)}%` +
+      `Together its matric candidates passed at ${num(m.pct)}%, ${how} the national ${num(meta.national_pass)}%` +
         (m.good
           ? `, and ${n(m.good)} ${m.good === 1 ? "school" : "schools"} passed ${meta.good_pass}% or more.`
           : "."),

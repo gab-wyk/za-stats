@@ -4,6 +4,7 @@
  * figure for every area once, so a chart can draw the national spread, the
  * median and this area's mark without any client-side code.
  */
+import { num, ordinal } from "./format";
 import { validCollection } from "./living";
 import { MIN_RATED_RESIDENTS, shareText } from "./scale";
 import { allStations } from "./scores";
@@ -47,6 +48,9 @@ const access = (key: string) => (s: Station) => s.access?.find((a) => a.key === 
 /** The figure beside these is a count of cases; what is compared is the rate per resident. */
 const PER_RESIDENT = ["Per resident, higher than", "Per resident, lower than"] as const;
 const FAR = ["Further than", "Nearer than"] as const;
+const MANY = ["More than", "Fewer than"] as const;
+/** A spread of fewer members than this is given as a place in it: a percentage would claim too much. */
+export const MIN_FOR_SHARE = 50;
 
 export const DIST = {
   "rate-total": {
@@ -108,7 +112,13 @@ export const DIST = {
     log: true,
     dp: 1,
   },
-  residents: { unit: "residents", get: (s) => s.area?.population, better: null, log: true },
+  residents: {
+    unit: "residents",
+    get: (s) => s.area?.population,
+    words: MANY,
+    better: null,
+    log: true,
+  },
   density: { unit: "people per km²", get: (s) => s.area?.density, better: null, log: true },
   commute: {
     unit: "minutes' drive to the nearest business centre",
@@ -150,7 +160,13 @@ export const DIST = {
   },
   schools: { unit: "schools in the precinct", get: (s) => s.schools?.count, better: null, log: true },
   matric: { unit: "% matric pass", get: (s) => s.schools?.matric?.pct, better: "high" },
-  learners: { unit: "learners", get: (s) => s.schools?.learners, better: null, log: true },
+  learners: {
+    unit: "learners",
+    get: (s) => s.schools?.learners,
+    words: MANY,
+    better: null,
+    log: true,
+  },
   pm25: {
     unit: "µg/m³ of fine particles (PM2.5), yearly average",
     get: (s) => s.living?.air?.pm25,
@@ -311,6 +327,16 @@ export function shareBelow(sp: Spread, v: number): number {
   return ((lo + eq / 2) / sp.sorted.length) * 100;
 }
 
+/** "2nd lowest of 17 metros and provinces": the place counted from whichever end is nearer. */
+export function placeText(sp: Spread, v: number, of: string): string {
+  const low = sp.sorted.filter((x) => x < v).length + 1;
+  const high = sp.sorted.filter((x) => x > v).length + 1;
+  const n = Math.min(low, high);
+  const end = low <= high ? "lowest" : "highest";
+  const place = n === 1 ? `${end[0]!.toUpperCase()}${end.slice(1)}` : `${ordinal(n)} ${end}`;
+  return `${place} of ${num(sp.sorted.length)} ${of}`;
+}
+
 /** "Higher than 72% of precincts", "Nearer than 60% of precincts": a position, never a verdict. */
 export function standing(key: DistKey, v: number): { text: string; tone: "good" | "poor" | "fair" } | null {
   const sp = spreadOf(key);
@@ -325,7 +351,7 @@ export function standing(key: DistKey, v: number): { text: string; tone: "good" 
     const t = Math.max(1, Math.min(99, Math.round(tied)));
     return { text: v === 0 ? `None, like ${t}% of ${of}` : `The same as ${t}% of ${of}`, tone: "fair" };
   }
-  const text = shareText(below, of, m.words);
+  const text = sp.sorted.length < MIN_FOR_SHARE ? placeText(sp, v, of) : shareText(below, of, m.words);
   if (m.better === null) return { text, tone: "fair" };
   const better = m.better === "high" ? below : 100 - below;
   return { text, tone: better >= 60 ? "good" : better <= 40 ? "poor" : "fair" };

@@ -82,7 +82,8 @@ export const bandLevel = (b: Band | number): number => 4 - Math.max(0, Math.min(
 
 /** "1,9×", "35×": one crime's rate per resident over the SA rate (decimal comma, like every number on the site). */
 export function ratioText(r: number): string {
-  return r >= 10 ? `${num(r)}×` : `${num(r, 1)}×`;
+  if (r < 0.05) return "under 0,1×";
+  return `${num(r, r < 9.95 ? 1 : 0)}×`;
 }
 
 export interface CrimeRatio {
@@ -95,47 +96,54 @@ export interface CrimeRatio {
   count: number | null;
 }
 
-/** Below this many cases a crime's ratio is noise: the line gives the count instead. */
+/**
+ * Below this many cases nothing is compared: no multiple, rank, bar or yearly percentage, for any crime on any
+ * page. The count takes the figure's place and FEW_CASES_NOTE stands beside it.
+ */
 export const MIN_CASES_FOR_RATIO = 10;
 
-const few = (c: CrimeRatio) => c.count !== null && c.count < MIN_CASES_FOR_RATIO;
-/** "1 case", "3 cases". */
-export const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
+/** Is this count too small to compare? A count nobody published is not "few". */
+export const tooFew = (count: number | null | undefined): boolean =>
+  typeof count === "number" && count < MIN_CASES_FOR_RATIO;
+const few = (c: CrimeRatio) => tooFew(c.count);
+/** "1 case", "1 002 cases". */
+export const cases = (n: number) => `${num(n)} ${n === 1 ? "case" : "cases"}`;
 
 /**
- * Below this many murders in the year, the murder ratio is mostly the province's (judge Sprint 2, F9): the
- * smoothed rate (analysis.py `smoothed_rates`, a Poisson-lognormal model with a provincial prior) leans on
- * the province when an area has few cases, so "murder 0 cases (1,0×)" read as "no murders, at the SA rate".
- * Below it, every murder figure on every page is the count with plain words (Red Team round 3, S2): no ratio,
- * rate, bar or rank. Tiles: "murder 0 cases (too few cases to compare reliably)"; charts, key figures and tables:
- * the count and the same words. Such a murder line never leads an "About" word (aboutHeadline).
+ * A year's cases against the year before: "up 20% on 2024/25", "no change on 2024/25", or, with under
+ * MIN_CASES_FOR_RATIO in either year, the earlier count itself ("13 cases in 2024/25"). "" when unknown.
  */
-export const MURDER_EST_BELOW = 5;
-/** The plain words beside a murder count below MURDER_EST_BELOW, wherever a ratio, rate or rank would go. */
-export const FEW_CASES_NOTE = "too few cases to compare reliably";
-/** Is this a murder figure from fewer than MURDER_EST_BELOW cases? */
+export function changeText(
+  before: number | null | undefined,
+  now: number | null | undefined,
+  year: string | null | undefined,
+): string {
+  if (before === null || before === undefined || now === null || now === undefined || !year) return "";
+  if (tooFew(before) || tooFew(now)) return `${cases(before)} in ${year}`;
+  const pct = Math.round((now / before - 1) * 100);
+  return pct === 0 ? `no change on ${year}` : `${pct > 0 ? "up" : "down"} ${num(Math.abs(pct))}% on ${year}`;
+}
+
+/** The words beside a count below MIN_CASES_FOR_RATIO, wherever a multiple, rate or rank would go. */
+export const FEW_CASES_NOTE = "too few to compare";
+/** The same floor under the name the about page and the report use for murder. */
+export const MURDER_EST_BELOW = MIN_CASES_FOR_RATIO;
+/** Is this a murder figure from too few cases? (Every other crime: tooFew.) */
 export const fewMurders = (key: string, count: number | null | undefined): boolean =>
-  key === "murder" && typeof count === "number" && count < MURDER_EST_BELOW;
-/** Is this crime's printed ratio mostly the province's rather than the area's own measure? */
-export const estimated = (c: CrimeRatio) => fewMurders(c.key, c.count);
+  key === "murder" && tooFew(count);
 /**
- * "murder 1,2×", or "home burglary 3 cases" when too few for a ratio. Murder always carries its ratio, so every
- * murder line on every tile is in the same unit and two areas can be set side by side (Red Team Sprint 2, S3:
- * Beacon Bay read "murder 8 cases" beside Punzana's "murder 1,8×"); with few cases it leads with the count, as
- * the ruling's A1 asks, "murder 8 cases (0,6×)". It is the smoothed ratio the murder guard uses. Below
- * MURDER_EST_BELOW cases it gives the count with plain words and no ratio: "murder 0 cases (too few cases to
- * compare reliably)".
+ * "murder 1,2×", or "murder 1 case (too few to compare)": murder is always named on the violent tile, so its count
+ * says why it has no multiple; another crime with few cases gives its count alone.
  */
 const one = (c: CrimeRatio) =>
   !few(c)
     ? `${c.label} ${ratioText(c.ratio)}`
-    : c.key === "murder"
-      ? estimated(c)
-        ? `${c.label} ${cases(c.count!)} (${FEW_CASES_NOTE})`
-        : `${c.label} ${cases(c.count!)} (${ratioText(c.ratio)})`
-      : `${c.label} ${cases(c.count!)}`;
-/** Whether a tile note prints this crime's ratio (murder from MURDER_EST_BELOW cases; others from 10). */
-const ratioShown = (c: CrimeRatio) => !few(c) || (c.key === "murder" && !estimated(c));
+    : `${c.label} ${cases(c.count!)}${c.key === "murder" ? ` (${FEW_CASES_NOTE})` : ""}`;
+/** Under a crime in a list of ratios: "96 cases, down 15% on 2024/25", or why there is no multiple. */
+export const ratioNote = (r: { count: number | null; few: boolean; change: string }): string =>
+  r.few
+    ? `${FEW_CASES_NOTE[0]!.toUpperCase()}${FEW_CASES_NOTE.slice(1)}${r.change ? `, ${r.change}` : ""}`
+    : [r.count === null ? "" : cases(r.count), r.change].filter(Boolean).join(", ");
 /** "Recorded: a, b the SA rate"; "the SA rate" only follows a ratio. */
 function note(list: CrimeRatio[]): string {
   if (!list.length) return "";
@@ -184,7 +192,7 @@ export function aboutHeadline(band: Band, shown: CrimeRatio[]): CrimeRatio | nul
   if (band !== 2) return null;
   // Judged on the figure as printed ("1,5×" from 1.46), so the word and the note a reader sees agree.
   const printed = (r: CrimeRatio) => (r.ratio >= 10 ? Math.round(r.ratio) : Math.round(r.ratio * 10) / 10);
-  const withRatio = shown.filter(ratioShown);
+  const withRatio = shown.filter((c) => !few(c));
   const murder = withRatio.find((r) => r.key === "murder" && printed(r) >= ABOUT_MURDER);
   if (murder) return murder;
   const top = [...withRatio].sort((a, b) => b.ratio - a.ratio)[0];
@@ -193,7 +201,7 @@ export function aboutHeadline(band: Band, shown: CrimeRatio[]): CrimeRatio | nul
 
 /**
  * "About the SA rate, but murder 2,1×": the band word with the figure it may not hide. A murder line from fewer
- * than MURDER_EST_BELOW cases prints no ratio, so it never leads (aboutHeadline).
+ * than MIN_CASES_FOR_RATIO cases prints no ratio, so it never leads (aboutHeadline).
  */
 export const headlineWord = (word: string, h: CrimeRatio | null | undefined): string =>
   h ? `${word}, but ${h.label} ${ratioText(h.ratio)}` : word;
@@ -234,6 +242,8 @@ export type VisitorReason =
       crime: CrimeRatio;
       /** The highest of murder, rape and serious assault against the SA rate. */
       resident: number;
+      /** That highest one rests on too few cases to print as a multiple. */
+      residentFew?: true;
     }
   | { kind: "light" };
 
@@ -263,7 +273,12 @@ export function visitorReason(f: VisitorFacts): VisitorReason | null {
         (r.count === null || r.count >= MIN_CASES_FOR_RATIO),
     )
     .sort((a, b) => b.ratio - a.ratio)[0];
-  if (top) return { kind: "ratio", crime: top, resident };
+  if (top) {
+    const rests = f.ratios.some(
+      (r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key) && r.ratio === resident && few(r),
+    );
+    return { kind: "ratio", crime: top, resident, ...(rests ? { residentFew: true as const } : {}) };
+  }
   if ((f.lightPct ?? 0) >= 80 && (f.densityPct ?? 100) < 60 && resident < 2) return { kind: "light" };
   return null;
 }
@@ -399,18 +414,16 @@ export const HOME_CRIME_MAX = 2;
 
 /**
  * The highest crime residents bear at home at HOME_CRIME_MAX× the SA rate or more, on enough cases to measure
- * (10, or 5 for murder): "home burglary 3,9×" in Brooklyn. Null when there is none. The visitor caveat never
+ * (MIN_CASES_FOR_RATIO): "home burglary 3,9×" in Brooklyn. Null when there is none. The visitor caveat never
  * discounts these, so a business district with one is left out of every preset ("Best for" and the finder's
  * presets): its shops and night lights serve visitors, and the caveat beside it must not read as reassurance
  * (Red Team round 3, S3).
  */
 export function homeCrimeHigh(ratios: CrimeRatio[]): CrimeRatio | null {
-  const measured = (c: CrimeRatio) =>
-    c.count === null || (c.key === "murder" ? c.count >= MURDER_EST_BELOW : c.count >= MIN_CASES_FOR_RATIO);
   return (
     ratios
       .filter(
-        (c) => (HOME_CRIMES as readonly string[]).includes(c.key) && measured(c) && c.ratio >= HOME_CRIME_MAX,
+        (c) => (HOME_CRIMES as readonly string[]).includes(c.key) && !few(c) && c.ratio >= HOME_CRIME_MAX,
       )
       .sort((a, b) => b.ratio - a.ratio)[0] ?? null
   );
@@ -467,7 +480,7 @@ export function visitorText(name: string, v: VisitorReason): string {
     return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
   if (v.kind === "ratio")
     // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
-    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}. Cases involving visitors, workers and shoppers are counted too, so this figure reads higher than the risk to residents.`;
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are ${v.residentFew ? "far lower" : `at most ${ratioText(v.resident)}`}. Cases involving visitors, workers and shoppers are counted too, so this figure reads higher than the risk to residents.`;
   return `${name} is among the brightest fifth of precincts at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
 }
 

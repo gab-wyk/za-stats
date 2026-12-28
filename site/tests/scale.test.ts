@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   aboutHeadline,
+  changeText,
   fewMurders,
+  tooFew,
   headlineWord,
   homeCrimeHigh,
   visitorText,
@@ -133,29 +135,28 @@ describe("crime against the SA rate (2R)", () => {
       { key: "rape", label: "rape", ratio: 0.5, count: 30 },
     ]);
     expect(v).toBe("Recorded: murder 0,7×, carjacking 8,3× the SA rate");
-    // Sea Point (acceptance A1): one murder leads with the count; its smoothed ratio follows in brackets, so every
-    // murder line carries the same unit (Red Team Sprint 2, S3: "murder 8 cases" beside "murder 1,8×").
+    // Sea Point (acceptance A1): one murder is a count, and the line says why it has no multiple.
     expect(
       violentNote([
         { key: "murder", label: "murder", ratio: 0.37, count: 1 },
         { key: "robbery-aggravating", label: "armed robbery", ratio: 0.9, count: 80 },
       ]),
-    ).toBe("Recorded: murder 1 case (too few cases to compare reliably), armed robbery 0,9× the SA rate");
-    // F9 (judge Sprint 2; Red Team round 3, S2): below 5 murders the ratio leans on the province, and says so in
-    // plain words; from 5 it is plain.
-    for (const n of [0, 1, 4])
+    ).toBe("Recorded: murder 1 case (too few to compare), armed robbery 0,9× the SA rate");
+    // Below 10 cases every crime gives its count and no multiple, murder included (design update, Dec 2026).
+    for (const n of [0, 1, 9])
       expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: n }])).toBe(
-        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (too few cases to compare reliably)`,
+        `Recorded: murder ${n} ${n === 1 ? "case" : "cases"} (too few to compare)`,
       );
-    expect([0, 4, 5, null].map((n) => fewMurders("murder", n))).toEqual([true, true, false, false]);
+    expect([0, 9, 10, null].map((n) => fewMurders("murder", n))).toEqual([true, true, false, false]);
     expect(fewMurders("rape", 0)).toBe(false);
-    expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: 5 }])).toBe(
-      "Recorded: murder 5 cases (1,0×)",
+    expect([0, 9, 10, null, undefined].map(tooFew)).toEqual([true, true, false, false, false]);
+    expect(violentNote([{ key: "murder", label: "murder", ratio: 1.0, count: 10 }])).toBe(
+      "Recorded: murder 1,0× the SA rate",
     );
-    // A murder line from 0 to 4 cases carries no ratio, so it never leads an About word.
-    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 3 }])).toBeNull();
-    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 5 }])?.key).toBe("murder");
-    expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 2.1, count: 9 })).toBe(
+    // A murder line from 0 to 9 cases carries no ratio, so it never leads an About word.
+    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 9 }])).toBeNull();
+    expect(aboutHeadline(2, [{ key: "murder", label: "murder", ratio: 1.5, count: 10 }])?.key).toBe("murder");
+    expect(headlineWord("About the SA rate", { key: "murder", label: "murder", ratio: 2.1, count: 19 })).toBe(
       "About the SA rate, but murder 2,1×",
     );
     expect(
@@ -164,10 +165,8 @@ describe("crime against the SA rate (2R)", () => {
         { key: "burglary-residential", label: "home burglary", ratio: 1.9, count: 300 },
       ]),
     ).toBe("Recorded: home burglary 1,9×, theft from cars 35× the SA rate");
-    expect(violentNote([{ key: "murder", label: "murder", ratio: 1.81, count: 6 }])).toBe(
-      "Recorded: murder 6 cases (1,8×)",
-    );
-    expect(ratioText(0.04)).toBe("0,0×");
+    expect(ratioText(0.04)).toBe("under 0,1×");
+    expect(ratioText(9.96)).toBe("10×");
     expect(ratioText(18.56)).toBe("19×");
   });
 });
@@ -179,10 +178,10 @@ describe("F5: 'About the SA rate' never hides a high figure (Red Team Sprint 2, 
     const steenberg = aboutHeadline(2, [c("murder", 2.08), c("robbery-aggravating", 1.3)]);
     expect(steenberg?.key).toBe("murder");
     expect(headlineWord("About the SA rate", steenberg)).toBe("About the SA rate, but murder 2,1×");
-    // Murder wins over a higher other crime from 5 cases, when its ratio is shown; from 0 to 4 cases it shows no
-    // ratio (F9), so the next crime leads.
-    expect(aboutHeadline(2, [c("murder", 1.6, 5), c("carjacking", 3)])?.key).toBe("murder");
-    expect(aboutHeadline(2, [c("murder", 1.6, 4), c("carjacking", 3)])?.key).toBe("carjacking");
+    // Murder wins over a higher other crime from 10 cases, when its ratio is shown; below that it shows no ratio,
+    // so the next crime leads.
+    expect(aboutHeadline(2, [c("murder", 1.6, 10), c("carjacking", 3)])?.key).toBe("murder");
+    expect(aboutHeadline(2, [c("murder", 1.6, 9), c("carjacking", 3)])?.key).toBe("carjacking");
     expect(aboutHeadline(2, [c("murder", 0.9), c("assault-gbh", 3.6)])?.key).toBe("assault-gbh");
     // Beacon Bay: murder 0,6×, nothing at 2×: the plain word.
     expect(aboutHeadline(2, [c("murder", 0.58, 8), c("robbery-aggravating", 1.4)])).toBeNull();
@@ -191,6 +190,17 @@ describe("F5: 'About the SA rate' never hides a high figure (Red Team Sprint 2, 
     // Only the About band: "Above" already says it.
     expect(aboutHeadline(3, [c("murder", 2.5)])).toBeNull();
     expect(headlineWord("About the SA rate", null)).toBe("About the SA rate");
+  });
+});
+
+describe("a year's cases against the year before", () => {
+  it("gives a percentage only from 10 cases in both years, else the earlier count", () => {
+    expect(changeText(80, 96, "2024/25")).toBe("up 20% on 2024/25");
+    expect(changeText(113, 96, "2024/25")).toBe("down 15% on 2024/25");
+    expect(changeText(1000, 1001, "2024/25")).toBe("no change on 2024/25");
+    expect(changeText(16, 9, "2024/25")).toBe("16 cases in 2024/25");
+    expect(changeText(1, 0, "2024/25")).toBe("1 case in 2024/25");
+    expect(changeText(null, 12, "2024/25")).toBe("");
   });
 });
 
@@ -205,6 +215,9 @@ describe("the visitor rule (published on /about/#visitors)", () => {
     const car = cr("theft-from-motor-vehicle", 35.2);
     const sea = [car, cr("murder", 0.4), cr("rape", 0.8)];
     expect(visitorReason({ ...base, ratios: sea })).toEqual({ kind: "ratio", crime: car, resident: 0.8 });
+    // Rape on 9 cases still counts for the rule, but its multiple is not printed.
+    const few = visitorReason({ ...base, ratios: [car, cr("rape", 0.8, 9)] });
+    expect(few && visitorText("X", few)).toMatch(/serious assault are far lower\./);
     expect(visitorReason({ ...base, ratios: [{ ...car, ratio: 4.99 }] })).toBeNull();
     expect(visitorReason({ ...base, ratios: [{ ...car, count: 9 }] })).toBeNull();
   });
@@ -258,8 +271,8 @@ describe("the business-district caveat names only street crimes (Red Team round 
     ).toBe("home burglary");
     // Visitor crimes never count; few cases never count.
     expect(homeCrimeHigh([r("robbery-aggravating", "armed robbery", 2.5, 900)])).toBeNull();
-    expect(homeCrimeHigh([r("murder", "murder", 3, 4), r("rape", "rape", 2.5, 9)])).toBeNull();
-    expect(homeCrimeHigh([r("murder", "murder", 3, 5)])?.label).toBe("murder");
+    expect(homeCrimeHigh([r("murder", "murder", 3, 9), r("rape", "rape", 2.5, 9)])).toBeNull();
+    expect(homeCrimeHigh([r("murder", "murder", 3, 10)])?.label).toBe("murder");
     expect(homeCrimeHigh([r("assault-gbh", "serious assault", 1.99, 300)])).toBeNull();
   });
 });
