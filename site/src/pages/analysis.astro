@@ -514,9 +514,10 @@ const description = `How recorded crime differs between South Africa’s police 
       carjacking: { at: 3, side: "over" },
       murder: { at: 7, side: "over" },
       total: {
-        at: 7,
+        at: 8,
         side: "under",
-        text: [`${lines.get("total")} and`, lines.get("burglary-residential")?.toLowerCase() ?? ""],
+        // The shorter one last, where the dashed line comes closest.
+        text: [`${lines.get("burglary-residential")} and`, lines.get("total")?.toLowerCase() ?? ""],
       },
       "burglary-residential": null,
     };

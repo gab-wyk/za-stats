@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { asOf } from "../lib/format";
 import { url } from "../lib/paths";
 
 import { getSources } from "../lib/data";
@@ -22,28 +23,39 @@ const rows = getSources().filter((s) => s.key !== "goatcounter");
       figures are worked out is on <a href={url("about/")}>About the data</a>.
     </p>
     <div class="table-wrap">
-      <table>
+      {/* The roles are named because a phone shows the rows as blocks. */}
+      <table class="stacked" role="table">
         <caption class="visually-hidden">Datasets, publishers and licences</caption>
-        <thead>
-          <tr>
-            <th scope="col">Topic</th>
-            <th scope="col">Source</th>
-            <th scope="col">Data year</th>
-            <th scope="col">Licence</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Topic
+            </th>
+            <th scope="col" role="columnheader">
+              Source
+            </th>
+            <th scope="col" role="columnheader">
+              Data year
+            </th>
+            <th scope="col" role="columnheader">
+              Licence
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((r) => (
-            <tr>
-              <th scope="row">
+            <tr role="row">
+              <th scope="row" role="rowheader">
                 {r.topic}
                 <span class="note">{r.what}</span>
               </th>
-              <td>
+              <td role="cell">
                 <a href={r.url}>{r.publisher}</a>
               </td>
-              <td class="num">{r.live ? "Live" : (r.as_of ?? "")}</td>
-              <td>{r.noncommercial ? <strong>{r.licence}</strong> : r.licence}</td>
+              <td role="cell" class="as-of">
+                {r.live ? "Live" : asOf(r.as_of ?? "")}
+              </td>
+              <td role="cell">{r.noncommercial ? <strong>{r.licence}</strong> : r.licence}</td>
             </tr>
           ))}
         </tbody>
