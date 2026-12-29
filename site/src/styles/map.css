@@ -315,6 +315,29 @@ body.app-map {
 .mx-layers h2 {
   font-size: var(--t3);
 }
+.mx-base {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--s3);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--fill);
+}
+.mx-base button {
+  height: var(--control);
+  border: 0;
+  background: none;
+}
+.mx-base button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.mx-base button:focus-visible {
+  outline-offset: -4px;
+}
+.mx-base button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--white);
+}
 .mx-layer-cap {
   margin-top: var(--s4);
   color: var(--ink-2);
@@ -438,9 +461,13 @@ body.app-map {
   right: 0;
   bottom: 0;
   display: flex;
-  gap: var(--s2);
-  padding: 0 var(--s2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mx-attrib a {
+  padding: 0 var(--s1);
   background: var(--white);
+  white-space: nowrap;
 }
 .mx-attrib a:not(:hover) {
   text-decoration: none;

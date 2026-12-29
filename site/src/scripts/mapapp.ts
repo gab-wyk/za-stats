@@ -841,6 +841,8 @@ export async function initMapApp(): Promise<void> {
     on: boolean;
     /** Rasters that colour the whole map: only one at a time. */
     raster?: boolean;
+    /** Part of the drawn map that an aerial photo shows by itself. */
+    drawn?: boolean;
     swatch: string;
   }
   let layerPanel: { refresh: () => void } | null = null;
@@ -1045,6 +1047,7 @@ export async function initMapApp(): Promise<void> {
       label: "Hills and valleys",
       note: "Shaded relief (Mapzen, AWS)",
       group: "base",
+      drawn: true,
       ids: (m) => styleIds(m, (_, t) => t === "hillshade"),
       on: true,
       swatch: `linear-gradient(135deg, ${WHITE}, ${SWATCH.grey})`,
@@ -1054,6 +1057,7 @@ export async function initMapApp(): Promise<void> {
       label: "Buildings",
       note: "Footprints, at street zoom",
       group: "base",
+      drawn: true,
       ids: (m) => styleIds(m, (id) => /^building/.test(id)),
       on: true,
       swatch: `linear-gradient(${SWATCH.grey}, ${SWATCH.grey}) center / 70% 70% no-repeat`,
@@ -1063,6 +1067,7 @@ export async function initMapApp(): Promise<void> {
       label: "Roads and rail",
       note: "",
       group: "base",
+      drawn: true,
       ids: (m) => styleIds(m, (id) => /^road-|^rail$|^bridge|^tunnel/.test(id)),
       on: true,
       swatch: `${line(WHITE, 4)}, ${line(SWATCH.grey, 6)}`,
@@ -1078,26 +1083,83 @@ export async function initMapApp(): Promise<void> {
     },
   ];
 
+  const NAME_PAINT = ["text-color", "text-halo-color", "text-halo-width"] as const;
+  /** How the basemap's own names are painted, by layer. */
+  const names = new Map<string, [unknown, unknown, unknown]>();
+  /** The reader's base map: the drawn one, or aerial photos. */
+  let photo = false;
+  /** A colouring needs the pale map under it to match its key, so the photo waits until it is off. */
+  const photoOn = () => photo && !LAYERS.some((d) => d.raster && d.on);
+  /** Pick the base map. The photo shows the ground itself, so it takes over from any colouring. */
+  function setBase(m: MlMap, toPhoto: boolean) {
+    photo = toPhoto;
+    if (photo) for (const d of LAYERS) if (d.raster) d.on = false;
+    applyLayers(m);
+    layerPanel?.refresh();
+    if (!photo) return;
+    // The photos come from a server of volunteers: if none arrives, say so and go back to the map.
+    let failed = 0;
+    const stop = () => {
+      m.off("error", onError);
+      m.off("sourcedata", onData);
+    };
+    const onError = (e: object) => {
+      if ((e as { sourceId?: string }).sourceId !== "photo" || ++failed < 3) return;
+      stop();
+      if (!photo) return;
+      setBase(m, false);
+      const mid = m.project(m.getCenter());
+      noteAt({ x: mid.x, y: mid.y - 32 }, "The aerial photo didn’t load.");
+    };
+    const onData = (e: { sourceId?: string; tile?: unknown }) => {
+      if (e.sourceId === "photo" && e.tile) stop();
+    };
+    m.on("error", onError);
+    m.on("sourcedata", onData);
+  }
+
   function applyLayers(m: MlMap) {
     const set = (id: string, on: boolean) =>
       m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     for (const d of LAYERS) if (d.key === "places") d.on = placesWanted();
-    for (const d of LAYERS) for (const id of d.ids(m)) set(id, d.on);
+    const onPhoto = photoOn();
+    for (const d of LAYERS) for (const id of d.ids(m)) set(id, d.on && !(onPhoto && d.drawn));
+    set("photo", onPhoto);
+    // The photos stop past the coast and the border in black: the sea stays drawn, and so does the land outside.
+    // Up close the wash goes, for its edge is simpler than the shore, and the photos reach past the border.
+    set("waterway", !onPhoto);
+    for (const id of ["water", "water-edge"])
+      if (m.getLayer(id))
+        m.setFilter(id, onPhoto ? ["==", ["get", "class"], "ocean"] : ["!=", ["get", "brunnel"], "tunnel"]);
+    m.setPaintProperty("outside-wash", "fill-opacity", onPhoto ? byZoom([11, 1, 12.5, 0]) : 0.86);
+    // Light lines and a dark veil on a photo; the other way round on the pale map.
+    m.setPaintProperty("prov-line", "line-color", onPhoto ? WHITE : BORDER);
+    m.setPaintProperty("dist-line", "line-color", onPhoto ? WHITE : BORDER_2);
+    m.setPaintProperty("country-line", "line-color", onPhoto ? WHITE : BORDER);
+    m.setPaintProperty("focus-dim", "fill-color", onPhoto ? INK : WHITE);
+    m.setPaintProperty("focus-dim", "fill-opacity", onPhoto ? 0.35 : 0.45);
+    const credit = $("mx-photo-credit");
+    if (credit) credit.hidden = !onPhoto;
     // Under a colouring the buildings keep to a hint: their white would pass for a paler colour.
     const coloured = LAYERS.some((d) => d.raster && d.on);
     if (m.getLayer("building"))
       m.setPaintProperty("building", "fill-opacity", byZoom([14, 0, 15, coloured ? 0.12 : 1]));
-    // Grey names are for a pale map: on a colour they are ink, with a fuller halo.
-    for (const id of ["label-suburb", "label-road"]) {
-      if (!m.getLayer(id)) continue;
-      m.setPaintProperty(id, "text-color", coloured ? INK : palette().text2);
-      m.setPaintProperty(id, "text-halo-width", coloured ? 2 : 1.6);
+    const busy = coloured || onPhoto;
+    // Names are white with a dark edge on a photo. Grey ones are for a pale map: on a colour they are ink,
+    // with a fuller halo.
+    for (const id of styleIds(m, (id) => id.startsWith("label-"))) {
+      if (!names.has(id))
+        names.set(id, NAME_PAINT.map((k) => m.getPaintProperty(id, k)) as [unknown, unknown, unknown]);
+      const own = names.get(id)!;
+      const grey = id === "label-suburb" || id === "label-road";
+      const now = onPhoto ? [WHITE, INK, 1.5] : coloured && grey ? [INK, own[1], 2] : own;
+      NAME_PAINT.forEach((k, n) => m.setPaintProperty(id, k, now[n] as never));
     }
     // The veil would wash the colours out of step with their key, so a colouring goes without it.
     const shown = (key: string) => LAYERS.some((d) => d.key === key && d.on);
-    // On the darker colours the circle, and the edge of a group of precincts, need a white line behind them.
-    set("buffer-casing", coloured && shown("circle"));
-    if (coverWeight === "many") m.setPaintProperty("cover-casing", "line-width", coloured ? 2.5 : 0);
+    // On the darker colours, or a photo, the circle, and the edge of a group of precincts, need a white line behind them.
+    set("buffer-casing", busy && shown("circle"));
+    if (coverWeight === "many") m.setPaintProperty("cover-casing", "line-width", busy ? 2.5 : 0);
     set("focus-dim", !coloured && LAYERS.some((d) => d.key === veiled && d.on));
   }
 
@@ -1199,6 +1261,13 @@ export async function initMapApp(): Promise<void> {
           : on.key;
       for (const b of viewBtns) b.setAttribute("aria-pressed", String(b.dataset["show"] === view));
     };
+    const baseBtns = [...card.querySelectorAll<HTMLButtonElement>("[data-base]")];
+    for (const b of baseBtns)
+      b.addEventListener("click", () => {
+        setOpen(false);
+        setBase(m, b.dataset["base"] === "photo");
+        btn.focus();
+      });
     const viewBtns = [...wrap.querySelectorAll<HTMLButtonElement>("[data-show]")];
     for (const b of viewBtns) {
       const key = b.dataset["show"]!;
@@ -1215,12 +1284,15 @@ export async function initMapApp(): Promise<void> {
     const render = () => {
       for (const d of LAYERS) if (d.key === "places") d.on = placesWanted();
       renderKey();
+      const onPhoto = photoOn();
+      for (const b of baseBtns)
+        b.setAttribute("aria-pressed", String((b.dataset["base"] === "photo") === onPhoto));
       list.replaceChildren();
       for (const group of ["data", "base"] as const) {
         const sec = el("div", "mx-layer-group");
-        sec.append(el("p", "mx-layer-cap", group === "data" ? "Data" : "Base map"));
+        sec.append(el("p", "mx-layer-cap", group === "data" ? "Data" : "On the base map"));
         const ul = el("ul");
-        for (const d of shown.filter((x) => x.group === group)) {
+        for (const d of shown.filter((x) => x.group === group && !(onPhoto && x.drawn))) {
           const li = el("li");
           const id = `mx-layer-${d.key}`;
           const input = el("input");
@@ -1253,6 +1325,7 @@ export async function initMapApp(): Promise<void> {
     };
     layerPanel = { refresh: render };
     if (shown.some((d) => d.raster && d.key === wantLayer)) showNational(wantLayer);
+    if (wantLayer === "photo") setBase(m, true);
     render();
     applyLayers(m);
     wrap.hidden = false;

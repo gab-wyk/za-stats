@@ -57,8 +57,9 @@ const analytics = ((import.meta.env.PUBLIC_GOATCOUNTER_CODE as string | undefine
       <li>
         <strong>Maps</strong> load street tiles, labels and fonts from{" "}
         <a href="https://openfreemap.org">OpenFreeMap</a> and terrain tiles from the AWS Open Data terrain
-        tiles (Amazon S3), on the home page and every precinct page. Like any web request, these reveal your
-        IP address and the part of the map shown to those services.
+        tiles (Amazon S3), on the home page and every precinct page. If you pick <strong>Aerial photo</strong>
+        , the photos come from <a href="https://aerial.openstreetmap.org.za">OpenStreetMap South Africa</a>.
+        Like any web request, these reveal your IP address and the part of the map shown to those services.
       </li>
       <li>
         <strong>Routes</strong> send the spot you picked, and where the route goes, to the{" "}

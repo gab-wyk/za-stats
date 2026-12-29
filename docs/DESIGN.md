@@ -93,6 +93,10 @@ covers; the one outline a figure covers; the route; names; places; the pin.
 | Recorded crime                                              | red, five equal fifths, on screen, on paper and on the share card                       |
 | People; night lights                                        | blue-green ramp; orange ramp                                                            |
 
+The base map is the drawn one or an aerial photo (Map layers, at the top). On the photo the sea and the land outside South Africa stay drawn, borders
+are white, the veil is dark, and relief, buildings and roads go: the photo shows them. A colouring and the photo take turns, or the colours would
+not match their key.
+
 One key for every layer: title with unit and year, colour bar, end labels, "No figure" swatch, source.
 
 ## Paper

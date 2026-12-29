@@ -6,6 +6,7 @@
  * layer a choropleth:
  *
  *   paper, land cover
+ *   aerial photo               the other base map, in place of all but the sea
  *   ── slot "data-fill"        one colouring: crime, people or lights
  *   relief (hillshade)         terrain shows through the colours
  *   water                      clips the colours to the coast, dams and rivers
@@ -27,6 +28,11 @@ export const SLOT_TOP = "slot-data-top";
 
 const TILES = "https://tiles.openfreemap.org/planet";
 const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
+/**
+ * South Africa's official aerial photos, 25 cm a pixel (Chief Directorate: National Geo-spatial Information),
+ * served by OpenStreetMap South Africa. They cover the country only: past its edge the pictures are black.
+ */
+const PHOTO = "https://aerial.openstreetmap.org.za/ngi-aerial/{z}/{x}/{y}.jpg";
 const TERRAIN = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 
 export const FONT = ["Noto Sans Regular"];
@@ -154,6 +160,8 @@ export function buildStyle(p: Palette): StyleSpecification {
       "source-layer": "park",
       paint: { "fill-color": p.wood, "fill-opacity": 0.6 },
     },
+    // The other base map, off until it is asked for. Over the land, under the sea and the wash outside the country.
+    { id: "photo", type: "raster", source: "photo", layout: { visibility: "none" } },
     slot(SLOT_FILL),
     {
       id: "relief",
@@ -478,6 +486,13 @@ export function buildStyle(p: Palette): StyleSpecification {
         maxzoom: REVIEW_COPY ? 8 : 12,
         attribution:
           'Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen, AWS</a>',
+      },
+      photo: {
+        type: "raster",
+        tiles: [REVIEW_COPY ? reviewMap.photo : PHOTO],
+        tileSize: 256,
+        maxzoom: 20,
+        bounds: [16.3, -34.95, 33, -22.05],
       },
       ...(REVIEW_COPY ? { rcocean: { type: "geojson", data: reviewMap.ocean() } } : {}),
     },

@@ -233,6 +233,17 @@ REGISTRY: tuple[Source, ...] = (
         live=True,
         refresh="live",
     ),
+    Source(
+        key="photo",
+        topic="Aerial photos",
+        what="The aerial photo base map, 25 cm a pixel",
+        publisher="Chief Directorate: National Geo-spatial Information, served by OpenStreetMap South Africa",
+        url="https://ngi.dlrrd.gov.za/",
+        licence="State copyright reserved; shown with attribution to NGI",
+        vintage=Vintage(fixed="live"),
+        live=True,
+        refresh="live",
+    ),
     # ---------------------------------------------------------------- schools and health
     Source(
         key="dbe",

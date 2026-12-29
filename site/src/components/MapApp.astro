@@ -6,6 +6,7 @@
  */
 import Logo from "./Logo.astro";
 import { searchData } from "../lib/areaspot";
+import { REVIEW_COPY } from "../lib/review";
 import { getMeta, getSource, inlineJson, latestVote } from "../lib/data";
 import { monthLabel } from "../lib/format";
 import { SITE_MENU } from "../lib/menu";
@@ -118,6 +119,19 @@ const hrefOf = (h: Hit) =>
     </div>
     <section class="mx-layers" id="mx-layers" aria-labelledby="mx-layers-h" hidden>
       <h2 id="mx-layers-h">Map layers</h2>
+      <div class="mx-base" role="group" aria-label="Base map">
+        <button type="button" data-base="map" aria-pressed="true">
+          Map
+        </button>
+        <button type="button" data-base="photo" aria-pressed="false">
+          Aerial photo
+        </button>
+      </div>
+      {REVIEW_COPY && (
+        <p class="mx-layer-note">
+          In this review copy the photo is sharp only at Sea Point, Soweto, Umhlanga Rocks and Mthatha.
+        </p>
+      )}
       <div id="mx-layer-list"></div>
     </section>
     <section
@@ -193,6 +207,9 @@ const hrefOf = (h: Hit) =>
     <a href="https://openfreemap.org">OpenFreeMap</a>
     <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+    <a href="https://ngi.dlrrd.gov.za/" id="mx-photo-credit" hidden>
+      Photo © NGI
+    </a>
   </p>
 </div>
 

@@ -231,3 +231,46 @@ test("crafted links cannot inject markup", async ({ page }) => {
   }
   expect(dialog).toBe(false);
 });
+
+test("the aerial photo is a base map of its own: it takes turns with the colourings and credits its maker", async ({
+  page,
+}) => {
+  const jpg = Buffer.from(
+    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==",
+    "base64",
+  );
+  let asked = 0;
+  await page.route(/aerial\.openstreetmap\.org\.za/, (r) => {
+    asked++;
+    return r.fulfill({
+      contentType: "image/jpeg",
+      headers: { "access-control-allow-origin": "*" },
+      body: jpg,
+    });
+  });
+  await page.goto("./");
+  const layers = page.locator("#mx-layers-btn");
+  const base = (name: string) => page.locator("#mx-layers").getByRole("button", { name });
+  await layers.click();
+  await expect(base("Map")).toHaveAttribute("aria-pressed", "true");
+  expect(asked).toBe(0);
+  await base("Aerial photo").click();
+  await expect(page.locator("#mx-photo-credit")).toBeVisible();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  // What the photo shows by itself leaves the list.
+  await layers.click();
+  await expect(base("Aerial photo")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#mx-layer-buildings")).toHaveCount(0);
+  // A colouring needs the pale map under it; the photo is back when it goes.
+  await page.locator('[data-show="people"]').click();
+  await expect(page.locator("#mx-photo-credit")).toBeHidden();
+  await page.locator('[data-show="places"]').click();
+  await expect(page.locator("#mx-photo-credit")).toBeVisible();
+});
+
+test("a photo that doesn’t load says so and gives the map back", async ({ page }) => {
+  await page.route(/aerial\.openstreetmap\.org\.za/, (r) => r.abort());
+  await page.goto("./?layer=photo");
+  await expect(page.locator("#mx-note")).toHaveText("The aerial photo didn’t load.", { timeout: 15_000 });
+  await expect(page.locator("#mx-photo-credit")).toBeHidden();
+});
