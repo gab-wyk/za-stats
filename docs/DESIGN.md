@@ -82,16 +82,16 @@ is in the cell. What holds for the whole table (ground, limits, traffic) is the 
 Back to front: land; one colouring (crime, people or lights) under the water and relief; roads; official borders; the veil outside what a figure
 covers; the one outline a figure covers; the route; names; places; the pin.
 
-| Meaning                                                     | Drawn as                                                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| The spot, 500 m around it                                   | ink, solid                                                                              |
-| What the open figure covers: precinct, ward or municipality | ochre, solid, on a white casing; one at a time                                          |
-| The way there                                               | navy, solid                                                                             |
-| A distance that is only a straight line                     | red, dashed                                                                             |
-| Country, province, district                                 | grey, solid, thinner each step                                                          |
-| Kinds of place                                              | six colours, on icons and on counts that hold one kind; mixed counts are white with ink |
-| Recorded crime                                              | red, five equal fifths, on screen, on paper and on the share card                       |
-| People; night lights                                        | blue-green ramp; orange ramp                                                            |
+| Meaning                                                                      | Drawn as                                                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The spot, 500 m around it                                                    | ink, solid                                                                              |
+| What the open figure covers: precinct, ward, municipality, metro or province | ochre, solid, on a white casing; one at a time                                          |
+| The way there                                                                | navy, solid                                                                             |
+| A distance that is only a straight line                                      | red, dashed                                                                             |
+| Country, province, district                                                  | grey, solid, thinner each step                                                          |
+| Kinds of place                                                               | six colours, on icons and on counts that hold one kind; mixed counts are white with ink |
+| Recorded crime                                                               | red, five equal fifths, on screen, on paper and on the share card                       |
+| People; night lights                                                         | blue-green ramp; orange ramp                                                            |
 
 The base map is the drawn one or an aerial photo (Map layers, at the top). On the photo the sea and the land outside South Africa stay drawn, borders
 are white, the veil is dark, and relief, buildings and roads go: the photo shows them. A colouring and the photo take turns, or the colours would

@@ -401,13 +401,13 @@ const STRENGTH: Record<string, number[]> = {
   lights: [10, 1, 14, 0.8],
 };
 
-const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "route"> = {
+const TOPIC_SCOPE: Record<string, "spot" | "police" | "ward" | "muni" | "survey" | "route"> = {
   around: "spot",
   schools: "spot",
   people: "spot",
   crime: "police",
   living: "route",
-  services: "police",
+  services: "survey",
   environment: "police",
   ward: "ward",
   council: "muni",
@@ -997,7 +997,7 @@ export async function initMapApp(): Promise<void> {
     {
       key: "police",
       label: "Outline",
-      note: "The precinct, ward or municipality a figure covers",
+      note: "The precinct, ward, council, metro or province a figure covers",
       group: "data",
       ids: () => ["cover-casing", "cover-line"],
       on: true,
@@ -2138,7 +2138,8 @@ export async function initMapApp(): Promise<void> {
     });
     const policeGeoms = infos.map((x) => x.areaGeom).filter((g): g is GeoJSON.Geometry => Boolean(g));
     // The map follows the level a figure is about: the circle for the spot itself, the police precinct
-    // for figures counted per precinct, the ward for election results, the municipality for council.
+    // for figures counted per precinct, the ward for election results, the municipality for council,
+    // the metro or province for water.
     const scope =
       s.view === "topic" ? (TOPIC_SCOPE[s.topic ?? ""] ?? "spot") : s.view === "profile" ? "police" : "spot";
     let scopeGeoms: GeoJSON.Geometry[] = [];
@@ -2152,6 +2153,21 @@ export async function initMapApp(): Promise<void> {
       if (mine !== drawing) return;
       scopeGeoms = infos
         .map((x) => munis.find((f) => f.properties?.["code"] === x.areaMuni)?.geometry)
+        .filter((g): g is GeoJSON.Geometry => Boolean(g));
+    }
+    // Water cuts are surveyed for a whole metro, or for the whole province outside the metros.
+    if (scope === "survey") {
+      const [metros, provinces] = await Promise.all([regions["districts"], regions["provinces"]]);
+      if (mine !== drawing) return;
+      scopeGeoms = infos
+        .map((x) => {
+          const where = x.data?.water?.where?.replace(/^the /, "");
+          if (!where) return undefined;
+          return (
+            provinces?.features.find((f) => f.properties?.["name"] === where) ??
+            metros?.features.find((f) => f.properties?.["code"] === x.areaMuni)
+          )?.geometry;
+        })
         .filter((g): g is GeoJSON.Geometry => Boolean(g));
     }
     // One outline at a time. Around a spot it is the circle, with the precinct thin behind it; for a

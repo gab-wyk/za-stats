@@ -274,3 +274,33 @@ test("a photo that doesn’t load says so and gives the map back", async ({ page
   await expect(page.locator("#mx-note")).toHaveText("The aerial photo didn’t load.", { timeout: 15_000 });
   await expect(page.locator("#mx-photo-credit")).toBeHidden();
 });
+
+for (const [id, west, east] of [
+  ["sea-point", [18.2, 18.5], [18.8, 19.1]], // all of Cape Town
+  ["langebaan", [17.7, 17.9], [24, 24.4]], // all of the Western Cape
+  ["mthatha", [22.5, 23], [30, 30.4]], // all of the Eastern Cape
+] as const)
+  test(`the water figure for ${id} outlines all the ground it covers`, async ({ page }) => {
+    await page.goto(`area/${id}/?t=services&debugmap`);
+    const span = () =>
+      page.evaluate(() => {
+        const m = (window as unknown as { zaMap?: { getSource(s: string): { serialize(): unknown } } }).zaMap;
+        const lons: number[] = [];
+        const dig = (o: unknown): void => {
+          if (Array.isArray(o) && typeof o[0] === "number") lons.push(o[0]);
+          else if (o && typeof o === "object") Object.values(o).forEach(dig);
+        };
+        dig((m?.getSource("cover").serialize() as { data?: { features?: unknown } })?.data?.features);
+        return lons.reduce(([a, b], x) => [Math.min(a, x), Math.max(b, x)], [999, -999]) as [number, number];
+      });
+    const within = (x: number, [a, b]: readonly [number, number]) => x > a && x < b;
+    await expect
+      .poll(
+        async () => {
+          const [w, e] = await span();
+          return within(w, west) && within(e, east);
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+  });
