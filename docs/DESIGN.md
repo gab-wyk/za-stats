@@ -8,6 +8,8 @@ anything steps outside them. This page says how to use them.
 
 1. **One frame.** The left column says where you are and what you can open; the right shows it. The map and the text pages share it.
 2. **One row.** Every fact is the same line, on screen and on paper: what it is on the left, the figure on the right, where and when underneath.
+   On a spot the rows stand in four groups (Crime, Nearby, Daily life, Ward and council): the heading says once what its rows share, and only what
+   is a row's own goes under it. A line parts two groups; the rows inside have none.
 3. **Two voices.** Ink for text, grey only for notes. Bold only for a title, a figure, and the thing that is chosen or open.
 4. **Lines separate, they never enclose.** A hairline between two rows; none above the first, none below the last. No outlined boxes.
 5. **Black is a choice made.** The pin, the view that is on, the one main action. Everything else you can press is a grey fill.
@@ -72,6 +74,8 @@ Two comparisons, and no third:
 - Text `--t1` grey, values ink. Axis 1px `--line-2`, at most four grid lines 1px `--line`, one direction only.
 - Bars `--bar` high, square ends, `--ink-2`. Lines 2px, no point markers. Names at the end of the line, not in a legend.
 - **Ratio bar**, wherever crimes are listed against the SA rate: log scale 1/8 to 8, centre line is the SA rate, right is higher, cut at 45° beyond 8×.
+- **Five steps**, for the crimes on a spot: well below, below, about, above, well above the SA rate, with the edges of `XSA_EDGES`. One step is ink, the
+  tick marks the middle. Under 10 cases there is no scale and the reason stands in its place. The topic has the ratio bars.
 - Right and up always mean more. A crime keeps its colour in every chart.
 
 **Two spots compared** are one table. What the rows of a part share (measure, base, year) is its small heading, once; row labels stay short; the unit

@@ -50,9 +50,28 @@ test("crime is three lines, each with its own figure, and every line says what i
   expect(await value(page, "Violent crime")).toBe("Below SA rate");
   expect(await value(page, "Theft from cars")).toMatch(/^\d+× SA rate$/);
   expect(await value(page, "Home burglary")).toMatch(/^[\d,]+× SA rate$/);
-  const subs = await spot(page).locator(".mx-fact-sub").allInnerTexts();
-  expect(subs).toHaveLength(await spot(page).locator(".mx-fact").count());
-  for (const s of subs) expect(s.trim().length).toBeGreaterThan(5);
+  // What a line measures is under its own name, or once in its group's heading.
+  await expect(spot(page).locator(".mx-group h3")).toHaveText([
+    "Crime",
+    "Nearby",
+    "Daily life",
+    "Ward and council",
+  ]);
+  const group = (name: string) => spot(page).locator(".mx-group", { hasText: name }).first();
+  await expect(group("Crime").locator(".mx-group-note")).toHaveText("Sea Point precinct, 2025/26");
+  await expect(group("Nearby").locator(".mx-group-note")).toHaveText("Within 500 m");
+  for (const name of ["Daily life", "Ward and council"])
+    await expect(group(name).locator(".mx-fact-sub")).toHaveCount(
+      await group(name).locator(".mx-fact").count(),
+    );
+  // The scale says the same as the figure: below, far above, above the middle step.
+  const step = (label: string) =>
+    line(page, label)
+      .locator(".mx-steps > i")
+      .evaluateAll((all) => all.findIndex((x) => x.className === "on"));
+  expect(await step("Violent crime")).toBe(1);
+  expect(await step("Theft from cars")).toBe(4);
+  expect(await step("Home burglary")).toBe(3);
 });
 
 test("water leads with homes that went without, not with the quality score", async ({ page }) => {

@@ -20,7 +20,7 @@ import { areaHref, areaUrl, url } from "../lib/paths";
 import type { AreaProfile } from "../lib/areaprofile";
 import type { Hit } from "../lib/search";
 import { aboutPeople, distance, duration, num, partyName, people, ratioSpan } from "../lib/format";
-import { cases, FEW_CASES_NOTE, ratioNote, ratioText, tooFew } from "../lib/scale";
+import { cases, FEW_CASES_NOTE, ratioNote, ratioText, tooFew, xsaBand, type Band } from "../lib/scale";
 import {
   BORDER,
   BORDER_2,
@@ -245,9 +245,11 @@ const latestWard = (i: SpotInfo) => i.wards?.results.find((r) => r.ward)?.ward ?
 
 interface Fact {
   label: string;
-  /** What the figure measures, where and when: one short line under the label. */
-  sub: string;
+  /** What the group's heading does not already say about this figure: its own ground, year or limit. */
+  sub?: string;
   value: string;
+  /** Crimes only: where the figure falls on the five steps around the SA rate. */
+  band?: Band;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -256,16 +258,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function crimeFact(d: SpotData, key: string, label: string): Fact | null {
   const r = d.crime.ratios.find((x) => x.key === key);
   if (!r) return null;
-  if (r.count !== null && tooFew(r.count))
-    return { label, sub: `${cap(FEW_CASES_NOTE)}, ${d.crime.year}`, value: cases(r.count) };
-  return {
-    label,
-    sub:
-      r.count === null
-        ? `Per resident, ${d.crime.year}`
-        : `${cases(r.count)} in ${d.crime.year}, per resident`,
-    value: `${ratioText(r.ratio)} SA rate`,
-  };
+  if (r.count !== null && tooFew(r.count)) return { label, sub: cap(FEW_CASES_NOTE), value: cases(r.count) };
+  return { label, value: `${ratioText(r.ratio)} SA rate`, band: xsaBand(r.ratio) };
 }
 
 const minutes = (seconds: number) => duration(seconds / 60);
@@ -278,13 +272,15 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
     case "violent": {
       if (!d) return noData;
       const t = tile(i, "violent");
-      return t
-        ? {
-            label: "Violent crime",
-            sub: `${d.name} precinct, ${d.crime.year}`,
-            value: t.word.replace("the SA rate", "SA rate"),
-          }
-        : null;
+      if (!t) return null;
+      // "About the SA rate, but murder 2,1×": the word is the figure, what it may not hide goes under the label.
+      const [word, but] = t.word.split(", but ");
+      return {
+        label: "Violent crime",
+        value: word!.replace("the SA rate", "SA rate"),
+        ...(but ? { sub: `But ${but}` } : {}),
+        ...(t.level === null ? {} : { band: (4 - t.level) as Band }),
+      };
     }
     case "cars":
       return d ? crimeFact(d, "theft-from-motor-vehicle", "Theft from cars") : noData;
@@ -294,7 +290,7 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
       if (i.drive)
         return {
           label: `Drive to ${i.drive.hub.name}`,
-          sub: `${metres(i.drive.metres)} from this spot, without traffic`,
+          sub: `${metres(i.drive.metres)}, without traffic`,
           value: minutes(i.drive.seconds),
         };
       if (!i.failed.has("drive")) return undefined;
@@ -313,21 +309,13 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
       // Whether none here means none, or a province without locations, is in the precinct's file.
       if (!d && !schoolsNear(i).length) return noData;
       if (d?.schools.unplaced && !schoolsNear(i).length)
-        return { label: "Schools", sub: `No locations published for ${d.province}`, value: "Not known" };
-      return {
-        label: "Schools",
-        sub: `Within ${RADIUS} m of this spot`,
-        value: num(schoolsNear(i).length),
-      };
+        return { label: "Schools", sub: "No locations published", value: "Not known" };
+      return { label: "Schools", value: num(schoolsNear(i).length) };
     case "people": {
       if (i.failed.has("grid")) return null;
       const p = i.grid?.people;
       if (!p) return undefined;
-      return {
-        label: "People living here",
-        sub: `Within ${RADIUS} m, an estimate`,
-        value: aboutPeople(p.people),
-      };
+      return { label: "People living here", value: aboutPeople(p.people) };
     }
     case "services": {
       if (!d) return noData;
@@ -352,7 +340,7 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
         ? null
         : {
             label: "Fine dust in the air",
-            sub: "Yearly average. SA limit 20, WHO guideline 5",
+            sub: "SA limit 20, WHO guideline 5",
             value: `${num(d.air, 1)} µg/m³`,
           };
     case "ward": {
@@ -384,7 +372,6 @@ function factOf(key: FactKey, i: SpotInfo): Fact | null | undefined {
       if (!i.places) return undefined;
       return {
         label: "Shops and other places",
-        sub: `Within ${RADIUS} m, OpenStreetMap`,
         value: i.places.total ? num(i.places.total) : "None mapped",
       };
   }
@@ -425,21 +412,48 @@ const METRO_SLUG: Record<string, string> = {
   MAN: "bloemfontein",
 };
 
-/** The spot panel's lines, in the order people ask about a place, and the topic each one opens. */
-const FACTS = [
-  ["violent", "crime", "Violent crime"],
-  ["cars", "crime", "Theft from cars"],
-  ["burglary", "crime", "Home burglary"],
-  ["living", "living", "Drive to the nearest business centre"],
-  ["schools", "schools", "Schools"],
-  ["people", "people", "People living here"],
-  ["services", "services", "Homes without water 2+ days"],
-  ["environment", "environment", "Fine dust in the air"],
-  ["ward", "ward", "Ward, local election"],
-  ["council", "council", "Council’s accounts"],
-  ["around", "around", "Shops and other places"],
+/**
+ * The spot panel: four groups in the order people ask about a place. A heading says once what its lines
+ * share, so a line is a name and a figure. Each line: its key, the topic it opens, its name while loading.
+ */
+const FACT_GROUPS = [
+  {
+    title: "Crime",
+    note: (i: SpotInfo) => (i.data ? `${i.data.name} precinct, ${i.data.crime.year}` : ""),
+    facts: [
+      ["violent", "crime", "Violent crime"],
+      ["cars", "crime", "Theft from cars"],
+      ["burglary", "crime", "Home burglary"],
+    ],
+  },
+  {
+    title: "Nearby",
+    note: () => `Within ${RADIUS} m`,
+    facts: [
+      ["people", "people", "People living here"],
+      ["schools", "schools", "Schools"],
+      ["around", "around", "Shops and other places"],
+    ],
+  },
+  {
+    title: "Daily life",
+    note: () => "",
+    facts: [
+      ["living", "living", "Drive to a business centre"],
+      ["services", "services", "Homes without water 2+ days"],
+      ["environment", "environment", "Fine dust in the air"],
+    ],
+  },
+  {
+    title: "Ward and council",
+    note: () => "",
+    facts: [
+      ["ward", "ward", "Ward, local election"],
+      ["council", "council", "Council’s accounts"],
+    ],
+  },
 ] as const;
-type FactKey = (typeof FACTS)[number][0];
+type FactKey = (typeof FACT_GROUPS)[number]["facts"][number][0];
 
 const READING = "Loading…";
 /** Topics whose figures come with the precinct's own file. */
@@ -536,10 +550,18 @@ function travelNums(i: SpotInfo): Fig[] {
 }
 
 /** A fact's label with what it measures under it. */
-function factText(label: string, sub: string): HTMLElement {
+function factText(label: string, sub?: string): HTMLElement {
   const t = el("span", "mx-fact-text");
-  t.append(el("span", "mx-fact-label", label), el("span", "mx-fact-sub", sub));
+  t.append(el("span", "mx-fact-label", label));
+  if (sub) t.append(el("span", "mx-fact-sub", sub));
   return t;
+}
+/** Five steps around the SA rate, the middle one "about the same", with this precinct's step filled. */
+function saSteps(band: Band): HTMLElement {
+  const e = el("span", "mx-steps");
+  e.setAttribute("aria-hidden", "true");
+  for (let n = 0; n < 5; n++) e.append(el("i", n === band ? "on" : undefined));
+  return e;
 }
 /** The precinct's own drive time, from its main centre: only for when a live route can't be had. */
 function areaDrive(i: SpotInfo): { hub: string; value: string } | null {
@@ -2682,28 +2704,43 @@ export async function initMapApp(): Promise<void> {
     const bad = trouble(i);
     if (bad) v.append(bad);
 
-    // Level 1: the spot's facts, as a plain sheet: one line each, a label and its figure, the ones
-    // people ask about first at the top. Every topic the data has is here, none picked for the
-    // reader; each line opens its topic one level deeper. The label says what ground a figure
-    // covers when it is more than this spot.
-    const list = el("ul", "mx-facts");
-    list.setAttribute("aria-label", "Facts about this spot");
-    list.setAttribute("aria-busy", String(FACTS.some(([key]) => factOf(key, i) === undefined)));
-    for (const [key, topic, name] of FACTS) {
-      const f = factOf(key, i);
-      if (f === null) continue;
-      const li = el("li");
-      const b = el("button", `mx-fact${f === undefined ? " is-loading" : ""}`);
-      b.type = "button";
-      b.append(
-        f ? factText(f.label, f.sub) : el("span", "mx-fact-label", name),
-        el("span", "mx-fact-value", f?.value ?? "…"),
-      );
-      b.addEventListener("click", () => go({ ...current, view: "topic", topic }));
-      li.append(b);
-      list.append(li);
+    // Level 1: the spot's facts in four groups. Every topic the data has is here, none picked for the
+    // reader; each line opens its topic one level deeper.
+    const sheet = el("div", "mx-groups");
+    let loading = false;
+    for (const g of FACT_GROUPS) {
+      const list = el("ul", "mx-facts");
+      for (const [key, topic, name] of g.facts) {
+        const f = factOf(key, i);
+        if (f === null) continue;
+        loading ||= f === undefined;
+        const li = el("li");
+        const b = el("button", `mx-fact${f === undefined ? " is-loading" : ""}`);
+        b.type = "button";
+        b.append(factText(f?.label ?? name, f?.sub));
+        // The crimes stand in columns: name, scale (or why there is none), figure.
+        if (g.title === "Crime" && f) b.classList.add("has-steps");
+        if (f?.band !== undefined) b.append(saSteps(f.band));
+        b.append(el("span", "mx-fact-value", f?.value ?? "…"));
+        b.addEventListener("click", () => go({ ...current, view: "topic", topic }));
+        li.append(b);
+        list.append(li);
+      }
+      // Nothing to show in it: no heading either.
+      if (!list.childElementCount) continue;
+      const box = el("section", "mx-group");
+      const head = el("header", "mx-group-head");
+      const h3 = el("h3", undefined, g.title);
+      h3.id = `mx-g-${g.facts[0][0]}`;
+      list.setAttribute("aria-labelledby", h3.id);
+      head.append(h3);
+      const note = g.note(i);
+      if (note) head.append(el("span", "mx-group-note", note));
+      box.append(head, list);
+      sheet.append(box);
     }
-    v.append(list);
+    sheet.setAttribute("aria-busy", String(loading));
+    v.append(sheet);
   }
 
   /* ---- all areas, by metro and province, and an area's every figure ---- */
@@ -3538,7 +3575,12 @@ export async function initMapApp(): Promise<void> {
     row("Police precinct", (i) => i.data?.name ?? (i.failed.has("data") ? NONE : null));
     const crimes = (into = el("tbody", "mx-cmp-part"));
     const crime = (key: FactKey) => fact(key, (f) => f.value.replace(/ SA rate/, ""));
-    row("Violent crime", crime("violent"));
+    row(
+      "Violent crime",
+      fact("violent", (f) =>
+        [f.value.replace(/ SA rate/, ""), f.sub?.replace(/^But/, "but")].filter(Boolean).join(", "),
+      ),
+    );
     row("Theft from cars", crime("cars"));
     row("Home burglary", crime("burglary"));
     const year = a.data?.crime.year ?? b.data?.crime.year;

@@ -602,7 +602,7 @@ body.app-map {
   display: inline;
 }
 .mx-view[data-v="spot"] {
-  gap: var(--s3);
+  gap: var(--s2);
 }
 .mx-head,
 .mx-dhead {
@@ -699,6 +699,108 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
 }
 :is(.mx-fam, .mx-near-row)[aria-pressed="true"] :is(.mx-fam-label, .mx-near-name) {
   font-weight: var(--bold);
+}
+/* The spot's facts: groups stand apart by a line and a heading, so the rows inside need none. */
+.mx-groups {
+  margin-top: var(--s1);
+}
+.mx-group + .mx-group {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+.mx-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--s3);
+  line-height: var(--tight);
+}
+.mx-group-head > :is(h3, .mx-group-note) {
+  margin: 0;
+}
+.mx-group-head h3 {
+  font-size: var(--t2);
+  font-weight: var(--bold);
+}
+.mx-group-note {
+  color: var(--ink-2);
+  font-size: var(--t1);
+}
+.mx-group .mx-facts > li:not(:last-child) {
+  border-bottom: 0;
+}
+.mx-group .mx-fact {
+  min-height: 1.75rem;
+  padding-block: 2px;
+}
+/* Name, scale and figure in columns, so the scales stand under one another; a note runs under all three. */
+.mx-group .mx-fact.has-steps {
+  display: grid;
+  grid-template-columns: 7.25rem 3rem minmax(0, 1fr);
+  gap: 0 var(--s2);
+  align-content: center;
+}
+.has-steps > .mx-fact-text {
+  display: contents;
+}
+.has-steps .mx-fact-label {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.has-steps .mx-fact-sub {
+  grid-area: 2 / 1 / auto / -1;
+}
+.has-steps > .mx-steps {
+  grid-area: 1 / 2;
+}
+/* No scale: the reason stands in its place. */
+.has-steps:not(:has(.mx-steps)) .mx-fact-sub {
+  grid-area: 1 / 2;
+  white-space: nowrap;
+}
+.has-steps > .mx-fact-value {
+  grid-area: 1 / 3;
+  max-width: none;
+}
+/* Room to spare: the rows open up. */
+@media (min-height: 53rem) {
+  .mx-group .mx-fact {
+    min-height: 2.25rem;
+    padding-block: var(--s1);
+  }
+  .mx-groups {
+    margin-top: var(--s3);
+  }
+  .mx-group + .mx-group {
+    margin-top: var(--s3);
+    padding-top: var(--s4);
+  }
+}
+/* Five steps around the SA rate: the tick marks the middle one, about the same as the country. */
+.mx-steps {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.mx-steps::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--s1));
+  left: 50%;
+  width: 1px;
+  height: var(--s1);
+  background: var(--ink-2);
+}
+.mx-steps > * {
+  flex: 1;
+  height: var(--bar);
+  background: var(--line);
+}
+.mx-steps > .on {
+  background: var(--ink);
 }
 .mx-fact-text,
 .mx-fact > .mx-fact-label,

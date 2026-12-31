@@ -21,7 +21,7 @@ for (const [where, at] of [
 ] as const) {
   test(`a spot in ${where} says there are no figures, instead of listing zeros`, async ({ page }) => {
     await page.goto(`./?${at}`);
-    await expect(spot(page).getByRole("heading")).toHaveText("No figures here", wait);
+    await expect(spot(page).getByRole("heading", { level: 2 })).toHaveText("No figures here", wait);
     await expect(spot(page).locator(".mx-fact")).toHaveCount(0);
     await spot(page).getByRole("button", { name: "Pick another spot" }).click();
     await expect(page.locator("#mx")).toHaveAttribute("data-view", "start");
@@ -145,7 +145,7 @@ test("a spot can be picked with the keyboard alone, and Back returns to the last
   await page.waitForTimeout(800);
   await page.keyboard.press("Enter");
   await expect(page).not.toHaveURL(/lon=18\.387$/);
-  await expect(spot(page).getByRole("heading")).toBeFocused();
+  await expect(spot(page).getByRole("heading", { level: 2 })).toBeFocused();
   await page.goBack();
   await expect(page).toHaveURL(/lat=-33\.915&lon=18\.387$/);
 });
