@@ -1,38 +1,22 @@
 # za-stats visits
 
 Updated every hour from [GoatCounter](https://gab-wyk.goatcounter.com) by `.github/workflows/visits.yml`.
-Last update: 2026-12-31 02:58 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
+Last update: 2026-12-31 18:15 (Africa/Johannesburg). Days and hours below are Africa/Johannesburg time.
 
 A visit is one person opening one page, counted once per 8-hour session. No cookies, no IP addresses,
 and nothing here identifies anyone. Browsers that block trackers are not counted, so treat these as a floor.
 
 | | Visits |
 |---|---:|
-| Today (2026-12-31) | 0 |
-| Last 7 days | 2 |
-| Last 30 days | 63 |
-| Since counting began (2026-12-17) | 63 |
+| Today (2026-12-31) | 1 |
+| Last 7 days | 3 |
+| Last 30 days | 64 |
+| Since counting began (2026-12-17) | 64 |
 
 ## Last 24 hours
 
 | Hour | Visits |
 |---|---|
-| 2026-12-30 03:00 | 0 |
-| 2026-12-30 04:00 | 0 |
-| 2026-12-30 05:00 | 0 |
-| 2026-12-30 06:00 | 0 |
-| 2026-12-30 07:00 | 0 |
-| 2026-12-30 08:00 | 0 |
-| 2026-12-30 09:00 | 0 |
-| 2026-12-30 10:00 | 0 |
-| 2026-12-30 11:00 | 0 |
-| 2026-12-30 12:00 | 0 |
-| 2026-12-30 13:00 | 0 |
-| 2026-12-30 14:00 | 0 |
-| 2026-12-30 15:00 | 0 |
-| 2026-12-30 16:00 | 0 |
-| 2026-12-30 17:00 | 0 |
-| 2026-12-30 18:00 | 0 |
 | 2026-12-30 19:00 | 0 |
 | 2026-12-30 20:00 | 0 |
 | 2026-12-30 21:00 | 0 |
@@ -41,6 +25,22 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 | 2026-12-31 00:00 | 0 |
 | 2026-12-31 01:00 | 0 |
 | 2026-12-31 02:00 | 0 |
+| 2026-12-31 03:00 | 0 |
+| 2026-12-31 04:00 | 0 |
+| 2026-12-31 05:00 | 0 |
+| 2026-12-31 06:00 | 0 |
+| 2026-12-31 07:00 | 0 |
+| 2026-12-31 08:00 | 0 |
+| 2026-12-31 09:00 | 0 |
+| 2026-12-31 10:00 | 0 |
+| 2026-12-31 11:00 | 0 |
+| 2026-12-31 12:00 | 0 |
+| 2026-12-31 13:00 | 1 |
+| 2026-12-31 14:00 | 0 |
+| 2026-12-31 15:00 | 0 |
+| 2026-12-31 16:00 | 0 |
+| 2026-12-31 17:00 | 0 |
+| 2026-12-31 18:00 | 0 |
 
 ## Top pages, last 30 days
 
@@ -64,8 +64,8 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 | /za-stats/area/kleinmond | 1 |
 | /za-stats/area/knysna | 1 |
 | /za-stats/area/lansdowne | 1 |
+| /za-stats/area/madeira/report | 1 |
 | /za-stats/area/orlando | 1 |
-| /za-stats/area/reitz | 1 |
 
 ## Where visits came from, last 30 days
 
@@ -73,7 +73,7 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 |---|---|
 | gab-wyk.github.io/za-stats | 25 |
 | gab-wyk.github.io/za-stats/place | 11 |
-| (direct or unknown) | 7 |
+| (direct or unknown) | 8 |
 | gab-wyk.github.io/za-stats/area/sea-point | 4 |
 | gab-wyk.github.io/za-stats/rankings | 2 |
 | gab-wyk.github.io/za-stats/rankings/east-london | 2 |
@@ -91,6 +91,6 @@ and nothing here identifies anyone. Browsers that block trackers are not counted
 
 | Country | Visits |
 |---|---|
-| South Africa | 63 |
+| South Africa | 64 |
 
 Raw data: `hourly.csv`, `daily.csv`, `pages-30d.csv`, `referrers-30d.csv`, `countries-30d.csv`, `summary.json`.
