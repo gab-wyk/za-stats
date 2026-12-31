@@ -20,6 +20,13 @@ const BAD = [
   /% of (SA )?areas\b/,
   /\b(Better|Worse) than \d+%/,
   /\b(this|other|all|similar|rated) areas?\b(?=[^<>]*<)/i,
+  // Words the site gave up (docs/DESIGN.md, "Words"): one term for each thing.
+  />[^<]*\b(break-ins?|Economic node|Night-time lights?|Everyday places|Printable report|national rate)\b/i,
+  // Apostrophes are curly in the site's own words. A name from the data may hold a straight one.
+  /\b(?:[Dd]idn|[Dd]oesn|[Dd]on|[Ii]sn|[Aa]ren|[Cc]an|[Ww]on)'t\b|\b(?:SA|council|precinct|municipality|country|site|Africa)'s\b/,
+  // A line break in the source is not a space on the page: "to{" "}" before a link, or the words run into it.
+  /[\p{L}\d,;:]<a[\s>]/u,
+  /<\/a>[\p{L}\d]/u,
 ];
 let pages = 0;
 const hits = [];

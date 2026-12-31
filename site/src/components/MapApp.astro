@@ -6,7 +6,9 @@
  */
 import Logo from "./Logo.astro";
 import { searchData } from "../lib/areaspot";
-import { inlineJson } from "../lib/data";
+import { REVIEW_COPY } from "../lib/review";
+import { getMeta, getSource, inlineJson, latestVote } from "../lib/data";
+import { monthLabel } from "../lib/format";
 import { SITE_MENU } from "../lib/menu";
 import { areaHref, placeHref, url } from "../lib/paths";
 import { search, type Hit } from "../lib/search";
@@ -77,7 +79,7 @@ const hrefOf = (h: Hit) =>
     </form>
     <nav id="mx-menu" class="mx-menu" aria-label="Menu" hidden>
       <p class="mx-menu-name">za-stats</p>
-      <p class="mx-menu-tag">Official figures for any spot in South Africa.</p>
+      <p class="mx-menu-tag">Free, from public sources</p>
       {SITE_MENU.map((m) => (
         <a href={m.href} data-open={m.open ?? undefined}>
           {m.label}
@@ -117,10 +119,29 @@ const hrefOf = (h: Hit) =>
     </div>
     <section class="mx-layers" id="mx-layers" aria-labelledby="mx-layers-h" hidden>
       <h2 id="mx-layers-h">Map layers</h2>
-      <div id="mx-layer-list"></div>
+      <ul id="mx-layer-list" class="mx-layer-list"></ul>
     </section>
-    <section class="mx-key" id="mx-key" aria-label="Key to the map" hidden></section>
+    <section
+      class="mx-key"
+      id="mx-key"
+      aria-label="Key to the map"
+      data-year={getMeta().latest_year}
+      data-places={monthLabel(getSource("osm")?.as_of ?? "")}
+      data-vote={latestVote()}
+      hidden
+    ></section>
   </div>
+
+  <button
+    type="button"
+    class="mx-photo"
+    id="mx-photo-btn"
+    aria-pressed="false"
+    data-note={REVIEW_COPY ? "In this copy, sharp only at the four examples" : undefined}
+    hidden
+  >
+    Aerial photo
+  </button>
 
   <div class="mx-pick" id="mx-pick" role="status" aria-live="polite" hidden>
     <span>
@@ -131,7 +152,7 @@ const hrefOf = (h: Hit) =>
     </button>
   </div>
 
-  <section class="mx-sheet" id="mx-sheet" data-snap="peek" aria-label="About this place">
+  <section class="mx-sheet" id="mx-sheet" data-snap="peek" aria-label="Figures">
     <div class="mx-grip">
       <button
         type="button"
@@ -145,14 +166,14 @@ const hrefOf = (h: Hit) =>
       <div class="mx-view mx-start" data-v="start" hidden={Boolean(area)}>
         <div data-peek>
           <Heading class="mx-start-h" tabindex="-1">
-            Pick a spot to see what’s around it
+            Official figures for any spot in South Africa
           </Heading>
           <p class="mx-start-p">
-            <span class="mx-when-country">Tap a province to zoom in, then tap any spot. </span>
-            <span class="mx-when-district">Tap a district or metro to zoom in, then tap any spot. </span>
+            <span class="mx-when-country">Tap a province, then any spot, or search. </span>
+            <span class="mx-when-district">Tap a district or metro, then any spot, or search. </span>
             <span class="mx-when-near">Tap any spot on the map, or search. </span>
             <span class="mx-when-no-map">Search for a suburb or town. </span>
-            You see what is within 500 m, and the official figures on crime, schools, water and the council.
+            You get crime, schools, water, air and the council’s accounts, and the places within 500 m.
           </p>
           <ul class="mx-try" aria-label="Or try one of these">
             {examples.map((e) => (
@@ -181,8 +202,12 @@ const hrefOf = (h: Hit) =>
   </section>
 
   <p class="mx-attrib small">
-    <a href="https://openfreemap.org">OpenFreeMap</a> ©
-    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+    <a href="https://openfreemap.org">OpenFreeMap</a>
+    <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>
+    <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+    <a href="https://ngi.dlrrd.gov.za/" id="mx-photo-credit" hidden>
+      Photo © NGI
+    </a>
   </p>
 </div>
 

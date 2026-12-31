@@ -1,30 +1,38 @@
 ---
 /**
- * The printable summary of a precinct, laid out for A4: page one is the summary (verdict, map, ratings, strengths and
- * watch-outs), page two the detail (crime per resident, every topic, questions to ask). Print it or
- * save it as a PDF. Static: everything is drawn at build time.
+ * The printable summary of a precinct, on two A4 pages: page one the answer (the opening, one line per fact, the map,
+ * the years, what to check in person), page two the detail, topic by topic. Print it or save it as a PDF.
+ * Static: everything is drawn at build time.
  */
 import Base from "../../../layouts/Base.astro";
+import Facts from "../../../components/Facts.astro";
 import Logo from "../../../components/Logo.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
-import { carNoteText, glanceTiles, visitorText } from "../../../lib/glance";
-import { districtLabel, FEW_CASES_NOTE, fewMurders } from "../../../lib/scale";
+import { carNoteText, facts, noteOf, visitorText, type Fact } from "../../../lib/glance";
+import { districtLabel, MIN_CASES_FOR_RATIO } from "../../../lib/scale";
+import { standing, type DistKey } from "../../../lib/dist";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
+import { CRIME_FILLS, NO_FIGURE } from "../../../lib/palette";
 import {
+  changeCell,
+  factOf,
   healthOutside,
   highlights,
-  keyPoints,
+  LINE_PX,
+  opening,
   place,
   questions,
   reportMap,
-  type PlacedFig,
+  textWidth,
+  travelFacts,
+  trendFact,
 } from "../../../lib/report";
 import { embedSnippet } from "../../../lib/embed";
-import { areaUrl } from "../../../lib/paths";
+import { areaUrl, url } from "../../../lib/paths";
 import { whatsappHref } from "../../../lib/share";
 import "../../../styles/paper.css";
 
@@ -50,14 +58,17 @@ const pageUrl = new URL(areaUrl(id), Astro.site).href;
 const shortUrl = pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
 const verdictText = verdict(s, card);
-// Caveats sit beside the verdict, or under the map when there is one, where the sheet has room.
+// What the lines below don't say already: this is a summary, not a second telling of the same figures.
+const openingText = opening(verdict(s, card, ["rates", "trend", "schools", "places", "drive", "council"]));
+const aboutUrl = new URL(url("about/"), Astro.site).href;
+// Caveats that the opening has not already given.
 const notes = [
-  // The verdict already says when an area is a business district; the note would repeat it.
-  card.visitor && !(card.visitor.kind === "nonres" && verdictText.includes("far more people work"))
+  // The opening already says when a precinct is a business district; the note would repeat it.
+  card.visitor && !(card.visitor.kind === "nonres" && openingText.includes("far more people work"))
     ? visitorText(s.name, card.visitor)
     : "",
   card.carNote ? carNoteText(s.name, card.carNote) : "",
-  card.mixed && !verdictText.includes("streets differ")
+  card.mixed && !openingText.includes("streets differ")
     ? "One set of figures covers a town or city centre and many suburbs, so streets differ more than it shows."
     : "",
 ].filter(Boolean);
@@ -71,124 +82,97 @@ const ownPlaces = s.places
 let placesShown = 0;
 for (let len = 0; placesShown < ownPlaces.length; placesShown++) {
   len += ownPlaces[placesShown]!.length + 2;
-  if (len > 96 && placesShown > 0) break;
+  if (len > 100 && placesShown > 0) break;
 }
 
 // ---- page one ---------------------------------------------------------------------------------
-const map = reportMap(s, 360, 280);
+const map = reportMap(s);
 const pop = s.area?.population ?? null;
-const glance: PlacedFig[] = [
+const status = card.status.status;
+const rated = status === "ok";
+const readings = facts(s, card);
+const pick = (...keys: string[]) => readings.filter((f) => keys.includes(f.key));
+const trend = trendFact(card);
+// One line per fact, in the site's own order of topics: crime, getting around, schools, people, council, places.
+const glance: Fact[] = [
+  ...pick("violent", "burglary-residential", "theft-from-motor-vehicle"),
+  ...(trend ? [trend] : []),
+  ...travelFacts(s),
+  ...pick("schools"),
   ...(pop
     ? [
-        place({
-          value: num(Math.round(pop / 100) * 100),
-          label: "Residents (Census 2022)",
-          dist: "residents",
-          v: pop,
-        }),
+        {
+          key: "residents",
+          label: "Residents",
+          value: num(pop < 1000 ? Math.max(10, Math.round(pop / 10) * 10) : Math.round(pop / 100) * 100),
+          note: noteOf("Census 2022", standing("residents", pop)?.text),
+        },
       ]
     : []),
   ...(s.area?.density
-    ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
+    ? [
+        {
+          key: "density",
+          label: "People per km²",
+          value: num(s.area.density),
+          note: noteOf(standing("density", s.area.density)?.text),
+        },
+      ]
     : []),
-  // The whole report is about the precinct, so the drive needn't say where it starts.
-  ...t.livingNums
-    .filter((k) => !k.label.startsWith("Residents"))
-    .map((k) => place({ ...k, label: k.label.replace(" from the precinct’s centre", "") })),
+  ...pick("gov", "convenience"),
 ];
+// What to ask in person follows from the figures furthest from the middle.
+const { watch } = highlights(
+  card,
+  [
+    ...t.safetyNums,
+    ...t.livingNums,
+    ...t.schoolFigs,
+    ...t.envNums.slice(0, 3),
+    ...t.svcNums.slice(0, 3),
+    ...t.councilNums,
+  ].map(place),
+  3,
+  amenityKinds(s),
+);
+const asks = questions(watch);
 
-// The same five ratings as the area page, then the crime trend (a category, so no meter).
-const ratings = [
-  ...glanceTiles(s, card).map((x) => ({
-    ...x,
-    // Crime: the per-crime line against the SA rate, then the national and city positions.
-    detail:
-      x.note && (x.key === "violent" || x.key === "property") && x.lines?.length
-        ? `${x.note}.`
-        : (x.note ?? ""),
-    local:
-      x.key === "violent" || x.key === "property"
-        ? (x.lines ?? []).join(". ")
-        : x.key === "convenience"
-          ? (card[x.key]?.local ?? "")
-          : "",
-  })),
-  card.direction
-    ? {
-        key: "direction",
-        label: "Crime trend",
-        word: card.direction.word,
-        tone: card.direction.tone,
-        level: undefined,
-        detail: card.direction.detail,
-        local: "",
-      }
-    : null,
-].filter((x): x is NonNullable<typeof x> => x !== null);
-const status = card.status.status;
-const rated = status === "ok";
-
-// Every placed figure, for strengths and watch-outs and the topic blocks.
-// The same topics, in the same order and with the same numbers, as the area page.
+// ---- page two: the topics ---------------------------------------------------------------------
 const topics = [
   {
-    n: "02",
     title: "Schools",
-    lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
-    figs: t.schoolFigs.map(place),
+    lede: s.schools ? schoolSummary(s.schools, meta.area?.schools) : "",
+    figs: t.schoolFigs,
   },
-  // Living figures are already on page one; here, what is in and around the area instead.
-  { n: "03", title: "What is here", lede: t.livingLede, figs: [] as PlacedFig[], amen: true },
-  { n: "04", title: "Air, flood and climate", lede: t.envLede, figs: t.envNums.slice(0, 3).map(place) },
-  { n: "05", title: "Water and sewage", lede: t.svcLede, figs: t.svcNums.slice(0, 3).map(place) },
-  { n: "06", title: "Council", lede: t.councilLede, figs: t.councilNums.map(place) },
-].filter((x) => x.lede || x.figs.length) as {
-  n: string;
-  title: string;
-  lede: string;
-  figs: PlacedFig[];
-  amen?: boolean;
-}[];
-// "Home burglaries, up 12%" reads oddly as a heading: keep the change for the page, not the highlight.
-// Two columns of topics, balanced by a rough height estimate in mm (CSS columns balance poorly
-// when blocks must not split).
+  { title: "Water and sewage", lede: t.svcLede, figs: t.svcNums.slice(0, 3) },
+  { title: "Air, flood and climate", lede: t.envLede, figs: t.envNums.slice(0, 3) },
+  { title: "Council", lede: t.councilLede, figs: t.councilNums },
+]
+  .filter((x) => x.lede || x.figs.length)
+  .map((x) => ({ ...x, figs: x.figs.map(factOf) }));
+// Two columns, in reading order (down the first, then the second), split where the taller one is shortest.
+// Heights are a rough estimate in mm; CSS columns balance poorly when blocks must not split.
 const est = (x: (typeof topics)[number]) =>
-  9 +
-  Math.ceil(x.lede.length / 88) * 4.1 +
-  x.figs.reduce((a, g) => a + (g.label.length > 22 ? 8.6 : 6.4), 0) +
-  (x.amen ? 24 : 0);
-// Split in reading order (down the first column, then the second), at the most even point.
-const total = topics.reduce((a, x) => a + est(x), 0);
-let split = 0;
-let best = Infinity;
-for (let i = 0, run = 0; i <= topics.length; i++) {
-  const diff = Math.abs(total - 2 * run);
-  if (diff < best) {
-    best = diff;
+  11 +
+  Math.ceil(x.lede.length / 56) * 4.2 +
+  x.figs.reduce((a, g) => a + 6.3 + Math.ceil((g.note?.length ?? 0) / 72) * 3.5, 0);
+const tall = (xs: typeof topics) => xs.reduce((a, x) => a + est(x), 0);
+let split = 1;
+for (let i = 1; i <= topics.length; i++)
+  if (
+    Math.max(tall(topics.slice(0, i)), tall(topics.slice(i))) <
+    Math.max(tall(topics.slice(0, split)), tall(topics.slice(split)))
+  )
     split = i;
-  }
-  if (i < topics.length) run += est(topics[i]!);
-}
-const cols: [typeof topics, typeof topics] = [topics.slice(0, split), topics.slice(split)];
-const safetyFigs = t.safetyNums.map((k) =>
-  place({ ...k, label: k.label.replace(/, (up \d+%|down \d+%|no change)$/, "") }),
-);
-const allFigs = [...safetyFigs, ...glance, ...topics.flatMap((x) => x.figs)];
-const amenities = (meta.area?.amenities?.categories ?? [])
-  .map((c) => {
-    const x = s.amenities?.counts.find((k) => k.key === c.key);
-    return { key: c.key, label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };
-  })
-  .filter(() => Boolean(s.amenities));
+const cols = [topics.slice(0, split), topics.slice(split)];
+const amenities = s.amenities
+  ? (meta.area?.amenities?.categories ?? []).map((c) => {
+      const x = s.amenities?.counts.find((k) => k.key === c.key);
+      return { key: c.key, label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };
+    })
+  : [];
 // F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped just outside the area's boundary.
 const clinicLine = healthOutside(s);
-const { watch } = highlights(card, allFigs, 3, amenityKinds(s));
-const asks = questions(watch);
-// Key figures: those far from the middle that page one does not already show in its headline figures or facts.
-const shown = new Set<string>(["violent", "property", "schools", "convenience", "gov", "direction"]);
-const far = highlights(card, [...safetyFigs, ...topics.flatMap((x) => x.figs)], 12);
-const fresh = (xs: typeof far.good) => xs.filter((p) => !shown.has(p.key));
-const keys = keyPoints({ good: fresh(far.good), watch: fresh(far.watch) }, 4);
 
 // ---- page two: crime per resident -------------------------------------------------------------
 const CRIMES = [
@@ -200,60 +184,78 @@ const CRIMES = [
   "burglary-residential",
   "theft-from-motor-vehicle",
 ];
+/** "Higher than 63% of precincts": the same standing as page one's and the map's. */
+const RANKED: Record<string, DistKey> = {
+  murder: "rate-murder",
+  rape: "rate-rape",
+  "assault-gbh": "rate-assault",
+  "robbery-aggravating": "rate-robbery",
+  carjacking: "rate-carjacking",
+  "burglary-residential": "rate-burglary",
+  "theft-from-motor-vehicle": "rate-car-theft",
+};
+const rankOf = (key: string, eb: number | null): string | undefined =>
+  RANKED[key] && eb !== null
+    ? standing(RANKED[key], eb)?.text.replace(/^Per resident, (.)/, (_, c: string) => c.toUpperCase())
+    : undefined;
 const rateOf = (key: string) => s.analysis?.rates.find((r) => r.key === key) ?? null;
+// Ten years per 100 000 residents against the province as a whole: the same measure as the
+// area page's chart (counts against an "average area" would mostly measure population).
+const perRes = Boolean(rated && pop);
+const yrs = meta.years.slice(-10);
+// The years before a station opened are zeros in the source: no figure, not no crime.
+const opened = s.series.findIndex((v) => v !== null && v > 0);
+const mineS = s.series
+  .map((v, i) => (v === null || i < opened ? null : perRes ? (v / pop!) * 1e5 : v))
+  .slice(-10);
+const provS = perRes ? provinceRateSeries(s.province).slice(-10) : [];
+const lastOf = (xs: (number | null)[]) => xs.findLast((v): v is number => v !== null) ?? null;
 const crimeRows = [...CRIMES, "total"]
   .map((key) => {
-    const c = key === "total" ? null : s.categories.find((x) => x.key === key);
-    const r = rateOf(key);
-    const count = key === "total" ? s.total : (c?.count ?? null);
-    const now = key === "total" ? (s.partial?.total ?? null) : (c?.partial ?? null);
-    const before = key === "total" ? (s.partial?.previous ?? null) : (c?.partial_prev ?? null);
-    // Small counts swing wildly: show the two figures rather than a percentage.
-    const recent =
-      now === null || before === null
-        ? null
-        : before < 20
-          ? { text: `${num(before)} → ${num(now)}`, tone: "fair" }
-          : {
-              text: `${now >= before ? "+" : "−"}${num(Math.abs((now / before - 1) * 100), 0)}%`,
-              tone: now / before - 1 > 0.1 ? "poor" : now / before - 1 < -0.1 ? "good" : "fair",
-            };
+    const whole = key === "total";
+    const c = whole ? null : s.categories.find((x) => x.key === key);
+    const r = whole ? null : rateOf(key);
+    const count = whole ? s.total : (c?.count ?? null);
+    // Fewer than 10 cases: the counts and plain words, no rate and no rank (lib/scale.ts).
+    const few = count !== null && count < MIN_CASES_FOR_RATIO;
+    const shown = rated && !few;
     return {
       key,
-      label: key === "total" ? "Serious crime, excl. commercial" : shortLabel(key, categoryLabel(key)),
+      label: whole ? "Serious crime, excl. commercial" : shortLabel(key, categoryLabel(key)),
       count,
-      recent,
-      // The headline total leaves out commercial crime; its rate per resident (on SAPS's full total) would not
-      // match the count beside it, so the total row shows counts only.
-      // F9: 0 to 4 murders show the count and plain words, no smoothed rate and no position among areas.
-      few: rated && fewMurders(key, count),
-      rate: rated && key !== "total" && !fewMurders(key, count) ? (r?.eb ?? r?.rate ?? null) : null,
-      national: key === "total" ? null : (r?.national ?? null),
-      // r.pct: share of areas with a lower rate. Flip so the dot sits right when the area does better.
-      better: rated && key !== "total" && !fewMurders(key, count) && r && r.pct !== null ? 100 - r.pct : null,
+      // Nothing at all the year before: the station had not opened.
+      year: changeCell(s.total_prev === 0 ? null : whole ? s.total_prev : c?.prev, count),
+      recent: whole
+        ? changeCell(s.partial?.previous, s.partial?.total)
+        : changeCell(c?.partial_prev, c?.partial),
+      // The total leaves out commercial crime, which SAPS's own rate counts: its rate is the chart's, and it has
+      // no country figure or rank to stand beside.
+      rate: few
+        ? null
+        : whole
+          ? lastOf(mineS.map((v) => (perRes ? v : null)))
+          : shown
+            ? (r?.eb ?? r?.rate ?? null)
+            : null,
+      national: r?.national ?? null,
+      rank: few && rated ? "Too few to compare" : (shown && rankOf(key, r?.eb ?? null)) || "–",
     };
   })
   .filter((r) => r.count !== null && status !== "no_data");
 const rateFmt = (v: number | null) => (v === null ? "–" : num(v, v < 10 ? 1 : 0));
-// Ten years per 100 000 residents against the province as a whole: the same measure as the
-// area page's chart (counts against an "average area" would mostly measure population).
-const perRes = rated && pop !== null && pop > 0;
-const yrs = meta.years.slice(-10);
-const mineS = s.series.slice(-10).map((v) => (v === null ? null : perRes ? (v / pop!) * 1e5 : v));
-const provS = perRes ? provinceRateSeries(s.province).slice(-10) : [];
-const lastOf = (xs: (number | null)[]) => xs.findLast((v): v is number => v !== null) ?? null;
-const TW = 200;
-const TH = 120;
+// Drawn at a quarter of a millimetre to the unit, like the map above it, with the names at the lines' ends.
+const TW = 344;
+const TH = 132;
 const tVals = [...mineS, ...provS].filter((v): v is number => typeof v === "number");
 const tRaw = Math.max(1, ...tVals);
 const tMag = 10 ** Math.floor(Math.log10(tRaw));
 const tStep = [1, 2, 2.5, 5, 10].map((m) => m * tMag).find((x) => tRaw / x <= 3) ?? tMag * 10;
 const tTop = Math.ceil(tRaw / tStep) * tStep;
 const tTicks = Array.from({ length: Math.round(tTop / tStep) + 1 }, (_, i) => i * tStep);
-const PL = 30;
-const PR = 4;
-const PT = 6;
-const PB = 16;
+const PL = Math.ceil(textWidth(num(tTop), 11)) + 6;
+const PR = 84;
+const PT = 7;
+const PB = 18;
 const tx = (i: number) => PL + (i / Math.max(1, yrs.length - 1)) * (TW - PL - PR);
 const ty = (v: number) => PT + (1 - v / tTop) * (TH - PT - PB);
 const line = (xs: (number | null)[]) =>
@@ -263,20 +265,42 @@ const line = (xs: (number | null)[]) =>
     )
     .join("");
 const yrLabel = (y: string | undefined) => (y ?? "").replace(/^20(\d\d)\/(\d\d)$/, "’$1/$2");
-const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <= 40 ? "poor" : "fair");
+const ends = [
+  { name: "This precinct", v: lastOf(mineS), own: true },
+  { name: s.province, v: lastOf(provS), own: false },
+]
+  .filter((e): e is typeof e & { v: number } => e.v !== null)
+  .map((e) => ({ ...e, y: ty(e.v) }))
+  .sort((a, b) => a.y - b.y);
+// Each end takes two lines: apart enough to read, and inside the frame.
+const APART = 29;
+if (ends.length === 2) {
+  const mid = Math.min(Math.max((ends[0]!.y + ends[1]!.y) / 2, 11 + APART / 2), TH - 20 - APART / 2);
+  if (ends[1]!.y - ends[0]!.y < APART) [ends[0]!.y, ends[1]!.y] = [mid - APART / 2, mid + APART / 2];
+}
+for (const e of ends) e.y = Math.min(Math.max(e.y, 11), TH - 20);
+const firstYear = yrs[mineS.findIndex((v) => v !== null)] ?? yrs[0];
+const where = districtLabel(s.district);
+// Nothing to date where SAPS publishes nothing.
+const dataTo = status === "no_data" ? null : partial ? monthLabel(partial.last_month) : latest;
+const night = card.visitor?.kind === "light";
 ---
 
 <Base
-  title={`${s.name}: printable summary`}
+  title={`${s.name} police precinct summary, ${dataTo ? `${dataTo}, ` : ""}za-stats`}
   description={`A two-page printable summary for ${s.name}: ${verdictText}`}
   paper
 >
   <div class="report-tools no-print">
-    <a href={areaUrl(id)}>← {s.name}</a>
-    <span class="small muted">
-      Prints on two A4 pages. To keep a PDF, choose “Save as PDF” in the print dialog. In WhatsApp or
-      Facebook, open this page in your browser first.
-    </span>
+    <a class="btn report-back" href={areaUrl(id)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+      {s.name}
+    </a>
+    <button type="button" class="btn primary" id="print">
+      Print or save as PDF
+    </button>
     <a
       class="btn"
       href={whatsappHref(`${s.name}: crime, schools and services`, pageUrl)}
@@ -286,154 +310,190 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     >
       Share on WhatsApp
     </a>
-    <button type="button" class="btn primary" id="print">
-      Print / Save as PDF
-    </button>
+    <p class="small muted">
+      Two A4 pages. For a PDF, choose “Save as PDF” in the print dialog. In WhatsApp or Facebook, open this
+      page in your browser first.
+    </p>
   </div>
 
   <div class="rp" role="region" aria-label={`${s.name} printable summary, two A4 pages`} tabindex="0">
     <!-- ================================ page 1 ================================ -->
     <article class="rp-page">
       <header class="rp-head">
-        <div class="rp-brand">
-          <Logo /> za-stats <span>Printable summary</span>
-        </div>
-        <div class="rp-issue">
-          Generated {issued} from public data, not an assessment · Crime data to{" "}
-          {partial ? monthLabel(partial.last_month) : latest}
-        </div>
+        <span class="rp-brand">
+          <Logo /> za-stats
+        </span>
+        <span>
+          Made on {issued} from public data{dataTo && ` · Crime figures to ${dataTo}`}
+        </span>
       </header>
 
       <div class="rp-title">
         <h1>{s.name}</h1>
         <p class="rp-where">
-          {districtLabel(s.district)}, {s.province}
+          Police precinct, {where.endsWith(s.province) ? where : `${where}, ${s.province}`}
           {s.area?.area_km2 ? ` · ${num(s.area.area_km2, s.area.area_km2 < 10 ? 1 : 0)} km²` : ""}
+          {ownPlaces.length > 0 && (
+            <span class="rp-places">
+              Takes in {ownPlaces.slice(0, placesShown).join(", ")}
+              {ownPlaces.length > placesShown ? ` and ${ownPlaces.length - placesShown} more` : ""}
+            </span>
+          )}
         </p>
-        {ownPlaces.length > 0 && (
-          <p class="rp-places">
-            <b>Takes in</b> {ownPlaces.slice(0, placesShown).join(", ")}
-            {ownPlaces.length > placesShown ? ` and ${ownPlaces.length - placesShown} more` : ""}
-          </p>
-        )}
+        {openingText && <p class="rp-opening">{openingText}</p>}
       </div>
 
-      <div class="rp-intro">
-        <div>
-          <p class="rp-verdict">{verdictText}</p>
-          {!map && notes.map((n) => <p class="rp-note">{n}</p>)}
-          <dl class="rp-glance">
-            {glance.slice(0, 6).map((f) => (
-              <div>
-                <dt>{f.label}</dt>
-                <dd>
-                  <b>{f.value}</b>
-                  {f.text && <span class:list={["rp-st", `tone-${f.tone}`]}>{f.text}</span>}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        {map && (
-          <div class="rp-side">
-            <figure class="rp-map">
-              <svg
-                viewBox={`0 0 ${map.w} ${map.h}`}
-                role="img"
-                aria-label={`Map of ${s.name} and the precincts around it, shaded by violent crime`}
-              >
-                <defs>
-                  <pattern
-                    id="rp-hatch"
-                    width="5"
-                    height="5"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(45)"
-                  >
-                    <line x1="0" y1="0" x2="0" y2="5" class="hatch" />
-                  </pattern>
-                </defs>
-                <rect width={map.w} height={map.h} class="sea" />
-                {map.shapes.map((sh) => (
-                  <path d={sh.d} class:list={["shape", `tone-${sh.tone}`, { self: sh.self }]} />
-                ))}
-                {/* "More" is hatched as well as tinted, so it reads in a black-and-white print. */}
-                {map.shapes
-                  .filter((sh) => sh.tone === "poor")
-                  .map((sh) => (
-                    <path d={sh.d} class="shape-hatch" />
+      <div class="rp-two">
+        <section aria-labelledby="h-glance">
+          <h2 id="h-glance">At a glance</h2>
+          <Facts items={glance} />
+        </section>
+        <div class="rp-stack">
+          {map && (
+            <section aria-labelledby="h-map">
+              <h2 id="h-map">Violent crime here and nearby</h2>
+              <figure class="rp-map">
+                <svg
+                  viewBox={`0 0 ${map.w} ${map.h}`}
+                  role="img"
+                  aria-label={`Map of ${s.name} and the precincts around it, coloured by violent crime per resident`}
+                >
+                  <defs>
+                    <pattern
+                      id="rp-none"
+                      width="5"
+                      height="5"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform="rotate(45)"
+                    >
+                      <rect width="5" height="5" fill={NO_FIGURE} />
+                      <line x1="0" y1="0" x2="0" y2="5" class="none-line" />
+                    </pattern>
+                  </defs>
+                  {map.shapes.map((sh) => (
+                    <path d={sh.d} class="shape" fill={sh.fill ?? "url(#rp-none)"} />
                   ))}
-                {map.shapes
-                  .filter((sh) => sh.label)
-                  .map((sh) => (
-                    <text x={sh.label!.x} y={sh.label!.y} class:list={["lbl", { self: sh.self }]}>
-                      {sh.label!.name}
+                  {/* The outline again over a white one, so it reads on the darkest red. */}
+                  {map.shapes
+                    .filter((sh) => sh.self)
+                    .map((sh) => (
+                      <>
+                        <path d={sh.d} class="case" />
+                        <path d={sh.d} class="own" />
+                      </>
+                    ))}
+                  {map.shapes
+                    .filter((sh) => sh.label)
+                    .map((sh) => (
+                      <text
+                        x={sh.label!.x}
+                        y={sh.label!.y}
+                        class:list={["lbl", { self: sh.self, big: sh.label!.big, dark: sh.label!.dark }]}
+                        stroke={sh.label!.ground}
+                      >
+                        {sh.label!.lines.map((l, i) => (
+                          <tspan
+                            x={sh.label!.x}
+                            dy={i ? LINE_PX : (-(sh.label!.lines.length - 1) * LINE_PX) / 2}
+                          >
+                            {l}
+                          </tspan>
+                        ))}
+                      </text>
+                    ))}
+                  <g transform={`translate(10 ${map.h - 11})`} class="bar">
+                    <rect width={map.bar.px} height="2" />
+                    <text x={map.bar.px + 6} y="1">
+                      {num(map.bar.km)} km
+                    </text>
+                  </g>
+                </svg>
+                <figcaption>
+                  <span class="rp-key">
+                    <span>
+                      Lowest fifth
+                      <svg viewBox="0 0 80 10" aria-hidden="true">
+                        {CRIME_FILLS.map((c, i) => (
+                          <rect x={i * 16} width="16" height="10" fill={c} />
+                        ))}
+                      </svg>
+                      Highest fifth
+                    </span>
+                    <span>
+                      <svg viewBox="0 0 16 10" aria-hidden="true">
+                        <rect width="16" height="10" fill="url(#rp-none)" />
+                      </svg>
+                      No figure
+                    </span>
+                  </span>
+                  Recorded per resident, {latest}, in fifths of South Africa’s precincts
+                </figcaption>
+              </figure>
+            </section>
+          )}
+          {status !== "no_data" && ends.length > 0 && (
+            <section aria-labelledby="h-trend">
+              <h2 id="h-trend">Serious crime by year</h2>
+              <figure class="rp-trend">
+                <svg
+                  viewBox={`0 0 ${TW} ${TH}`}
+                  role="img"
+                  aria-label={`Serious crime ${perRes ? "per 100 000 residents " : ""}each year in ${s.name}, ${firstYear} to ${yrs.at(-1)}${ends.length > 1 ? `, against ${s.province} as a whole` : ""}`}
+                >
+                  {tTicks.map((v) => (
+                    <g>
+                      <line
+                        x1={PL}
+                        x2={TW - PR}
+                        y1={ty(v)}
+                        y2={ty(v)}
+                        class:list={["grid", { axis: v === 0 }]}
+                      />
+                      <text x={PL - 6} y={ty(v)} class="tick y">
+                        {num(v)}
+                      </text>
+                    </g>
+                  ))}
+                  {provS.length > 0 && <path d={line(provS)} class="prov" />}
+                  <path d={line(mineS)} class="mine" />
+                  {mineS.filter((v) => v !== null).length === 1 && (
+                    <circle cx={tx(yrs.length - 1)} cy={ty(lastOf(mineS)!)} r="3" class="dot" />
+                  )}
+                  {ends.map((e) => (
+                    <text x={TW - PR + 8} y={e.y} class:list={["end", { own: e.own }]}>
+                      <tspan>{e.name}</tspan>
+                      <tspan x={TW - PR + 8} dy="13">
+                        {num(e.v)}
+                      </tspan>
                     </text>
                   ))}
-                <g transform={`translate(10 ${map.h - 12})`} class="bar">
-                  <rect width={map.bar.px} height="3" />
-                  <text x={map.bar.px + 5} y="4">
-                    {num(map.bar.km)} km
+                  <text x={tx(0)} y={TH - 4} class="tick">
+                    {yrLabel(yrs[0])}
                   </text>
-                </g>
-              </svg>
-              <figcaption>
-                <span>
-                  <i class="sw tone-good" />
-                  Below
-                </span>
-                <span>
-                  <i class="sw tone-fair" />
-                  About
-                </span>
-                <span>
-                  <i class="sw tone-poor" />
-                  Above
-                </span>
-                <span class="muted">the SA rate of recorded violent crime per resident</span>
-              </figcaption>
-            </figure>
-            {notes.map((n) => (
-              <p class="rp-note">{n}</p>
-            ))}
-          </div>
-        )}
+                  <text x={tx(yrs.length - 1)} y={TH - 4} class="tick x-end">
+                    {yrLabel(yrs.at(-1))}
+                  </text>
+                </svg>
+                <figcaption>
+                  Serious crime excl. commercial, {perRes ? "per 100 000 residents (Census 2022)" : "cases"} a
+                  year, {yrs[0]} to {yrs.at(-1)}
+                  {firstYear !== yrs[0] && `. This precinct has figures from ${firstYear}`}
+                </figcaption>
+              </figure>
+            </section>
+          )}
+        </div>
       </div>
 
-      <section class="rp-ratings" aria-labelledby="h-ratings">
-        <h2 id="h-ratings">
-          Headline figures <span>Crime is per resident, against the SA rate.</span>
-        </h2>
-        <ul>
-          {ratings.map((x) => (
-            <li class:list={[`tone-${x.tone}`]}>
-              <span class="rl">{x.label}</span>
-              <b class="rw">{x.word}</b>
-              <span class="rd">
-                {x.detail.replace(/([^.])$/, "$1.")}
-                {x.local && <span class="rd-local"> {x.local}</span>}
-              </span>
-            </li>
+      {notes.length > 0 && (
+        <section class="rp-notes" aria-label="About these figures">
+          {notes.map((n) => (
+            <p>{n}</p>
           ))}
-        </ul>
-      </section>
+        </section>
+      )}
 
-      <section class="rp-keys" aria-labelledby="h-keys">
-        <h2 id="h-keys">Key figures</h2>
-        {keys.length ? (
-          <ul>
-            {keys.map((p) => (
-              <li>
-                <b>{p.head}</b> {p.text}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="muted">No other figure stands far from the middle of precincts.</p>
-        )}
-      </section>
-
-      <section class="rp-topic rp-ask" aria-labelledby="h-ask">
+      <section class="rp-ask" aria-labelledby="h-ask">
         <h2 id="h-ask">Check in person</h2>
         <ol>
           {asks.map((q) => (
@@ -443,209 +503,173 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       </section>
 
       <footer class="rp-foot">
-        <span>
-          Full profile, maps and methods: <b>{shortUrl}</b>
-        </span>
-        <span>Page 1 of 2</span>
+        <p>
+          Compared with South Africa’s {num(meta.station_count)} police precincts. Figures describe the whole
+          precinct, not one street. For information only: not security, financial or legal advice.
+        </p>
+        <div class="rp-foot-line">
+          <span>
+            Full profile: <a href={pageUrl}>{shortUrl}</a>
+          </span>
+          <span>{s.name}, page 1 of 2</span>
+        </div>
       </footer>
     </article>
 
     <!-- ================================ page 2 ================================ -->
     <article class="rp-page">
       <header class="rp-head">
-        <div class="rp-brand">
-          <Logo /> za-stats <span>{s.name}</span>
-        </div>
-        <div class="rp-issue">Generated {issued}</div>
+        <span class="rp-brand">
+          <Logo /> za-stats
+        </span>
+        <span>Made on {issued}. For information only.</span>
       </header>
 
-      <section class="rp-topic rp-safety" aria-labelledby="h-safety">
-        <h2 id="h-safety">
-          <span>01</span> Recorded crime
-        </h2>
+      <section class="rp-crime" aria-labelledby="h-safety">
+        <h2 id="h-safety">Recorded crime</h2>
         <p class="rp-lede">
           {status === "no_data"
-            ? `SAPS publishes no figures for ${s.name}: every year is blank or zero, which usually means the station was merged or renamed.${t.card.status.neighbour ? ` Crime here is probably recorded at ${getIndex().find((r) => r.id === t.card.status.neighbour)?.name ?? "a neighbouring station"}.` : ""}`
+            ? `SAPS publishes no figures for ${s.name}: every year is blank or zero, which usually means the station was merged or renamed.${card.status.neighbour ? ` Crime here is probably recorded at ${getIndex().find((r) => r.id === card.status.neighbour)?.name ?? "a neighbouring station"}.` : ""}`
             : t.safetyLede}
         </p>
-        {status !== "no_data" && (
-          <div class="rp-safety-grid">
-            <table class="rp-crime">
-              <colgroup>
-                <col style="width:27mm" />
-                <col style="width:15mm" />
-                {partial && <col style="width:19mm" />}
-                <col style="width:16mm" />
-                <col style="width:13mm" />
-                <col style="width:26mm" />
-              </colgroup>
+        {crimeRows.length > 0 && (
+          <>
+            <table>
               <thead>
                 <tr>
-                  <th>Crime</th>
-                  <th class="r">Cases {latest}</th>
+                  <th scope="col">Crime</th>
+                  <th scope="col" class="r">
+                    Cases {latest}
+                  </th>
+                  <th scope="col" class="r">
+                    Change on {meta.previous_year}
+                  </th>
                   {partial && (
-                    <th class="r">
+                    <th scope="col" class="r">
                       {partialNow} vs {partialBefore}
                     </th>
                   )}
-                  <th class="r">Per 100 000 residents</th>
-                  <th class="r">SA per 100 000</th>
-                  <th>Against all precincts</th>
+                  <th scope="col" class="r">
+                    Per 100&nbsp;000 residents
+                  </th>
+                  <th scope="col" class="r">
+                    SA per 100&nbsp;000
+                  </th>
+                  <th scope="col" class="r">
+                    Rank among precincts
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {crimeRows.map((r) => (
-                  <tr class:list={{ total: r.key === "total" }}>
+                  <tr class={r.key === "total" ? "total" : undefined}>
                     <th scope="row">{r.label}</th>
-                    <td class="r num">{num(r.count)}</td>
-                    {partial && (
-                      <td class:list={["r num", r.recent ? `tone-${r.recent.tone}` : ""]}>
-                        {r.recent?.text ?? "–"}
-                      </td>
-                    )}
-                    <td class="r num">{rateFmt(r.rate)}</td>
-                    <td class="r num muted">{rateFmt(r.national)}</td>
-                    <td>
-                      {r.few && (
-                        <span class="rp-few" title={FEW_CASES_NOTE}>
-                          too few cases
-                        </span>
-                      )}
-                      {r.better !== null && (
-                        <span
-                          class:list={["rp-pos", `tone-${bands(r.better)}`]}
-                          role="img"
-                          aria-label={`Lower than ${r.better}% of precincts`}
-                        >
-                          <i style={`left:${Math.max(2, Math.min(98, r.better))}%`} />
-                        </span>
+                    <td class="r">{num(r.count)}</td>
+                    <td class="r">{r.year}</td>
+                    {partial && <td class="r">{r.recent}</td>}
+                    <td class="r">{rateFmt(r.rate)}</td>
+                    <td class="r">{rateFmt(r.national)}</td>
+                    <td class="r">{r.rank.replace(/ of precincts$/, "")}</td>
+                    {/* On a phone, one note in place of the columns that don't fit there. */}
+                    <td class="rp-under">
+                      {noteOf(
+                        r.rate !== null && `${rateFmt(r.rate)} per 100 000 residents`,
+                        r.national !== null && `SA rate ${rateFmt(r.national)} per 100 000`,
+                        r.rank !== "–" && r.rank,
+                        r.year !== "–" &&
+                          (r.year.includes("was")
+                            ? `${r.year} (${latest}, ${meta.previous_year})`
+                            : `${r.year} on ${meta.previous_year}`),
+                        partial && r.recent !== "–" && `${r.recent}, ${partialNow} vs ${partialBefore}`,
                       )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <figure class="rp-trend">
-              <svg
-                viewBox={`0 0 ${TW} ${TH}`}
-                role="img"
-                aria-label={`Serious crime ${perRes ? "per 100 000 residents " : ""}each year in ${s.name}, ${yrs[0]} to ${yrs.at(-1)}${perRes ? `, against ${s.province} as a whole` : ""}`}
-              >
-                {tTicks.map((v) => (
-                  <g>
-                    <line x1={PL} x2={TW - PR} y1={ty(v)} y2={ty(v)} class="grid" />
-                    <text x={PL - 3} y={ty(v)} class="ytick">
-                      {num(v)}
-                    </text>
-                  </g>
-                ))}
-                {provS.length > 0 && <path d={line(provS)} class="prov" />}
-                <path d={line(mineS)} class="mine" />
-                {lastOf(mineS) !== null && (
-                  <text x={TW - PR} y={Math.max(9, ty(lastOf(mineS)!) - 3)} class="endval">
-                    {num(lastOf(mineS))}
-                  </text>
-                )}
-                <text x={tx(0)} y={TH - 3} class="xtick start">
-                  {yrLabel(yrs[0])}
-                </text>
-                <text x={tx(yrs.length - 1)} y={TH - 3} class="xtick end">
-                  {yrLabel(yrs.at(-1))}
-                </text>
-              </svg>
-              <figcaption>
-                <span>
-                  <i class="k mine" />
-                  {s.name}
-                </span>
-                {provS.length > 0 && (
-                  <span>
-                    <i class="k prov" />
-                    {s.province} as a whole ({num(lastOf(provS))})
-                  </span>
-                )}
-                <span class="muted">
-                  Serious crime excl. commercial, {perRes ? "per 100 000 residents" : "cases"} a year,{" "}
-                  {yrs[0]} to {yrs.at(-1)}
-                  {perRes ? "; Census 2022 residents" : ""}
-                </span>
-              </figcaption>
-            </figure>
-          </div>
+            {rated && <p class="rp-cap">Rates and ranks are per resident, smoothed where counts are small</p>}
+          </>
         )}
-        <p class="rp-cap">
-          Rates are smoothed where counts are small, so one or two cases do not swing them. In the last
-          column, a dot further right means a lower rate than in more precincts.
-        </p>
       </section>
 
-      <div class="rp-topics">
-        {cols.map((col) => (
-          <div>
-            {col.map((x) => (
-              <section class="rp-topic" aria-label={x.title}>
-                <h2>
-                  <span>{x.n}</span> {x.title}
-                </h2>
-                {x.lede && <p class="rp-lede">{x.lede}</p>}
-                {x.amen && amenities.length > 0 && (
-                  <ul class="rp-amen">
-                    {amenities.map((a) => (
-                      <li>
-                        <span>{a.label}</span>
-                        <b class="num">{num(a.inside)}</b>
-                        <span class="num muted">{num(a.near)}</span>
-                      </li>
-                    ))}
-                    {clinicLine && (
-                      <li class="rp-amen-key" data-clinic-outside>
-                        {clinicLine}
-                      </li>
-                    )}
-                    <li class="rp-amen-key muted">
-                      Mapped inside the precinct; in grey, how many of those are within{" "}
-                      {num(meta.area?.amenities?.near_km ?? 0)} km of its police station
-                    </li>
-                  </ul>
-                )}
-                {x.figs.length > 0 && (
-                  <ul class="rp-figs">
-                    {x.figs.map((f) => (
-                      <li>
-                        <b class="num">{f.value}</b>
-                        <span class="fl">{f.label}</span>
-                        <span class="fs">{f.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
-          </div>
-        ))}
-      </div>
+      {topics.length > 0 && (
+        <div class="rp-two">
+          {cols.map((col) => (
+            <div class="rp-stack">
+              {col.map((x) => (
+                <section aria-label={x.title}>
+                  <h2>{x.title}</h2>
+                  {x.lede && <p class="rp-lede">{x.lede}</p>}
+                  {x.figs.length > 0 && <Facts items={x.figs} />}
+                </section>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
-      <footer class="rp-foot rp-sources">
+      {(t.livingLede || amenities.length > 0) && (
+        <section class="rp-amen" aria-labelledby="h-places">
+          <h2 id="h-places">Places in the precinct</h2>
+          {t.livingLede && <p class="rp-lede">{t.livingLede}</p>}
+          {amenities.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Mapped on OpenStreetMap</th>
+                  {amenities.map((a) => (
+                    <th scope="col" class="r">
+                      {a.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">In the precinct</th>
+                  {amenities.map((a) => (
+                    <td class="r">
+                      <b>{num(a.inside)}</b>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">
+                    Of those, within {num(meta.area?.amenities?.near_km ?? 0)} km of its police station
+                  </th>
+                  {amenities.map((a) => (
+                    <td class="r">{num(a.near)}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          )}
+          {clinicLine && (
+            <p class="rp-cap" data-clinic-outside>
+              {clinicLine}
+            </p>
+          )}
+        </section>
+      )}
+
+      <footer class="rp-foot">
         <p>
           <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA, own processing); ©
-          OpenStreetMap contributors (ODbL); MindEarth SUPR-NTL night lights; Department of Basic Education;
-          DWS Blue Drop; Auditor-General and Municipal Money (National Treasury); IEC; Department of Health;
-          SatPM2.5 (CC BY 4.0); JRC flood hazard maps (Copernicus); CHELSA climate; OSRM. Precinct outlines:
-          Stats SA police districts. Full list and methods at {shortUrl}.
-        </p>
-        <p>
-          Compared with South Africa's {num(meta.station_count)} police precincts. Figures describe the whole
-          precinct, not one street. For information only: not security, financial or legal advice.
+          OpenStreetMap contributors (ODbL); {night && "MindEarth SUPR-NTL night lights; "}Department of Basic
+          Education; DWS Blue Drop and Green Drop; Auditor-General and Municipal Money (National Treasury);
+          Department of Health; SatPM2.5 (CC BY 4.0); JRC flood hazard maps (Copernicus); CHELSA climate;
+          OSRM. Precinct outlines: Stats SA police districts. Full list and methods:{" "}
+          <a href={aboutUrl}>{aboutUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a>.
         </p>
         <div class="rp-foot-line">
-          <span>za-stats · {shortUrl}</span>
-          <span>Page 2 of 2</span>
+          <a href={pageUrl}>{shortUrl}</a>
+          <span>{s.name}, page 2 of 2</span>
         </div>
       </footer>
     </article>
   </div>
 
-  <details class="embed no-print">
+  <details class="fold embed no-print">
     <summary>Put these figures on another website</summary>
     <p class="small">Free, with a link back here. It updates when new figures come out.</p>
     <label for="embed-code" class="small muted">
@@ -668,5 +692,12 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
   const sheets = document.querySelector<HTMLElement>(".rp");
   fitReport(sheets);
+  // Back to the spot the reader came from, not just its precinct; the link still works without a way back.
+  document.querySelector(".report-back")?.addEventListener("click", (e) => {
+    if (!document.referrer || new URL(document.referrer).origin !== location.origin || history.length < 2)
+      return;
+    e.preventDefault();
+    history.back();
+  });
   document.getElementById("print")?.addEventListener("click", () => window.print());
 </script>

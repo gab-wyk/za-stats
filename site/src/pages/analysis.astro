@@ -1,9 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getAnalysis, getMeta, inlineJson } from "../lib/data";
+import { getAnalysis, getMeta, getStation, inlineJson } from "../lib/data";
 import { lowerText, num, pct, pValue } from "../lib/format";
 import { linkShade } from "../lib/palette";
 import { areaUrl, url } from "../lib/paths";
+import { tooFew } from "../lib/scale";
 
 const meta = getMeta();
 const a = getAnalysis();
@@ -15,7 +16,14 @@ const conc = Object.entries(a.concentration).filter(
 );
 const spatial = Object.entries(a.spatial);
 const tw = a.trends.window;
-const swatches = ["--series-1", "--series-2", "--series-3", "--series-4"];
+// A crime keeps its colour in every chart.
+const COLOURS: Record<string, string> = {
+  total: "--series-1",
+  murder: "--series-2",
+  carjacking: "--series-3",
+  "burglary-residential": "--series-4",
+};
+const colour = (k: string) => COLOURS[k] ?? "--series-muted";
 const monthsFy = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
 /** Background for a Spearman cell: red for positive, blue for negative, faint when weak. */
@@ -29,19 +37,23 @@ function heat(rho: number | null): string {
 const strong = (rho: number | null) => rho !== null && Math.abs(rho) >= 0.45;
 
 const chartData = {
-  lorenz: conc.map(([k, c]) => ({ key: k, label: label(k), curve: c.curve })),
+  lorenz: conc.map(([k, c]) => ({ key: k, label: label(k), colour: colour(k), curve: c.curve })),
   seasonality: Object.entries(a.seasonality)
     .filter((e) => e[1])
-    .map(([k, v]) => ({ key: k, label: label(k), data: v })),
+    .map(([k, v]) => ({ key: k, label: label(k), colour: colour(k), data: v })),
   months: monthsFy,
   light: a.scatter.light_total,
   density: a.scatter.density_murder,
   names: a.names,
+  // A rate from fewer than 10 murders is a dot in the pattern, never a figure to read off.
+  fewMurders: a.scatter.density_murder
+    .map(([, , id]) => id)
+    .filter((id) => tooFew(getStation(id).categories.find((c) => c.key === "murder")?.count)),
 };
 const peaks = chartData.seasonality.map((c) => {
   const vals = c.data ?? [];
   const i = vals.reduce<number>((best, v, j) => ((v ?? 0) > (vals[best] ?? 0) ? j : best), 0);
-  return `${lowerText(c.label)} in ${monthsFy[i]} (${num(vals[i], 2)})`;
+  return `${lowerText(c.label)} in ${monthsFy[i]} (${num(vals[i], 2)}×)`;
 });
 const share = (x: number | null | undefined) => `${num((x ?? 0) * 100, 0)}%`;
 const murder = a.concentration["murder"];
@@ -51,14 +63,14 @@ const moved = (k: string) => `${slope(k) > 0 ? "rose" : "fell"} about ${num(Math
 const light = total?.effects.find((e) => e.key === "light");
 const murderHot = a.spatial["murder"]?.counts.hot ?? 0;
 const change = a.momentum?.national_change ?? null;
-const description = `How recorded crime differs between South Africa's police precincts: where it is concentrated, which way it is moving and what goes with it.`;
+const description = `How recorded crime differs between South Africa’s police precincts: where it is concentrated, which way it is moving and what goes with it.`;
 ---
 
 <Base title="How crime varies" description={description}>
   <h1>How crime varies across South Africa</h1>
   <p class="lede">
-    Five things stand out when the {num(a.n)} police precincts with an outline and a census count are
-    compared, on SAPS figures for {meta.latest_year}.
+    Five findings from the {num(a.n)} police precincts that have an outline and a census count, on SAPS
+    figures for {meta.latest_year}.
   </p>
 
   <section class="part">
@@ -73,9 +85,9 @@ const description = `How recorded crime differs between South Africa's police pr
       Share of each crime (up) recorded in the precincts home to a given share of people (across), highest
       rates first.
     </p>
-    <div class="legend" aria-hidden="true">
-      {chartData.lorenz.map((c, i) => (
-        <span style={`--swatch: var(${swatches[i % 4]})`}>{c.label}</span>
+    <div class="legend" id="lorenz-names" aria-hidden="true">
+      {chartData.lorenz.map((c) => (
+        <span style={`--swatch: var(${c.colour})`}>{c.label}</span>
       ))}
       <span style="--swatch: var(--series-muted)">Even spread</span>
     </div>
@@ -83,15 +95,15 @@ const description = `How recorded crime differs between South Africa's police pr
       <canvas
         id="lorenz"
         role="img"
-        aria-label="Curves of the share of each crime against the share of residents, highest-rate precincts first. The same figures are in the table beside it."
+        aria-label="Curves of the share of each crime against the share of residents, highest-rate precincts first. The same figures are in the table further down."
       ></canvas>
     </div>
   </section>
 
   <section class="part">
     <h2 id="trends">
-      Murder {slope("murder") > 0 ? "is up" : "is down"} over ten years, and burglary and theft from cars are{" "}
-      {slope("burglary-residential") < 0 ? "down" : "up"}
+      Murder {slope("murder") > 0 ? "is up" : "is down"} over ten years, and home burglary and theft from cars
+      are {slope("burglary-residential") < 0 ? "down" : "up"}
     </h2>
     <p>
       From {tw[0]} to {tw[1]}, murder {moved("murder")}, home burglary {moved("burglary-residential")} and
@@ -153,21 +165,22 @@ const description = `How recorded crime differs between South Africa's police pr
   <section class="part">
     <h2 id="drivers">Brightly lit places record more crime per resident</h2>
     <p>
-      Night-time light marks where people shop, work and go out. Crime against those visitors is divided by
-      the few who live there, so the rate reads high.
+      Night lights mark where people shop, work and go out. Crime against those visitors is divided by the few
+      who live there, so the rate reads high.
       {light?.irr &&
-        ` Between precincts alike in the model's other figures, a clearly brighter one (by one standard deviation) records ${num((light.irr - 1) * 100, 0)}% more serious crime per resident.`}{" "}
+        ` Between precincts alike in the model’s other figures, a clearly brighter one (by one standard deviation) records ${num((light.irr - 1) * 100, 0)}% more serious crime per resident.`}{" "}
       It does not show that lighting causes crime.
     </p>
     <div class="chart-box">
       <canvas
         id="scatter-light"
         role="img"
-        aria-label="Scatter plot of night-time light against serious crime per resident for every precinct. Brighter precincts tend to have higher rates."
+        aria-label="Scatter plot of night lights against serious crime per resident, one dot per precinct with some light at night. Brighter precincts tend to have higher rates."
       ></canvas>
     </div>
     <p class="small muted">
-      One dot per precinct: serious crime per 100 000 residents against light within 5 km of its centre.
+      One dot per precinct with some light at night: serious crime per 100 000 residents (up) against light
+      within 5 km of its centre, in nW/cm²/sr (across). Each step on both scales is ten times the one before.
     </p>
   </section>
 
@@ -182,7 +195,7 @@ const description = `How recorded crime differs between South Africa's police pr
   </section>
 
   <h2 class="contents">The statistics in full</h2>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">How concentrated each crime is</h2>
     </summary>
@@ -216,7 +229,7 @@ const description = `How recorded crime differs between South Africa's police pr
       </p>
     </div>
   </details>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">The model of what goes with crime</h2>
     </summary>
@@ -224,11 +237,11 @@ const description = `How recorded crime differs between South Africa's police pr
       {total && (
         <div class="part">
           <p class="small muted">
-            Negative binomial regressions of each crime count on residents (exposure), density, night-time
-            light, lit land, amenities per km², matric and formal homes (both for the municipality), with
+            Negative binomial regressions of each crime count on residents (exposure), people per km², night
+            lights, lit land, mapped places per km², matric and formal homes (both for the municipality), with
             province effects. Each cell is the rate ratio for one standard deviation more of the factor,
             holding the others fixed: 1,30× means 30% more crime per resident. Bold figures are statistically
-            clear (p below 0.05); the range is the 95% confidence interval.
+            clear (p below 0,05); the range is the 95% confidence interval.
           </p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="The model">
             <table class="compact">
@@ -285,7 +298,7 @@ const description = `How recorded crime differs between South Africa's police pr
       )}
     </div>
   </details>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">Correlations</h2>
     </summary>
@@ -342,11 +355,16 @@ const description = `How recorded crime differs between South Africa's police pr
               {a.correlations.crime.map((r) => (
                 <tr>
                   <th scope="row">{label(r.key)}</th>
-                  {r.cells.map((c) => (
-                    <td style={heat(c)} class={strong(c) ? "" : "weak"}>
-                      {num(c, 2)}
-                    </td>
-                  ))}
+                  {r.cells.map((c, i) =>
+                    // A crime against itself is always 1.
+                    a.keys[i + 1]?.key === r.key ? (
+                      <td />
+                    ) : (
+                      <td style={heat(c)} class={strong(c) ? "" : "weak"}>
+                        {num(c, 2)}
+                      </td>
+                    ),
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -355,32 +373,32 @@ const description = `How recorded crime differs between South Africa's police pr
       </div>
     </div>
   </details>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">People per km² and murder</h2>
     </summary>
     <div class="row-body">
       <p class="small muted">
-        Murders per 100 000 residents (smoothed) against people per km², both on a log scale. Select a dot to
-        open that precinct.
+        Murders per 100 000 residents (smoothed) against people per km², both on a log scale. Many dots rest
+        on fewer than 10 murders. Select a dot to open that precinct.
       </p>
       <div class="chart-box">
         <canvas
           id="scatter-density"
           role="img"
-          aria-label="Scatter plot of population density against murder per resident for every precinct."
+          aria-label="Scatter plot of people per km² against murder per resident, one dot per precinct."
         ></canvas>
       </div>
     </div>
   </details>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">Clusters by crime</h2>
     </summary>
     <div class="row-body">
       <div class="part">
         <p class="small muted">
-          Global Moran's I on log rates over neighbouring precincts (0 = no pattern, positive = similar rates
+          Global Moran’s I on log rates over neighbouring precincts (0 = no pattern, positive = similar rates
           sit together), and how many precincts fall in local clusters that stay significant after correction
           (999 permutations).
         </p>
@@ -389,7 +407,7 @@ const description = `How recorded crime differs between South Africa's police pr
             <thead>
               <tr>
                 <th>Crime</th>
-                <th class="r">Moran's I</th>
+                <th class="r">Moran’s I</th>
                 <th class="r">High among high</th>
                 <th class="r">Low among low</th>
                 <th class="r">Outliers</th>
@@ -413,7 +431,7 @@ const description = `How recorded crime differs between South Africa's police pr
       </div>
     </div>
   </details>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">Where murder has risen most clearly</h2>
     </summary>
@@ -437,19 +455,19 @@ const description = `How recorded crime differs between South Africa's police pr
       </div>
     </div>
   </details>
-  <details class="row">
+  <details class="fold">
     <summary>
       <h2 class="row-title">Months of the year</h2>
     </summary>
     <div class="row-body">
       <div class="part">
         <p class="small muted">
-          Average month against an average month of the same year (1 = typical), from SAPS monthly figures.
-          Peaks: {peaks.join("; ")}.
+          Cases in each month against an average month of the same year, from SAPS monthly figures. 1× is the
+          average month; the scale does not start at zero. Peaks: {peaks.join("; ")}.
         </p>
-        <div class="legend" aria-hidden="true">
-          {chartData.seasonality.map((c, i) => (
-            <span style={`--swatch: var(${swatches[i % 4]})`}>{c.label}</span>
+        <div class="legend" id="season-names" aria-hidden="true">
+          {chartData.seasonality.map((c) => (
+            <span style={`--swatch: var(${c.colour})`}>{c.label}</span>
           ))}
         </div>
         <div class="chart-box">
@@ -471,18 +489,19 @@ const description = `How recorded crime differs between South Africa's police pr
 </Base>
 
 <script>
-  import { indexChart, scatterChart, type Series } from "../scripts/charts";
+  import { lineChart, scatterChart, type Series } from "../scripts/charts";
+  import { num } from "../lib/format";
   import { areaUrl } from "../lib/paths";
 
   const d = JSON.parse(document.getElementById("analysis-data")?.textContent ?? "{}") as {
-    lorenz: { key: string; label: string; curve: (number | null)[] }[];
-    seasonality: { key: string; label: string; data: (number | null)[] }[];
+    lorenz: { key: string; label: string; colour: string; curve: (number | null)[] }[];
+    seasonality: { key: string; label: string; colour: string; data: (number | null)[] }[];
     months: string[];
     light: [number, number, string][];
     density: [number, number, string][];
     names: Record<string, string>;
+    fewMurders: string[];
   };
-  const colours = ["--series-1", "--series-2", "--series-3", "--series-4"];
 
   /** Charts inside a folded section are drawn when it is first opened, at their real size. */
   const whenOpen = (el: HTMLElement, draw: () => void) => {
@@ -493,32 +512,63 @@ const description = `How recorded crime differs between South Africa's police pr
 
   const lorenz = document.getElementById("lorenz") as HTMLCanvasElement | null;
   if (lorenz) {
-    const labels = Array.from({ length: 21 }, (_, i) => `${i * 5}%`);
-    const series: Series[] = d.lorenz.map((c, i) => ({
+    const steps = Array.from({ length: 21 }, (_, i) => i * 5);
+    // Every line ends at 100%, so the names stand where the lines are apart. Serious crime and home burglary lie on
+    // each other: one name for the two.
+    const lines = new Map(d.lorenz.map((c) => [c.key, c.label]));
+    const NAMES: Record<string, Series["name"]> = {
+      carjacking: { at: 3, side: "over" },
+      murder: { at: 7, side: "over" },
+      total: {
+        at: 8,
+        side: "under",
+        // The shorter one last, where the dashed line comes closest.
+        text: [`${lines.get("burglary-residential")} and`, lines.get("total")?.toLowerCase() ?? ""],
+      },
+      "burglary-residential": null,
+    };
+    const series: Series[] = d.lorenz.map((c) => ({
       label: c.label,
-      data: c.curve.map((v) => (v === null ? null : Math.round(v * 1000) / 10)),
-      colorVar: colours[i % 4] ?? "--series-1",
+      data: c.curve.map((v) => (v === null ? null : v * 100)),
+      colorVar: c.colour,
+      name: NAMES[c.key] ?? null,
     }));
     series.push({
       label: "Even spread",
-      data: labels.map((_, i) => i * 5),
+      data: steps,
       colorVar: "--series-muted",
       dashed: true,
+      name: { at: 13, side: "under" },
     });
-    indexChart(lorenz, labels, series, true);
+    // The unit is on the last mark only.
+    const mark = (v: number) => (v === 100 ? "100%" : num(v));
+    lineChart(
+      lorenz,
+      steps.map((v) => (v % 25 === 0 ? mark(v) : "")),
+      steps.map((v) => `${v}% of people`),
+      series,
+      { min: 0, max: 100, ticks: [0, 25, 50, 75, 100], tick: mark, value: (v) => `${num(v)}%` },
+      document.getElementById("lorenz-names"),
+    );
   }
 
   const season = document.getElementById("season") as HTMLCanvasElement | null;
   if (season) {
     whenOpen(season, () =>
-      indexChart(
+      lineChart(
         season,
         d.months,
-        d.seasonality.map((c, i) => ({
-          label: c.label,
-          data: c.data,
-          colorVar: colours[i % 4] ?? "--series-1",
-        })),
+        d.months,
+        d.seasonality.map((c) => ({ label: c.label, data: c.data, colorVar: c.colour })),
+        {
+          min: 0.8,
+          max: 1.25,
+          ticks: [0.8, 1, 1.2],
+          tick: (v) => `${num(v, v === 1 ? 0 : 1)}×`,
+          value: (v) => `${num(v, 2)}×`,
+          reference: 1,
+        },
+        document.getElementById("season-names"),
       ),
     );
   }
@@ -528,7 +578,7 @@ const description = `How recorded crime differs between South Africa's police pr
     rows: [number, number, string][],
     xLabel: string,
     yLabel: string,
-    colorVar: string,
+    says: (x: number, y: number, id: string) => string,
   ) => {
     const el = document.getElementById(id) as HTMLCanvasElement | null;
     if (!el) return;
@@ -540,8 +590,10 @@ const description = `How recorded crime differs between South Africa's police pr
         {
           xLabel,
           yLabel,
-          colorVar,
-          names: kept.map((r) => d.names[r[2]] ?? r[2]),
+          tip: (i) => {
+            const r = kept[i];
+            return r ? `${d.names[r[2]] ?? r[2]}: ${says(r[0], r[1], r[2])}` : "";
+          },
           onClick: (i) => {
             const row = kept[i];
             if (row) window.location.assign(areaUrl(row[2]));
@@ -550,6 +602,21 @@ const description = `How recorded crime differs between South Africa's police pr
       ),
     );
   };
-  plot("scatter-light", d.light, "Night-time light (nW/cm²/sr)", "Serious crime per 100 000", "--series-1");
-  plot("scatter-density", d.density, "People per km²", "Murders per 100 000", "--series-2");
+  const per = (v: number) => `${num(v, v < 10 ? 1 : 0)} per 100 000`;
+  plot(
+    "scatter-light",
+    d.light,
+    "Night lights, dark to bright",
+    "Serious crime per 100 000",
+    (x, y) => `${per(y)}, light ${num(x, x < 10 ? 2 : 0)} nW/cm²/sr`,
+  );
+  const few = new Set(d.fewMurders);
+  plot(
+    "scatter-density",
+    d.density,
+    "People per km²",
+    "Murders per 100 000",
+    (x, y, id) =>
+      `${few.has(id) ? "under 10 murders, too few to compare" : per(y)}, ${num(x, x < 10 ? 1 : 0)} people per km²`,
+  );
 </script>

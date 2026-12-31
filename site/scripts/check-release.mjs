@@ -10,7 +10,7 @@
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
 //   - no "from ;" and no "up 0%" / "down 0%" sentence on any page;
-//   - F9: a murder figure from 0 to 4 cases is the count with "too few cases to compare reliably": no bare
+//   - F9: a figure from under 10 cases is the count with "too few to compare": no bare
 //     ratio in a note ("murder 0 cases (1,0×)"), no percentile on the key figure ("Worse than 70% of areas"),
 //     no ratio bar or title ("Murder: 0 cases, 1,01× the national rate"), no dot on the report's row;
 //     J2 (judge round 3): in "What the numbers say" too: no peer rank "6 of 11 on murder", no "0,00×" in
@@ -64,7 +64,6 @@ let pages = 0;
 let invalid = 0;
 let signups = 0;
 let estimates = 0;
-let fewFigures = 0;
 let fewBars = 0;
 let fewRows = 0;
 let fewPeerCells = 0;
@@ -92,40 +91,40 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
-  // F9 (judge Sprint 2; Red Team round 3, S2): a murder figure from 0 to 4 cases is mostly the province's, so
-  // every place it is rendered shows the count and "too few cases to compare reliably", never a bare ratio,
-  // a smoothed rate or a rank among areas.
-  if (/murder [0-4] cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside 0 to 4 cases`);
-  if (/murder [0-4] cases? \(too few cases to compare reliably\)/.test(body)) estimates++;
-  // The key figure: "0 / Murders in 2025/26" must not sit above "Higher than 70% of precincts".
+  // A figure from under 10 cases is never compared: wherever it is rendered it shows the count and "too few to
+  // compare", never a multiple, a smoothed rate or a rank among precincts (lib/scale.ts MIN_CASES_FOR_RATIO).
+  if (/murder \d cases? \([\d ,]+×\)/.test(body)) fail(`${p}: a bare murder ratio beside under 10 cases`);
+  if (/murder \d cases?(?: \(too few to compare\)|, too few to compare)/i.test(body)) estimates++;
+  // The key figures of a precinct with no rates: "Murders in 2025/26 ... 9" never sits beside "Higher than 70%".
   for (const m of html.matchAll(
-    /<b class="num"[^>]*>([0-4])<\/b><span class="kf-label"[^>]*>Murders in [^<]*<\/span>([\s\S]*?)<\/li>/g,
-  )) {
-    const rest = text(m[2]);
-    if (/(Higher|Lower) than \d+%|per 100 000 residents/.test(rest))
-      fail(`${p}: ${m[1]} murders beside a rank or rate: "${rest.slice(0, 80)}"`);
-    else if (/Too few cases to compare reliably/.test(rest)) fewFigures++;
-    // A rated page (it has the ratio chart) must say why there is no rank; an unrated one shows counts only.
-    else if (/class="rb"/.test(html)) fail(`${p}: ${m[1]} murders with no plain words`);
-  }
-  // The ratio chart: no bar, multiple or title ratio for 0 to 4 murders.
-  for (const m of html.matchAll(/title="Murder: ([0-4]) cases?, ([^"]*)"/g)) {
-    if (/×/.test(m[2])) fail(`${p}: ratio chart draws ${m[1]} murders as "${m[2]}"`);
+    /<span class="mx-fig-label"[^>]*>(Murders|Home burglaries|Carjackings)[^<]*<\/span>((?:(?!<\/li>)[\s\S])*?)<b class="mx-fig-value"[^>]*>(\d)<\/b><\/li>/g,
+  ))
+    if (/(Higher|Lower|higher|lower) than \d+%|per 100 000 residents/.test(text(m[2])))
+      fail(`${p}: ${m[3]} ${m[1]} beside a rank or rate`);
+  // The crimes against the SA rate: under 10 cases, no bar, multiple, rank or yearly percentage, and the words.
+  for (const m of html.matchAll(/<li data-cases="(\d+)"[^>]*>([\s\S]*?)<\/li>/g)) {
+    const t = text(m[2]);
+    const bare = !/×|%|than/.test(t) && !/mx-ratio-fill/.test(m[2]);
+    if (Number(m[1]) >= 10) {
+      if (!/×/.test(t)) fail(`${p}: ${m[1]} cases without a multiple: "${t.trim()}"`);
+    } else if (!bare || !/Too few to compare/.test(t)) fail(`${p}: compares ${m[1]} cases: "${t.trim()}"`);
     else fewBars++;
   }
-  // The report's crime table: no rate and no position dot on a murder row of 0 to 4 cases.
-  for (const m of html.matchAll(
-    /<th scope="row">Murder<\/th><td class="r num">([0-4])<\/td>([\s\S]*?)<\/tr>/g,
-  )) {
-    if (/rp-pos|Higher than|Lower than/.test(m[2])) fail(`${p}: report places ${m[1]} murders among areas`);
-    // The narrow column says "too few cases"; the page's note under the tiles gives the whole sentence.
-    else if (/too few cases/.test(text(m[2]))) fewRows++;
-  }
+  // The report's crime table: under 10 cases of any crime, no rate, no rank and no % change.
+  if (/\/report\//.test(p))
+    for (const m of html.matchAll(
+      /<th scope="row">([^<]*)<\/th>\s*<td class="r">(\d)<\/td>([\s\S]*?)<\/tr>/g,
+    )) {
+      const rest = text(m[3]);
+      if (/Higher than|Lower than|\d%|[\d ]+ per 100 000 residents/.test(rest))
+        fail(`${p}: a rank, rate or % on ${m[2]} cases of ${m[1]}: "${rest.slice(0, 80)}"`);
+      else if (/Too few to compare/.test(rest)) fewRows++;
+    }
   // J2: the analysis section. Each murder cell of the peer table carries its area's count (data-murders).
   let ownFew = false;
   for (const m of html.matchAll(/<td class="r num" data-murders="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g)) {
     if (Number(m[1]) >= 5) continue;
-    if (!/too few cases to compare reliably/.test(text(m[3])) || /\d,\d/.test(text(m[3])))
+    if (!/too few to compare/.test(text(m[3])) || /\d,\d/.test(text(m[3])))
       fail(`${p}: a smoothed murder rate beside ${m[1]} murders: "${text(m[3]).trim()}"`);
     else if (/data-own/.test(m[2])) ownFew = true;
     else fewPeerCells++;
@@ -135,7 +134,7 @@ function check(p, html) {
     const actual = /\((\d+) vs /.exec(t);
     if (/×/.test(t) && actual && Number(actual[1]) < 5)
       fail(`${p}: actual against expected gives ${actual[1]} murders a ratio: "${t.trim()}"`);
-    else if (/too few cases to compare reliably/.test(t)) fewExpected++;
+    else if (/too few to compare/.test(t)) fewExpected++;
   }
   if (ownFew) {
     if (/\d+ of \d+ on murder/.test(body)) fail(`${p}: a peer murder rank from 0 to 4 murders`);
@@ -156,13 +155,13 @@ if (!existsSync(root)) {
   process.exit(1);
 }
 walk(root);
-if (pages > 100 && (estimates < 50 || fewFigures < 50 || fewBars < 50 || fewRows < 50))
+if (pages > 100 && (estimates < 50 || fewBars < 50 || fewRows < 50))
   fail(
-    `only ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows give 0 to 4 murders in plain words: is the F9 check reading the text?`,
+    `only ${estimates} notes, ${fewBars} ratio rows and ${fewRows} report rows say in plain words that cases are too few: is the check reading the text?`,
   );
 else
   console.log(
-    `F9: ${estimates} notes, ${fewFigures} key figures, ${fewBars} ratio charts and ${fewRows} report rows say "too few cases to compare reliably"`,
+    `Few cases: ${estimates} notes, ${fewBars} ratio rows and ${fewRows} report rows say "too few to compare"`,
   );
 if (judged)
   fail(
@@ -177,18 +176,14 @@ if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder th
 // ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------
 const ratiosIn = (t) =>
   [...t.matchAll(/([\d ]+(?:,\d)?)×/g)].map((m) => Number(m[1].replace(/ /g, "").replace(",", ".")));
-const BELOW = /^(Well below|Below) the SA rate$/;
-/** Each rating tile on a page (area page `rating`, embed `score`): its label, word and note text. */
+const BELOW = /^(Well below|Below) (?:the )?SA rate$/;
+/** Each fact line of the embed and the report (components/Facts.astro): its label, figure and whole text. */
 function tiles(html) {
   const out = [];
-  for (const m of html.matchAll(/<li class="(?:rating|score)\b[^"]*"[^>]*>([\s\S]*?)<\/li>/g)) {
-    const word = text(
-      /class="(?:rating|score)-word"[^>]*>([\s\S]*?)<\/(?:span|div)>/.exec(m[1])?.[1] ?? "",
-    ).trim();
-    const label = text(
-      /class="(?:rating|score)-label"[^>]*>([\s\S]*?)<\/(?:span|div)>/.exec(m[1])?.[1] ?? "",
-    ).trim();
-    out.push({ label, word, body: text(m[1]) });
+  for (const m of html.matchAll(/<li class="rp-fact"[^>]*>([\s\S]*?)<\/li>/g)) {
+    const part = (name) =>
+      text(new RegExp(`class="rp-fact-${name}"[^>]*>([\\s\\S]*?)</(?:span|b)>`).exec(m[1])?.[1] ?? "").trim();
+    out.push({ label: part("label"), word: part("value"), body: text(m[1]) });
   }
   return out;
 }
@@ -210,16 +205,19 @@ if (existsSync(areaDir)) {
     const embed = read(`area/${id}/embed/index.html`) ?? "";
     const report = read(`area/${id}/report/index.html`) ?? "";
     for (const [where, html] of [
-      ["page", page],
       ["embed", embed],
+      ["report", report],
     ]) {
-      for (const t of tiles(html)) {
+      const lines = tiles(html);
+      if (html && !forwardPage.test(html) && !lines.length) fail(`area/${id} ${where}: no fact lines found`);
+      for (const t of lines) {
+        // Home burglary and theft from cars are two figures, never one line.
+        if (/burglary and theft/i.test(t.label)) fail(`area/${id} ${where}: one line for two crimes`);
+        if (/^\d cases?$/.test(t.word) && /×|(Higher|Lower|higher|lower) than/.test(t.body))
+          fail(`area/${id} ${where}: a multiple or rank on ${t.word}: ${t.body.slice(0, 160)}`);
         if (!BELOW.test(t.word)) continue;
         if (ratiosIn(t.body).some((r) => r >= 1.25))
           fail(`area/${id} ${where}: "${t.word}" beside a ratio of 1,25× or more: ${t.body.slice(0, 160)}`);
-        const b = /home burglary ([\d ]+(?:,\d)?)×/.exec(t.body);
-        if (b && Number(b[1].replace(/ /g, "").replace(",", ".")) >= 1)
-          fail(`area/${id} ${where}: break-ins "${t.word}" beside home burglary at or above the SA rate`);
       }
     }
     // Sprint 2, F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped nearby.
@@ -233,23 +231,31 @@ if (existsSync(areaDir)) {
           `area/${id}/report: "Clinics and hospitals 0" beside a clinic mapped ${near} km away, unexplained`,
         );
     }
-    // F3: the trend chart's caption starts at the first year it draws, never over empty years.
+    // F3: the yearly table starts at the first year with cases, never over empty years or the zeros SAPS gives
+    // for years before the station opened.
     const cap = /Serious crime (?:per 100 000 residents|cases) a year, (\d{4}\/\d{2}) to/.exec(text(page));
     if (cap && st?.series) {
-      const first = metaYears[st.series.findIndex((v) => v !== null)];
+      const first = metaYears[st.series.findIndex((v) => v !== null && v > 0)];
       if (first && cap[1] !== first)
         fail(`area/${id}: trend caption starts ${cap[1]}, the first figure is ${first}`);
     }
     // The visitor caveat travels with the area: the embed carries it wherever the page does.
     if (/data-visitor/.test(page) && !/data-visitor/.test(embed))
       fail(`area/${id}/embed: the page carries the visitor caveat but the embed does not`);
-    if (embed && /score-word/.test(embed) && /Nationally:/.test(page) && !/Nationally:/.test(text(embed)))
-      fail(`area/${id}/embed: no "Nationally:" line beside the crime ratings`);
+    for (const t of [...tiles(embed), ...tiles(report)])
+      if (
+        t.label === "Violent crime" &&
+        /SA rate/.test(t.word) &&
+        !/(fifth|half|middle) of precincts/.test(t.body)
+      )
+        fail(`area/${id}: violent crime "${t.word}" without where it falls among precincts`);
     // The schools gate: a withheld schools rating is never undercut by a pass-rate comparison.
     const all = text(page) + text(report);
     if (
-      /high schools have public matric \(NSC\) results/.test(all) &&
-      /(above|below|about the same as) the national \d+%/.test(all)
+      /Public matric \(NSC\) results exist for/.test(all) &&
+      /(above|below|about the same as) the national \d+%|South Africa: \d+%|Across South Africa \d+% passed/.test(
+        all,
+      )
     )
       fail(`area/${id}: schools are not rated, yet a sentence compares the pass rate with the national one`);
   }
@@ -317,7 +323,7 @@ const mm =
 if (/Peak:? [^.]{0,30}1 ?379/.test(mm)) fail('mmametlake: still shows "Peak 1 379"');
 
 const hd = text(read("area/honeydew/index.html") ?? "");
-if (/fell about [\d,]+% a year from 2016\/17|Improving: fell/.test(hd))
+if (/fell about [\d,]+% a year from 2016\/17|(Improving|Falling): fell/.test(hd))
   fail("honeydew: still shows a fall measured from before Cosmo City opened");
 
 const bramley = text(read("area/bramley/report/index.html") ?? "");
@@ -329,7 +335,7 @@ if (bramleyReport && !/data-clinic-outside/.test(bramleyReport))
   fail("bramley report: no line reconciling 0 mapped clinics with the nearest clinic (F1)");
 for (const id of ["bramley", "sea-point", "sandton"]) {
   const r = read(`area/${id}/report/index.html`);
-  if (r && (/, change<\/th>/.test(r) || !/<th class="r">[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
+  if (r && (/, change<\/th>/.test(r) || !/<th[^>]* class="r"[^>]*>[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
     fail(`${id} report: a partial-year change column without its comparison window`);
 }
 

@@ -38,7 +38,9 @@ export function areaProfile(id: string): AreaProfile {
   const s = getStation(id);
   const meta = getMeta();
   const card = getScorecard(id);
-  const from = firstWithData(s.series);
+  // The years before a station opened are zeros in the source: no figure, not no crime.
+  const opened = s.series.findIndex((v) => v !== null && v > 0);
+  const from = Math.max(opened, firstWithData(s.series));
   const p = meta.partial;
   const change = s.partial?.change;
   return {
@@ -74,7 +76,7 @@ export function areaProfile(id: string): AreaProfile {
           .filter((c) => c.group === key)
           .flatMap((c): ProfileRow[] => {
             const x = s.categories.find((y) => y.key === c.key);
-            return x ? [[c.label, x.prev, x.count]] : [];
+            return x ? [[c.label, s.total_prev === 0 ? null : x.prev, x.count]] : [];
           }),
       }))
       .filter((g) => g.rows.length > 0 && card.status.status !== "no_data"),

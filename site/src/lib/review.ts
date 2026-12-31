@@ -13,6 +13,8 @@ export const reviewMap = {
   vector: () => ({ tiles: ["zrtiles://{z}/{x}/{y}"], minzoom: 0, maxzoom: 14 }),
   terrain: () => `pmtiles://${url("rc/terrain.pmtiles")}`,
   glyphs: "zrglyph://{fontstack}/{range}.pbf",
+  /** Aerial photos of a few places only (scripts/review/photo.mjs). */
+  photo: "zrphoto://{z}/{x}/{y}",
   /** Natural Earth sea outside the basemap's extract (scripts/review/ocean.py). */
   ocean: () => url("rc/ocean.json"),
 };
@@ -161,6 +163,27 @@ export async function registerReviewProtocols(ml: typeof import("maplibre-gl")):
     }
     return g;
   }
+
+  // Photos are sharp only around the example spots: elsewhere a tile is cut from the closest one above it.
+  ml.addProtocol("zrphoto", async (params) => {
+    const [z, x, y] = params.url.slice("zrphoto://".length).split("/").map(Number) as [
+      number,
+      number,
+      number,
+    ];
+    for (let up = 0; up <= z; up++) {
+      const s = 2 ** up;
+      const res = await fetch(url(`rc/photo/${z - up}/${Math.floor(x / s)}/${Math.floor(y / s)}.jpg`));
+      if (!res.ok) continue;
+      if (!up) return { data: await res.arrayBuffer() };
+      const side = 256 / s;
+      const canvas = new OffscreenCanvas(256, 256);
+      const img = await createImageBitmap(await res.blob());
+      canvas.getContext("2d")!.drawImage(img, (x % s) * side, (y % s) * side, side, side, 0, 0, 256, 256);
+      return { data: await (await canvas.convertToBlob()).arrayBuffer() };
+    }
+    return { data: new ArrayBuffer(0) };
+  });
 
   ml.addProtocol("zrglyph", async (params) => {
     const m = /^zrglyph:\/\/([^/]+)\/(\d+-\d+)\.pbf$/.exec(params.url);

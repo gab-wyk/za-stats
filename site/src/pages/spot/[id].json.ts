@@ -5,7 +5,7 @@ import { glanceTiles } from "../../lib/glance";
 import { getScorecard } from "../../lib/scores";
 import { areaTopics, type KeyNum } from "../../lib/topics";
 import { monthLabel, num } from "../../lib/format";
-import { residentsWhere } from "../../lib/living";
+import { groundOf } from "../../lib/living";
 
 /**
  * Everything the map's panel shows for the police precinct a spot falls in, one small file each
@@ -22,7 +22,8 @@ function fig(k: KeyNum) {
   const standsAt = k.dist && k.v !== null && k.v !== undefined ? standing(k.dist, k.v) : null;
   return {
     value: k.value,
-    label: k.label,
+    label: k.what ?? k.label,
+    ...(k.what && k.where ? { where: k.where } : {}),
     ...(k.note ? { note: k.note } : {}),
     ...(standsAt ? { standing: standsAt.text } : {}),
   };
@@ -34,7 +35,7 @@ const sentence = (t: string | null) => (t && !/[.!?]$/.test(t) ? `${t}.` : t);
 function schoolNote(id: string, tile: string | null): string | null {
   const national = getMeta().area?.schools?.national_pass;
   return getScorecard(id).schools && national
-    ? `Nationally ${num(national, 0)}% passed. A pass rate counts passes, not marks.`
+    ? `Across South Africa ${num(national, 0)}% passed. A pass rate counts passes, not marks.`
     : sentence(tile);
 }
 
@@ -44,7 +45,7 @@ function water(s: ReturnType<typeof getStation>) {
   const wq = s.municipality?.water_quality;
   return {
     cuts: r?.water_cut_48h ?? null,
-    where: r ? residentsWhere(r).replace(/^the /, "") : null,
+    where: r ? groundOf(r) : null,
     quality: wq?.blue ?? null,
     qualityYear: getMeta().area?.water_quality?.blue_year ?? null,
   };
@@ -74,6 +75,7 @@ export const GET: APIRoute = ({ params }) => {
     tiles,
     crime: {
       lede: t.safetyLede,
+      visitors: t.visitorsLede,
       nums: t.safetyNums.map(fig),
       ratios: t.ratioRows.map((r) => ({
         key: r.key,
@@ -81,6 +83,8 @@ export const GET: APIRoute = ({ params }) => {
         ratio: r.ratio,
         count: r.count,
         few: r.few,
+        change: r.change,
+        rank: r.rank,
       })),
       to: t.dataTo,
       year: meta.latest_year,

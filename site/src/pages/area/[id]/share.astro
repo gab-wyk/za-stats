@@ -9,12 +9,12 @@ import "../../../styles/paper.css";
 import Logo from "../../../components/Logo.astro";
 import { getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel } from "../../../lib/format";
-import { glanceTiles } from "../../../lib/glance";
+import { facts } from "../../../lib/glance";
 import { hasOutline } from "../../../lib/geodata";
-import { districtLabel } from "../../../lib/scale";
+import { districtLabel, ratioText } from "../../../lib/scale";
 import { getScorecard } from "../../../lib/scores";
 import { url } from "../../../lib/paths";
-import { CRIME_FILLS } from "../../../lib/palette";
+import { CRIME_FILLS, NO_FIGURE } from "../../../lib/palette";
 
 export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
@@ -24,10 +24,22 @@ const s = getStation(id);
 const card = getScorecard(id);
 const meta = getMeta();
 const noData = s.data_status === "no_data";
-// A precinct SAPS publishes nothing for shows what else we know, not three "No SAPS figures" rows.
-const tiles = glanceTiles(s, card)
-  .filter((t) => !noData || t.level !== undefined)
-  .slice(0, 3);
+// A precinct SAPS publishes nothing for says so in a sentence, not in a row.
+const SHOWN = ["violent", "burglary-residential", "theft-from-motor-vehicle", "schools"];
+const lead = card.violent?.headline;
+// No notes here, so the violent line names the crime an "About" reading may not hide, with its unit.
+const rows = noData
+  ? []
+  : facts(s, card)
+      .filter((f) => SHOWN.includes(f.key))
+      .map((f) =>
+        f.key === "violent" && lead
+          ? {
+              ...f,
+              but: `${lead.label[0]!.toUpperCase()}${lead.label.slice(1)} ${ratioText(lead.ratio)} SA rate`,
+            }
+          : { ...f, but: "" },
+      );
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
 ---
 
@@ -39,18 +51,21 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
     <title>{s.name}</title>
   </head>
   <body>
-    <div class="og">
+    <div class:list={["og", { "is-long": s.name.length > 20 || /\S{13}/.test(s.name) }]}>
       <div>
         <h1>{s.name}</h1>
         <p class="og-where">
           {districtLabel(s.district)}, {s.province}
         </p>
         {noData && <p class="og-where">SAPS publishes no crime figures for this police precinct.</p>}
-        <ul hidden={tiles.length === 0}>
-          {tiles.map((t) => (
-            <li class={`tone-${t.tone}`}>
-              <span>{t.label}</span>
-              <b>{t.word}</b>
+        <ul hidden={rows.length === 0}>
+          {rows.map((f) => (
+            <li>
+              <span>
+                {f.label}
+                {f.but && <small>{f.but}</small>}
+              </span>
+              <b>{f.value}</b>
             </li>
           ))}
         </ul>
@@ -59,13 +74,17 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
         {hasOutline(id) && !noData ? (
           <figure>
             <img src={url(`geo/crime/${id}.svg`)} alt="" />
-            <p class="og-key">
-              Violent crime: less
+            <figcaption class="og-key">
+              <span>Violent crime per resident, {meta.latest_year}</span>
+              Lowest fifth
               {CRIME_FILLS.map((c) => (
                 <i style={`background:${c}`} />
               ))}
-              more
-            </p>
+              Highest fifth
+              <span>
+                <i style={`background:${NO_FIGURE}`} /> No figure
+              </span>
+            </figcaption>
           </figure>
         ) : (
           <span />
@@ -74,7 +93,7 @@ const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_
           <Logo />
           <span>
             za-stats
-            <small>Crime data to {dataTo}. Free, from official data.</small>
+            <small>{!noData && `Crime figures to ${dataTo}. `}Free, from official sources</small>
           </span>
         </div>
       </div>

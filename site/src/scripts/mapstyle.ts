@@ -5,16 +5,16 @@
  * It is built as a "sandwich" around the data, the way thematic cartographers
  * layer a choropleth:
  *
- *   paper, land cover          (only seen outside the areas: sea, Lesotho, neighbours)
- *   ── slot "data-fill"        area colours
+ *   paper, land cover
+ *   aerial photo               the other base map, in place of all but the sea
+ *   ── slot "data-fill"        one colouring: crime, people or lights
  *   relief (hillshade)         terrain shows through the colours
  *   water                      clips the colours to the coast, dams and rivers
  *   buildings (z14+)
- *   ── slot "data-lines"       area outlines
  *   roads, railways            reference on top of the colours, white with a dark casing
- *   province and national borders
- *   ── slot "data-top"         hover, selection, focus mask
+ *   ── slot "data-top"         official borders, the veil, the outline a figure covers, the route
  *   labels                     places, roads, water, all with halos
+ *   our own places and pins    on top of everything
  *
  * Layer ids that start with "slot-" are invisible markers: insert data layers
  * with map.addLayer(layer, "slot-…").
@@ -24,11 +24,15 @@ import { BASEMAP } from "../lib/palette";
 import { REVIEW_COPY, reviewMap } from "../lib/review";
 
 export const SLOT_FILL = "slot-data-fill";
-export const SLOT_LINES = "slot-data-lines";
 export const SLOT_TOP = "slot-data-top";
 
 const TILES = "https://tiles.openfreemap.org/planet";
 const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
+/**
+ * South Africa's official aerial photos, 25 cm a pixel (Chief Directorate: National Geo-spatial Information),
+ * served by OpenStreetMap South Africa. They cover the country only: past its edge the pictures are black.
+ */
+const PHOTO = "https://aerial.openstreetmap.org.za/ngi-aerial/{z}/{x}/{y}.jpg";
 const TERRAIN = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 
 export const FONT = ["Noto Sans Regular"];
@@ -43,6 +47,20 @@ const NAME: ExpressionSpecification = [
   ["get", "name:latin"],
   ["get", "name"],
 ];
+
+/** A straight ramp over zoom, [zoom, value, zoom, value, ...], and its value at one zoom (for a key). */
+export function byZoom(stops: number[]): ExpressionSpecification {
+  return ["interpolate", ["linear"], ["zoom"], ...stops] as ExpressionSpecification;
+}
+export function atZoom(stops: number[], z: number): number {
+  for (let i = 0; i < stops.length; i += 2) {
+    if (z > stops[i]!) continue;
+    if (!i) return stops[1]!;
+    const f = (z - stops[i - 2]!) / (stops[i]! - stops[i - 2]!);
+    return stops[i - 1]! + (stops[i + 1]! - stops[i - 1]!) * f;
+  }
+  return stops[stops.length - 1]!;
+}
 
 /** Exponential zoom ramp for line widths: [zoom, px, zoom, px, ...]. */
 function zw(...stops: number[]): ExpressionSpecification {
@@ -142,6 +160,8 @@ export function buildStyle(p: Palette): StyleSpecification {
       "source-layer": "park",
       paint: { "fill-color": p.wood, "fill-opacity": 0.6 },
     },
+    // The other base map, off until it is asked for. Over the land, under the sea and the wash outside the country.
+    { id: "photo", type: "raster", source: "photo", layout: { visibility: "none" } },
     slot(SLOT_FILL),
     {
       id: "relief",
@@ -153,7 +173,7 @@ export function buildStyle(p: Palette): StyleSpecification {
         "hillshade-highlight-color": p.highlight,
         "hillshade-accent-color": p.shadow,
         "hillshade-illumination-direction": 315,
-        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 4, 0.42, 8, 0.32, 11, 0.2, 14, 0.12],
+        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 4, 0.42, 8, 0.26, 11, 0.18, 14, 0.12],
       },
     },
     {
@@ -208,7 +228,6 @@ export function buildStyle(p: Palette): StyleSpecification {
         "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 1],
       },
     },
-    slot(SLOT_LINES),
     ...roadLayers(p),
     {
       id: "rail",
@@ -216,7 +235,13 @@ export function buildStyle(p: Palette): StyleSpecification {
       source: "omt",
       "source-layer": "transportation",
       minzoom: 10,
-      filter: ["all", classIs("rail"), ["!=", ["get", "brunnel"], "tunnel"]],
+      // Through lines only: the tracks of a yard, one by one, make a dark mass.
+      filter: [
+        "all",
+        classIs("rail"),
+        ["!=", ["get", "brunnel"], "tunnel"],
+        ["!", ["in", ["coalesce", ["get", "service"], ""], ["literal", ["yard", "siding", "crossover"]]]],
+      ],
       paint: {
         "line-color": p.rail,
         "line-width": zw(10, 0.6, 16, 1.8),
@@ -308,7 +333,7 @@ export function buildStyle(p: Palette): StyleSpecification {
         "text-rotation-alignment": "map",
         "text-pitch-alignment": "viewport",
       },
-      paint: { "text-color": p.text2, "text-halo-color": p.halo, "text-halo-width": 1.4 },
+      paint: { "text-color": p.text2, "text-halo-color": p.halo, "text-halo-width": 1.6 },
     },
     {
       id: "label-road-shield",
@@ -323,7 +348,7 @@ export function buildStyle(p: Palette): StyleSpecification {
         "symbol-spacing": 400,
         "text-field": ["get", "ref"],
         "text-font": FONT_BOLD,
-        "text-size": 9.5,
+        "text-size": 10,
         "text-rotation-alignment": "viewport",
         "text-padding": 20,
       },
@@ -339,7 +364,7 @@ export function buildStyle(p: Palette): StyleSpecification {
       layout: {
         "text-field": NAME,
         "text-font": FONT_BOLD,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 11, 9.5, 15, 12],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 12],
         "text-transform": "uppercase",
         "text-letter-spacing": 0.12,
         "text-max-width": 7,
@@ -461,6 +486,13 @@ export function buildStyle(p: Palette): StyleSpecification {
         maxzoom: REVIEW_COPY ? 8 : 12,
         attribution:
           'Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen, AWS</a>',
+      },
+      photo: {
+        type: "raster",
+        tiles: [REVIEW_COPY ? reviewMap.photo : PHOTO],
+        tileSize: 256,
+        maxzoom: 20,
+        bounds: [16.3, -34.95, 33, -22.05],
       },
       ...(REVIEW_COPY ? { rcocean: { type: "geojson", data: reviewMap.ocean() } } : {}),
     },

@@ -38,8 +38,7 @@ const ALLOWED = {
   "font-size": /^var\(--(?:t[1-5]|chart|chart-name)\)$/,
   "font-weight": /^var\(--(?:regular|bold)\)$/,
   "border-radius": /^(?:(?:0|var\(--radius\))(?: |$))+$|^var\(--circle\)$/,
-  // The second form is a row's hover shade running to the panel's edge, not a shadow.
-  "box-shadow": /^(?:none|var\(--shadow\)|(?:[^,]* 0 var\(--fill\)(?:, |$))+)$/,
+  "box-shadow": /^(?:none|var\(--shadow\))$/,
   "text-shadow": /^none$/,
 };
 const NEVER = {
@@ -49,6 +48,10 @@ const NEVER = {
   "letter-spacing": "set in system.css",
   "backdrop-filter": "no glass",
 };
+
+/** Every token used, and every one set, to find those that are gone but still asked for. */
+const used = new Map();
+const set = new Set();
 
 for (const path of files) {
   const file = relative(src, path).replaceAll("\\", "/");
@@ -61,6 +64,22 @@ for (const path of files) {
   if (file.endsWith(".astro"))
     for (const m of text.matchAll(/<style\b|style="[^"]*(?:font|color|radius|shadow)[^"]*"/g))
       say(file, text, m.index, "styles belong in src/styles");
+
+  for (const m of text.matchAll(/var\((--[\w-]+)/g))
+    used.set(m[1], () => say(file, text, m.index, `${m[1]} is not a token`));
+  for (const m of text.matchAll(/(--[\w-]+)["'`]?\s*[:,]/g)) set.add(m[1]);
+
+  // Buttons and fields are grey fills: no outline, except the transparent one high-contrast modes draw.
+  if (css)
+    for (const m of text.matchAll(/([^{}]*\.(?:btn|field)\b[^{}]*)\{([^{}]*)\}/g))
+      for (const b of m[2].matchAll(/\bborder(?:-color|-width|-style)?\s*:\s*([^;]+)/g))
+        if (!/^0$|\btransparent$/.test(b[1].trim()))
+          say(
+            file,
+            text,
+            m.index + m[0].indexOf(m[2]) + b.index,
+            `border: ${b[1].trim()} outlines a control`,
+          );
 
   if (!css || file === SYSTEM) continue;
   for (const m of text.matchAll(/([\w-]+)\s*:\s*([^;{}]+);/g)) {
@@ -77,6 +96,8 @@ for (const path of files) {
   }
 }
 
+for (const [name, report] of used) if (!set.has(name)) report();
+
 // The two homes of colour hold some of the same ones: they must agree.
 const system = readFileSync(join(src, SYSTEM), "utf8");
 const palette = readFileSync(join(src, PALETTE), "utf8");
@@ -89,7 +110,6 @@ for (const [a, b] of [
   ["ink", "INK"],
   ["ink-2", "INK_2"],
   ["white", "WHITE"],
-  ["line", "NO_FIGURE"],
   ["ramp-crime", "CRIME_FILLS"],
 ])
   if (token(a) !== constant(b)) hits.push(`--${a} (${token(a)}) and ${b} (${constant(b)}) differ`);

@@ -74,15 +74,15 @@ const jsonLd = {
 };
 
 const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
+  { title: "Getting around", lede: t.livingLede, nums: t.livingNums },
   {
     title: "Schools",
-    lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
+    lede: s.schools ? schoolSummary(s.schools, meta.area?.schools) : "",
     nums: t.schoolFigs,
   },
-  { title: "Getting around", lede: t.livingLede, nums: t.livingNums },
   { title: "Water and sewage", lede: t.svcLede, nums: t.svcNums },
   { title: "Air, flood and climate", lede: t.envLede, nums: t.envNums },
-  { title: `Council: ${t.muniName}`, lede: t.councilLede, nums: t.councilNums },
+  { title: t.muniName ? `Council: ${t.muniName}` : "Council", lede: t.councilLede, nums: t.councilNums },
 ].filter((x) => x.lede || x.nums.length);
 ---
 
@@ -106,7 +106,7 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
       {spot.lat === null && (
         <p>No official outline or location is published for this precinct, so it is not on the map.</p>
       )}
-      <p>{verdictText}</p>
+      <p>{card.visitor ? verdict(s, card, ["visitors"]) : verdictText}</p>
       {p.places.length > 0 && <p>Takes in {p.places.join(", ")}.</p>}
       {s.aliases.length > 0 && <p>Formerly {s.aliases.map(titleCase).join(", ")}.</p>}
       {neighbour && (
@@ -120,18 +120,16 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
 
       {(!noData || t.safetyNums.length > 0 || p.years.length > 0) && <h2>Recorded crime</h2>}
       {!noData && <p>{t.safetyLede}</p>}
-      {t.safetyNums.length > 0 && <KeyFigures items={t.safetyNums} />}
-      {t.ratioRows.length > 0 && (
-        <RatioBars
-          name={s.name}
-          rows={t.ratioRows}
-          caption={`Per resident in ${meta.latest_year}, against the SA rate`}
-        />
+      {t.ratioRows.length > 0 ? (
+        <RatioBars rows={t.ratioRows} caption={`Per resident, against the SA rate, ${meta.latest_year}`} />
+      ) : (
+        t.safetyNums.length > 0 && <KeyFigures items={t.safetyNums} />
       )}
       {p.years.length > 0 && (
         <table>
           <caption>
-            Serious crime cases a year, {p.years[0]?.year} to {p.latest}
+            Serious crime cases a year, {p.years.length > 1 ? `${p.years[0]!.year} to ` : ""}
+            {p.latest}
           </caption>
           <tbody>
             {p.years.map((y) => (
@@ -191,9 +189,10 @@ const topics: { title: string; lede: string; nums: KeyNum[] }[] = [
         </>
       )}
       <p>
-        <a href={`${areaUrl(id)}report/`}>Printable summary</a>. Crime figures to{" "}
-        {meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year}, for the whole {s.name} police
-        precinct in {districtLabel(s.district)}. <a href={url("about/")}>About the data</a>.
+        <a href={`${areaUrl(id)}report/`}>Printable summary</a>.{" "}
+        {!noData &&
+          `Crime figures to ${meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year}, for the whole ${s.name} police precinct in ${districtLabel(s.district)}. `}
+        <a href={url("about/")}>About the data</a>.
       </p>
     </div>
   </MapApp>

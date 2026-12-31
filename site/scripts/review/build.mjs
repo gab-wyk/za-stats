@@ -263,8 +263,13 @@ packed.push(["rc/gazetteer.json", gazFile]);
 // --- pack ---
 // The basemap, relief and fonts first: they rarely change, so their chunks keep the same bytes from
 // one build to the next and a republish only has to send the chunks after them.
+// The photos last, so that adding them moves nothing else.
+if (existsSync(join(ASSETS, "photo")))
+  for (const f of walk(join(ASSETS, "photo")))
+    packed.push([`rc/photo/${relative(join(ASSETS, "photo"), f).split("\\").join("/")}`, f]);
 const still = (p) => /^rc\/(basemap|terrain)\.pmtiles$|^rc\/fonts\//.test(p);
-packed.sort((a, b) => Number(still(b[0])) - Number(still(a[0])));
+const turn = (p) => (still(p) ? 0 : p.startsWith("rc/photo/") ? 2 : 1);
+packed.sort((a, b) => turn(a[0]) - turn(b[0]));
 const files = {};
 let at = 0;
 const bufs = [];

@@ -109,10 +109,10 @@ MIX_KEYS: list[str] = [
     "shoplifting",
 ]
 FACTORS: list[dict[str, str]] = [
-    {"key": "log_density", "label": "Population density", "unit": "people per km², log"},
-    {"key": "light", "label": "Night-time light", "unit": "mean radiance within 5 km, log"},
+    {"key": "log_density", "label": "People per km²", "unit": "Census 2022, log"},
+    {"key": "light", "label": "Night lights", "unit": "mean radiance within 5 km, log"},
     {"key": "lit_share", "label": "Lit land near the main centre", "unit": "share of land lit within 1 km"},
-    {"key": "amenities_km2", "label": "Amenities per km²", "unit": "mapped places per km², log"},
+    {"key": "amenities_km2", "label": "Mapped places per km²", "unit": "OpenStreetMap, log"},
     {
         "key": "matric",
         "label": "Adults with matric or more (municipality)",
@@ -125,10 +125,10 @@ FACTORS: list[dict[str, str]] = [
     },
 ]
 CORR_FACTORS: list[dict[str, str]] = [
-    {"key": "density", "label": "Population density"},
-    {"key": "light", "label": "Night-time light"},
+    {"key": "density", "label": "People per km²"},
+    {"key": "light", "label": "Night lights"},
     {"key": "lit_share", "label": "Lit land near the main centre"},
-    {"key": "amenities_km2", "label": "Amenities per km²"},
+    {"key": "amenities_km2", "label": "Mapped places per km²"},
     {"key": "food_km2", "label": "Food shops per km²"},
     {"key": "transport_km2", "label": "Transport stops per km²"},
     {"key": "matric", "label": "Adults with matric or more (municipality)"},

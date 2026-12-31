@@ -19,6 +19,8 @@ const outside = [
   "https://tiles.openfreemap.org",
   "https://nominatim.openstreetmap.org",
   "https://s3.amazonaws.com",
+  // Aerial photos, when the reader picks them as the base map.
+  "https://aerial.openstreetmap.org.za",
   // Live routes from a picked spot (walking to a place, driving to the nearest job centre):
   // FOSSGIS's public OSRM servers on OpenStreetMap roads, src/scripts/routing.ts.
   "https://routing.openstreetmap.de",

@@ -20,7 +20,10 @@ describe("F2 theft-from-cars note: the rule", () => {
   // Point, Durban: theft from cars 9.9x, murder 2.5x, home burglary 0.4x. Contrast 3.98 < 4: no caveat.
   const point = [r("theft-from-motor-vehicle", 9.9), r("murder", 2.49), r("burglary-residential", 0.41)];
   it("applies to a town centre that misses the visitor caveat", () => {
-    expect(carNote({ ...base, ratios: point })).toEqual({ ratio: 9.9, resident: 2.49 });
+    expect(carNote({ ...base, ratios: point })).toEqual({ ratio: 9.9, against: [point[1]] });
+    // Under 10 cases a crime is not among those measured.
+    const few = [point[0]!, r("murder", 2.49, 9)];
+    expect(carNote({ ...base, ratios: few })).toEqual({ ratio: 9.9, against: [] });
   });
   it("never applies where the visitor caveat already does, below 5x, on few cases, or where another crime is higher", () => {
     expect(carNote({ ...base, ratios: [r("theft-from-motor-vehicle", 35), r("murder", 0.4)] })).toBeNull();
@@ -60,17 +63,15 @@ describe("F6 murder on one basis", () => {
       commute: null,
       council: null,
     }) as unknown as VerdictFacts;
-  it("sets a small count against the count the national rate implies, never against a rate", () => {
-    const v = writeVerdict(facts(1, 2.1)).replace(/[\u00a0\u202f]/g, " ");
-    expect(v).toMatch(
-      /1 murder was recorded in [^.]* in 2025\/26, where the national rate of 37 per 100 000 residents would mean about 20 for its 54 000 residents/,
-    );
-    expect(v).not.toMatch(/case[^.]*against 37 per 100 000/);
+  it("compares nothing under 10 cases, not even with the count the SA rate implies", () => {
+    expect(writeVerdict(facts(1, 2.1))).toMatch(/yet\. 1 murder was recorded in Testville in 2025\/26\.$/);
+    expect(writeVerdict(facts(0, 0))).toMatch(/yet\. No murders were recorded in Testville in 2025\/26\.$/);
+    expect(writeVerdict(facts(9, 80))).not.toMatch(/SA rate|×/);
+    // Beside the rows, which give the count: nothing.
+    expect(writeVerdict(facts(1, 2.1), ["rates"])).toMatch(/yet\.$/);
   });
-  it("does the same where none were recorded", () => {
-    expect(writeVerdict(facts(0, 0)).replace(/[\u00a0\u202f]/g, " ")).toMatch(
-      /No murders were recorded[^.]*would mean about 20/,
-    );
+  it("gives the multiple from 10 cases", () => {
+    expect(writeVerdict(facts(10, 14.9))).toMatch(/Murder in Testville is 0,4× the SA rate \(10 cases/);
   });
 });
 

@@ -1,4 +1,5 @@
 /** Questions people search for about an area, answered only from figures we publish. */
+import { AUDIT_WORDS } from "./audit";
 import { finYear, lowerText, num, partyName } from "./format";
 import type { Scorecard } from "./scores";
 import type { AreaMeta, Station } from "./types";
@@ -28,18 +29,18 @@ export function areaFaq(
   if (c.status.status === "no_data") {
     out.push({
       q: `How much crime is recorded in ${s.name}?`,
-      a: `SAPS publishes no crime figures for ${s.name}, so we can't say. The station's figures are blank or zero every year, which usually means it was merged with a neighbouring station or renamed. Ask the local community policing forum, and check the streets you care about in person.`,
+      a: `SAPS publishes no crime figures for ${s.name}, so there is nothing to compare. The station’s figures are blank or zero every year, which usually means it was merged with a neighbouring station or renamed. Ask the local community policing forum, and check the streets you care about in person.`,
     });
   } else if (c.status.status === "too_small") {
     out.push({
       q: `How much crime is recorded in ${s.name}?`,
-      a: `Too few people live in ${s.name} to rate crime per resident fairly: one or two cases would swing any rate. The area page lists the cases SAPS recorded. Check the streets you care about in person.`,
+      a: `Too few people live in ${s.name} to rate crime per resident fairly: one or two cases would swing any rate. Its page lists the cases SAPS recorded. Check the streets you care about in person.`,
     });
   } else if (c.violent || c.property) {
     const bits: string[] = [];
     if (c.violent)
       bits.push(
-        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${lowerText(c.violent.word.charAt(0))}${c.violent.word.slice(1).replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 the SA rate")}. ${c.violent.note}. Per resident, ${lowerText(crimeShare(c.violent.pct, "the country's rated areas"))}.`,
+        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${lowerText(c.violent.word.charAt(0))}${c.violent.word.slice(1).replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 the SA rate")}. ${c.violent.note}. Per resident, ${lowerText(crimeShare(c.violent.pct, "the country’s rated precincts"))}.`,
       );
     if (c.property)
       bits.push(
@@ -48,7 +49,7 @@ export function areaFaq(
     if (c.direction) bits.push(c.direction.detail);
     if (c.visitor) bits.push(visitorText(s.name, c.visitor));
     bits.push(
-      `Figures are SAPS crime statistics to ${latestYear}, for the police precinct that covers ${s.name}. No area is risk-free; check streets you care about in person.`,
+      `Figures are SAPS crime statistics to ${latestYear}, for the police precinct that covers ${s.name}. No place is free of risk; check streets you care about in person.`,
     );
     out.push({ q: `How much crime is recorded in ${s.name}?`, a: bits.join(" ") });
   }
@@ -57,7 +58,7 @@ export function areaFaq(
   const pop = s.area?.population;
   if (pop)
     life.push(
-      `About ${num(pop < 1000 ? Math.max(10, Math.round(pop / 10) * 10) : Math.round(pop / 100) * 100)} people live in the ${s.name} area${s.area?.density ? ` (${num(s.area.density)} per km²)` : ""}.`,
+      `About ${num(pop < 1000 ? Math.max(10, Math.round(pop / 10) * 10) : Math.round(pop / 100) * 100)} people live in the ${s.name} precinct${s.area?.density ? ` (${num(s.area.density)} per km²)` : ""}.`,
     );
   if (c.convenience && s.amenities) {
     const get = (k: string) => s.amenities?.counts.find((x) => x.key === k);
@@ -65,15 +66,15 @@ export function areaFaq(
     const health = get("health");
     const transport = get("transport");
     life.push(
-      `Everyday places are ${lowerText(c.convenience.word)} for South Africa: OpenStreetMap shows ${num(food?.in_area ?? 0)} food shops, ${num(health?.in_area ?? 0)} health facilities (clinics, hospitals, doctors) and ${num(transport?.in_area ?? 0)} transport stops inside it.`,
+      `OpenStreetMap shows ${num(food?.in_area ?? 0)} food shops, ${num(health?.in_area ?? 0)} health facilities (clinics, hospitals, doctors) and ${num(transport?.in_area ?? 0)} transport stops inside it.`,
     );
   }
   if (life.length) out.push({ q: `What is it like to live in ${s.name}?`, a: life.join(" ") });
 
   if (placeNames.length)
     out.push({
-      q: `Which suburbs and towns are in the ${s.name} area?`,
-      a: `${listed(placeNames.slice(0, 12))}${placeNames.length > 12 ? ` and ${placeNames.length - 12} more` : ""}. The area follows the ${s.name} police precinct boundary.`,
+      q: `Which suburbs and towns are in the ${s.name} precinct?`,
+      a: `${listed(placeNames.slice(0, 12))}${placeNames.length > 12 ? ` and ${placeNames.length - 12} more` : ""}. These are the suburbs and towns inside the ${s.name} police precinct.`,
     });
 
   if (s.schools) {
@@ -85,7 +86,8 @@ export function areaFaq(
     out.push({
       q: `What are the schools like in ${s.name}?`,
       a:
-        schoolSummary(s.name, s.schools, areaMeta?.schools) +
+        `${s.name} has ${num(s.schools.count)} ${s.schools.count === 1 ? "school" : "schools"}. ` +
+        schoolSummary(s.schools, areaMeta?.schools) +
         (top.length ? ` Highest matric pass rates: ${listed(top)}.` : "") +
         " Source: Department of Basic Education.",
     });
@@ -105,12 +107,14 @@ export function areaFaq(
     const bits: string[] = [];
     if (s.municipality?.name) bits.push(`${s.name} falls under ${s.municipality.name}.`);
     if (audit)
-      bits.push(`Its ${finYear(audit.year)} audit by the Auditor-General: ${lowerText(audit.label)}.`);
+      bits.push(
+        `The Auditor-General’s opinion on its accounts for ${finYear(audit.year)}: ${AUDIT_WORDS[audit.code]?.opinion ?? lowerText(audit.label)}.`,
+      );
     const fin = s.municipality?.finance;
     const collected = validCollection(fin);
     if (collected !== null)
       bits.push(
-        `In ${fin!.year} it collected ${num(collected, 0)}% of what it billed for rates and services${fin!.cash_months !== null ? ` and held ${num(fin!.cash_months, 1)} months of cash` : ""}.`,
+        `${fin!.year ? `In ${finYear(fin!.year)} it` : "It"} collected ${num(collected, 0)}% of what it billed for rates and services${fin!.cash_months !== null ? ` and held ${num(fin!.cash_months, 1)} months of cash` : ""}.`,
       );
     const water = s.municipality?.services?.find((v) => v.key === "piped_water");
     const power = s.municipality?.services?.find((v) => v.key === "electricity");

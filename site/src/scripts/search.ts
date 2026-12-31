@@ -77,7 +77,7 @@ export function initSearch({ onHit, onSpot, isElsewhere }: SearchOptions): Searc
     try {
       return search(await loadSearchData(), q);
     } catch {
-      say("The list of places didn't load. Check your connection and try again.");
+      say("The list of names didn’t load. Check your connection and try again.");
       return null;
     }
   };
@@ -99,8 +99,8 @@ export function initSearch({ onHit, onSpot, isElsewhere }: SearchOptions): Searc
     } else {
       say(
         addressLike(q)
-          ? "Press Enter to look up this address."
-          : "No place by that name. Press Enter to look it up as an address.",
+          ? "Search to look up this address."
+          : "No place by that name. Search to look it up as an address.",
         400,
       );
     }
@@ -147,7 +147,7 @@ export function initSearch({ onHit, onSpot, isElsewhere }: SearchOptions): Searc
       return;
     }
     if (!navigator.onLine) {
-      say("You seem to be offline, so addresses can't be looked up. Suburb and town names still work.");
+      say("You seem to be offline, so addresses can’t be looked up. Suburb and town names still work.");
       return;
     }
     say("Looking up the address…");
@@ -164,13 +164,13 @@ export function initSearch({ onHit, onSpot, isElsewhere }: SearchOptions): Searc
       onSpot(hit, label);
     } catch (err) {
       console.warn("Address lookup failed", err);
-      say("Addresses can't be looked up right now. Try the suburb or town, or tap the map.");
+      say("The address search didn’t load. Try the suburb or town, or tap the map.");
     }
   });
 
   locate.addEventListener("click", () => {
     if (!("geolocation" in navigator)) {
-      say("Your browser can't share its location. Search for your suburb instead.");
+      say("Your browser can’t share its location. Search for your suburb instead.");
       return;
     }
     locate.disabled = true;
@@ -191,7 +191,7 @@ export function initSearch({ onHit, onSpot, isElsewhere }: SearchOptions): Searc
         say(
           err.code === err.PERMISSION_DENIED
             ? "Your browser is set not to share your location with this site. Search for your suburb instead."
-            : "Your location couldn't be found. Search for your suburb instead.",
+            : "Your location wasn’t found. Search for your suburb instead.",
         );
       },
       { timeout: 10_000, maximumAge: 300_000 },
