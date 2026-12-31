@@ -98,7 +98,7 @@ covers; the one outline a figure covers; the route; names; places; the pin.
 | Recorded crime                                                               | red, five equal fifths, on screen, on paper and on the share card                       |
 | People; night lights                                                         | blue-green ramp; orange ramp                                                            |
 
-The base map is the drawn one or an aerial photo (the switch at the foot of the map, on its left, under the zoom). What the base map is made of is not a layer and is not listed. On the photo the sea and the land outside South Africa stay drawn, borders
+The base map is the drawn one or an aerial photo (the switch at the foot of the map, under the zoom; every control of the map is on its right, away from the panel). What the base map is made of is not a layer and is not listed. On the photo the sea and the land outside South Africa stay drawn, borders
 are white, the veil is dark, and relief, buildings and roads go: the photo shows them. A colouring and the photo take turns, or the colours would
 not match their key.
 

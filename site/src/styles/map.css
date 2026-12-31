@@ -186,7 +186,7 @@ body.app-map {
   right: max(var(--gap), env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: var(--s2);
   pointer-events: none;
 }
@@ -429,12 +429,12 @@ body.app-map {
   white-space: nowrap;
   pointer-events: none;
 }
-/* Map or photo: one switch at the foot of the map, on its left, with the zoom above it. */
+/* Map or photo: one switch at the foot of the map, on its right, with the zoom above it. */
 .mx-photo {
   position: absolute;
   z-index: 2;
   bottom: calc(var(--sheet) + 3rem);
-  left: max(var(--gap), env(safe-area-inset-left, 0px));
+  right: max(var(--gap), env(safe-area-inset-right, 0px));
   height: var(--control);
   padding: 0 var(--s3);
 }
@@ -444,10 +444,6 @@ body.app-map {
 .mx-photo[aria-pressed="true"] {
   background: var(--ink);
   color: var(--white);
-}
-.mx[data-snap="full"] .mx-photo,
-.mx-over:has(.mx-layers:not([hidden])) ~ .mx-photo {
-  visibility: hidden;
 }
 .mx-attrib {
   position: absolute;
@@ -1105,13 +1101,14 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
 }
 
 @media (max-width: 47.99rem) {
-  .mx .maplibregl-ctrl-bottom-left {
+  .mx .maplibregl-ctrl-bottom-right {
     display: none;
   }
   .mx-attrib {
     bottom: var(--sheet);
   }
-  .mx[data-snap="full"] .mx-attrib {
+  .mx[data-snap="full"] :is(.mx-attrib, .mx-photo),
+  .mx-over:has(.mx-layers:not([hidden])) ~ .mx-photo {
     visibility: hidden;
   }
   .mx-over > * {
@@ -1191,14 +1188,9 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   }
   .mx .mx-photo {
     bottom: 1.75rem; /* clear of the credits */
-    left: calc(var(--panel) + var(--gap));
-    visibility: visible;
   }
-  .mx .maplibregl-ctrl-bottom-left {
-    left: var(--panel);
-  }
-  .mx .maplibregl-ctrl-bottom-left > .maplibregl-ctrl-group {
-    margin: 0 0 calc(1.75rem + var(--control) + var(--s2)) var(--gap);
+  .mx .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-group {
+    margin: 0 var(--gap) calc(1.75rem + var(--control) + var(--s2)) 0;
   }
   /* A message under the search box moves the start text down instead of covering it. */
   .mx-top:has(.mx-status:not(:empty)) ~ .mx-sheet .mx-start {

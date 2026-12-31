@@ -788,7 +788,7 @@ export async function initMapApp(): Promise<void> {
         pitchWithRotate: false,
       });
       map.touchZoomRotate.disableRotation();
-      map.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-left");
+      map.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
       map.getCanvas().style.cursor = PICK_CURSOR;
       map.on("dragstart", () => (map!.getCanvas().style.cursor = MOVE_CURSOR));
       map.on("dragend", () => (map!.getCanvas().style.cursor = PICK_CURSOR));
@@ -1174,6 +1174,7 @@ export async function initMapApp(): Promise<void> {
 
     const setOpen = (open: boolean) => {
       card.hidden = !open;
+      hideNote();
       keyCard.hidden = open || !keyCard.childElementCount;
       btn.setAttribute("aria-expanded", String(open));
     };
@@ -1254,7 +1255,7 @@ export async function initMapApp(): Promise<void> {
       if (say && photo)
         noteAt(
           wide.matches
-            ? { x: box.right + 8 + 136, y: box.bottom + 12 }
+            ? { x: box.left - 8 - 136, y: box.bottom + 12 }
             : { x: box.left + box.width / 2, y: box.top },
           say,
         );

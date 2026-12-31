@@ -40,6 +40,8 @@ const value = async (page: Page, label: string | RegExp) =>
 const ready = async (page: Page) => {
   await expect(line(page, "Violent crime")).toBeVisible({ timeout: 15_000 });
   await expect(spot(page).locator(".is-loading")).toHaveCount(0, { timeout: 15_000 });
+  // On a busy machine a line says it is still loading: it goes when everything is in.
+  await expect(spot(page).locator(".mx-late")).toHaveCount(0, { timeout: 15_000 });
 };
 
 /** On a phone, all the way open: a row can be below the half-open sheet. */

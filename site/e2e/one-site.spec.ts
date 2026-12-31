@@ -256,6 +256,12 @@ test("the aerial photo is a base map of its own: it takes turns with the colouri
   await expect(photo).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#mx-photo-credit")).toBeVisible();
   await expect.poll(() => asked).toBeGreaterThan(0);
+  // Every control of the map stands on its right, clear of the panel.
+  const right = async (sel: string) => {
+    const b = (await page.locator(sel).boundingBox())!;
+    return page.viewportSize()!.width - b.x - b.width;
+  };
+  for (const sel of [".mx-views", "#mx-photo-btn"]) expect(await right(sel)).toBeLessThan(20);
   // The list holds data only, and neither the photo nor what the base map is made of.
   await page.locator("#mx-layers-btn").click();
   await expect(page.locator("#mx-layer-list > li")).toHaveCount(7);
