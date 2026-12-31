@@ -11,6 +11,7 @@ anything steps outside them. This page says how to use them.
    On a spot the rows stand in four groups (Crime, Nearby, Daily life, Ward and council): the heading says once what its rows share, and only what
    is a row's own goes under it. A line parts two groups; the rows inside have none.
 3. **Two voices.** Ink for text, grey only for notes. Bold only for a title, a figure, and the thing that is chosen or open.
+   In a figure only the number, or the word that answers, is bold; its unit and "SA rate" are small and grey. A part's heading is `--t3`, in every panel.
 4. **Lines separate, they never enclose.** A hairline between two rows; none above the first, none below the last. No outlined boxes.
 5. **Black is a choice made.** The pin, the view that is on, the one main action. Everything else you can press is a grey fill.
 
@@ -97,7 +98,7 @@ covers; the one outline a figure covers; the route; names; places; the pin.
 | Recorded crime                                                               | red, five equal fifths, on screen, on paper and on the share card                       |
 | People; night lights                                                         | blue-green ramp; orange ramp                                                            |
 
-The base map is the drawn one or an aerial photo (Map layers, at the top). On the photo the sea and the land outside South Africa stay drawn, borders
+The base map is the drawn one or an aerial photo (the switch at the foot of the map, on its left, under the zoom). What the base map is made of is not a layer and is not listed. On the photo the sea and the land outside South Africa stay drawn, borders
 are white, the veil is dark, and relief, buildings and roads go: the photo shows them. A colouring and the photo take turns, or the colours would
 not match their key.
 

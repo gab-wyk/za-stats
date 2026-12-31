@@ -419,7 +419,8 @@ const METRO_SLUG: Record<string, string> = {
 const FACT_GROUPS = [
   {
     title: "Crime",
-    note: (i: SpotInfo) => (i.data ? `${i.data.name} precinct, ${i.data.crime.year}` : ""),
+    note: (i: SpotInfo) =>
+      i.data ? `${i.data.name.replace(/ \(.+\)$/, "")} precinct, ${i.data.crime.year}` : "",
     facts: [
       ["violent", "crime", "Violent crime"],
       ["cars", "crime", "Theft from cars"],
@@ -555,6 +556,19 @@ function factText(label: string, sub?: string): HTMLElement {
   t.append(el("span", "mx-fact-label", label));
   if (sub) t.append(el("span", "mx-fact-sub", sub));
   return t;
+}
+/**
+ * A figure as it is read: the number, or the word that answers, is bold; its unit and what it is measured
+ * against are small and grey. "35× SA rate", "6 min", "About 5 500", "Reliable, with findings".
+ */
+function figure(cls: string, value: string): HTMLElement {
+  const e = el("span", cls);
+  const parts = /\d/.test(value)
+    ? value.split(/( in \d+|[\p{L}µ°][^\d]*(?:\s|$)|[µ°]\S+)/u)
+    : value.split(/( SA rate|, .+)/);
+  // The odd parts are what the pattern caught: the words around the figure.
+  parts.forEach((t, n) => t && e.append(n % 2 ? el("span", "mx-unit", t) : t));
+  return e;
 }
 /** Five steps around the SA rate, the middle one "about the same", with this precinct's step filled. */
 function saSteps(band: Band): HTMLElement {
@@ -774,7 +788,7 @@ export async function initMapApp(): Promise<void> {
         pitchWithRotate: false,
       });
       map.touchZoomRotate.disableRotation();
-      map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+      map.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-left");
       map.getCanvas().style.cursor = PICK_CURSOR;
       map.on("dragstart", () => (map!.getCanvas().style.cursor = MOVE_CURSOR));
       map.on("dragend", () => (map!.getCanvas().style.cursor = PICK_CURSOR));
@@ -857,14 +871,11 @@ export async function initMapApp(): Promise<void> {
     key: string;
     label: string;
     note: string;
-    group: "data" | "base";
     /** The map layers it covers (looked up when switched, so basemap layers can be matched by name). */
     ids: (m: MlMap) => string[];
     on: boolean;
     /** Rasters that colour the whole map: only one at a time. */
     raster?: boolean;
-    /** Part of the drawn map that an aerial photo shows by itself. */
-    drawn?: boolean;
     swatch: string;
   }
   let layerPanel: { refresh: () => void } | null = null;
@@ -976,13 +987,6 @@ export async function initMapApp(): Promise<void> {
       .getStyle()
       .layers.filter((l) => test(l.id, l.type))
       .map((l) => l.id);
-  const OUR_SYMBOLS = new Set([
-    "place-cluster-count",
-    "place-icons",
-    "place-labels",
-    "essential-icons",
-    "pin-room",
-  ]);
   const line = (c: string, px: number) => `linear-gradient(${c}, ${c}) center / 100% ${px}px no-repeat`;
   const ramp = (c: string[]) => `linear-gradient(90deg, ${c.join(", ")})`;
   /** The reader's own choice for the places, until another view is picked. */
@@ -1002,7 +1006,6 @@ export async function initMapApp(): Promise<void> {
       key: "places",
       label: "Places",
       note: "Shops, schools, clinics and more within 500 m",
-      group: "data",
       ids: () => ["place-clusters", "place-cluster-count", "place-icons", "place-labels", "selected-ring"],
       on: true,
       swatch: `url("data:image/svg+xml,${encodeURIComponent(markerSvg("shop", family("shops").colour, 24))}") center / 125% no-repeat`,
@@ -1011,7 +1014,6 @@ export async function initMapApp(): Promise<void> {
       key: "circle",
       label: `${RADIUS} m circle`,
       note: "What “within 500 m” covers",
-      group: "data",
       ids: () => ["buffer-line"],
       on: true,
       swatch: `radial-gradient(circle, ${WHITE} 45%, ${INK} 47% 60%, transparent 62%)`,
@@ -1020,7 +1022,6 @@ export async function initMapApp(): Promise<void> {
       key: "police",
       label: "Outline",
       note: "The precinct, ward, council, metro or province a figure covers",
-      group: "data",
       ids: () => ["cover-casing", "cover-line"],
       on: true,
       swatch: line(BOUNDARY, 2),
@@ -1029,7 +1030,6 @@ export async function initMapApp(): Promise<void> {
       key: "provinces",
       label: "Provinces, districts and borders",
       note: "From the Municipal Demarcation Board",
-      group: "data",
       ids: () => ["prov-line", "dist-line", "country-line", "prov-fill", "dist-fill"],
       on: true,
       swatch: line(BORDER, 2),
@@ -1038,7 +1038,6 @@ export async function initMapApp(): Promise<void> {
       key: "people",
       label: "People per km²",
       note: "Where people live (WorldPop 2026)",
-      group: "data",
       ids: () => ["pop", "pop-far"],
       on: false,
       raster: true,
@@ -1048,7 +1047,6 @@ export async function initMapApp(): Promise<void> {
       key: "compare",
       label: "Precinct figures",
       note: "Every police precinct, coloured by one figure",
-      group: "data",
       ids: () => ["compare-fill", "compare-line"],
       on: false,
       raster: true,
@@ -1058,52 +1056,15 @@ export async function initMapApp(): Promise<void> {
       key: "lights",
       label: "Night lights",
       note: "Seen from space (SUPR-NTL)",
-      group: "data",
       ids: () => ["ntl"],
       on: false,
       raster: true,
       swatch: ramp(SWATCH.lights),
     },
-    {
-      key: "relief",
-      label: "Hills and valleys",
-      note: "Shaded relief (Mapzen, AWS)",
-      group: "base",
-      drawn: true,
-      ids: (m) => styleIds(m, (_, t) => t === "hillshade"),
-      on: true,
-      swatch: `linear-gradient(135deg, ${WHITE}, ${SWATCH.grey})`,
-    },
-    {
-      key: "buildings",
-      label: "Buildings",
-      note: "Footprints, at street zoom",
-      group: "base",
-      drawn: true,
-      ids: (m) => styleIds(m, (id) => /^building/.test(id)),
-      on: true,
-      swatch: `linear-gradient(${SWATCH.grey}, ${SWATCH.grey}) center / 70% 70% no-repeat`,
-    },
-    {
-      key: "roads",
-      label: "Roads and rail",
-      note: "",
-      group: "base",
-      drawn: true,
-      ids: (m) => styleIds(m, (id) => /^road-|^rail$|^bridge|^tunnel/.test(id)),
-      on: true,
-      swatch: `${line(WHITE, 4)}, ${line(SWATCH.grey, 6)}`,
-    },
-    {
-      key: "names",
-      label: "Place and street names",
-      note: "",
-      group: "base",
-      ids: (m) => styleIds(m, (id, t) => t === "symbol" && !OUR_SYMBOLS.has(id)),
-      on: true,
-      swatch: WHITE,
-    },
   ];
+  /** Parts of the drawn map that a photo shows by itself: relief, buildings, roads and rail. */
+  const drawnIds = (m: MlMap) =>
+    styleIds(m, (id, t) => t === "hillshade" || /^building|^road-|^rail$|^bridge|^tunnel/.test(id));
 
   const NAME_PAINT = ["text-color", "text-halo-color", "text-halo-width"] as const;
   /** How the basemap's own names are painted, by layer. */
@@ -1145,7 +1106,8 @@ export async function initMapApp(): Promise<void> {
       m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     for (const d of LAYERS) if (d.key === "places") d.on = placesWanted();
     const onPhoto = photoOn();
-    for (const d of LAYERS) for (const id of d.ids(m)) set(id, d.on && !(onPhoto && d.drawn));
+    for (const d of LAYERS) for (const id of d.ids(m)) set(id, d.on);
+    for (const id of drawnIds(m)) set(id, !onPhoto);
     set("photo", onPhoto);
     // The photos stop past the coast and the border in black: the sea stays drawn, and so does the land outside.
     // Up close the wash goes, for its edge is simpler than the shore, and the photos reach past the border.
@@ -1203,7 +1165,8 @@ export async function initMapApp(): Promise<void> {
     const btn = $<HTMLButtonElement>("mx-layers-btn");
     const card = $("mx-layers");
     const list = $("mx-layer-list");
-    if (!wrap || !btn || !card || !list || !keyCard) return;
+    const photoBtn = $("mx-photo-btn");
+    if (!wrap || !btn || !card || !list || !keyCard || !photoBtn) return;
     const [ntl, pop] = await Promise.all([loadRasterMeta("ntl"), loadRasterMeta("pop")]);
     if (pop) addRaster(m, "pop", pop, "Population: WorldPop 2026 (CC BY 4.0)", STRENGTH["people"]!);
     if (ntl && ml) addNightGlow(ml, m, ntl, STRENGTH["lights"]!);
@@ -1283,13 +1246,19 @@ export async function initMapApp(): Promise<void> {
           : on.key;
       for (const b of viewBtns) b.setAttribute("aria-pressed", String(b.dataset["show"] === view));
     };
-    const baseBtns = [...card.querySelectorAll<HTMLButtonElement>("[data-base]")];
-    for (const b of baseBtns)
-      b.addEventListener("click", () => {
-        setOpen(false);
-        setBase(m, b.dataset["base"] === "photo");
-        btn.focus();
-      });
+    photoBtn.addEventListener("click", () => {
+      setBase(m, !photoOn());
+      const say = photoBtn.dataset["note"];
+      const box = photoBtn.getBoundingClientRect();
+      // Beside the switch where there is room, or above it.
+      if (say && photo)
+        noteAt(
+          wide.matches
+            ? { x: box.right + 8 + 136, y: box.bottom + 12 }
+            : { x: box.left + box.width / 2, y: box.top },
+          say,
+        );
+    });
     const viewBtns = [...wrap.querySelectorAll<HTMLButtonElement>("[data-show]")];
     for (const b of viewBtns) {
       const key = b.dataset["show"]!;
@@ -1306,43 +1275,34 @@ export async function initMapApp(): Promise<void> {
     const render = () => {
       for (const d of LAYERS) if (d.key === "places") d.on = placesWanted();
       renderKey();
-      const onPhoto = photoOn();
-      for (const b of baseBtns)
-        b.setAttribute("aria-pressed", String((b.dataset["base"] === "photo") === onPhoto));
+      photoBtn.setAttribute("aria-pressed", String(photoOn()));
       list.replaceChildren();
-      for (const group of ["data", "base"] as const) {
-        const sec = el("div", "mx-layer-group");
-        sec.append(el("p", "mx-layer-cap", group === "data" ? "Data" : "On the base map"));
-        const ul = el("ul");
-        for (const d of shown.filter((x) => x.group === group && !(onPhoto && x.drawn))) {
-          const li = el("li");
-          const id = `mx-layer-${d.key}`;
-          const input = el("input");
-          input.type = "checkbox";
-          input.id = id;
-          input.checked = d.on;
-          const label = el("label");
-          label.htmlFor = id;
-          const sw = el("span", "mx-layer-swatch");
-          sw.style.background = d.swatch;
-          const text = el("span", "mx-layer-text");
-          text.append(el("span", "mx-layer-name", d.label));
-          if (d.note) text.append(el("span", "mx-layer-note", d.note));
-          label.append(sw, text);
-          li.append(label, input);
-          input.addEventListener("change", () => {
-            d.on = input.checked;
-            if (d.key === "places") placesPicked = d.on;
-            if (d.raster && d.on) for (const o of LAYERS) if (o.raster && o !== d) o.on = false;
-            if (d.key === "compare" && d.on) void ensureCompare(m).then(() => applyLayers(m));
-            applyLayers(m);
-            render();
-            document.getElementById(id)?.focus();
-          });
-          ul.append(li);
-        }
-        sec.append(ul);
-        list.append(sec);
+      for (const d of shown) {
+        const li = el("li");
+        const id = `mx-layer-${d.key}`;
+        const input = el("input");
+        input.type = "checkbox";
+        input.id = id;
+        input.checked = d.on;
+        const label = el("label");
+        label.htmlFor = id;
+        const sw = el("span", "mx-layer-swatch");
+        sw.style.background = d.swatch;
+        const text = el("span", "mx-layer-text");
+        text.append(el("span", "mx-layer-name", d.label));
+        if (d.note) text.append(el("span", "mx-layer-note", d.note));
+        label.append(sw, text);
+        li.append(label, input);
+        input.addEventListener("change", () => {
+          d.on = input.checked;
+          if (d.key === "places") placesPicked = d.on;
+          if (d.raster && d.on) for (const o of LAYERS) if (o.raster && o !== d) o.on = false;
+          if (d.key === "compare" && d.on) void ensureCompare(m).then(() => applyLayers(m));
+          applyLayers(m);
+          render();
+          document.getElementById(id)?.focus();
+        });
+        list.append(li);
       }
     };
     layerPanel = { refresh: render };
@@ -1351,6 +1311,7 @@ export async function initMapApp(): Promise<void> {
     render();
     applyLayers(m);
     wrap.hidden = false;
+    photoBtn.hidden = false;
     // The key takes room from the map on a phone: keep the country, or the spot, clear of it.
     let tall = 0;
     let arriving = true;
@@ -1991,7 +1952,9 @@ export async function initMapApp(): Promise<void> {
     const [w, h] = [n.offsetWidth, n.offsetHeight];
     const room = root!.clientWidth - w - 8;
     const y = at.y - h - 12;
-    n.style.transform = `translate(${Math.max(8, Math.min(room, at.x - w / 2))}px, ${y < 8 ? at.y + 12 : y}px)`;
+    // Beside the panel on a wide screen, never under it.
+    const from = 8 + (wide.matches ? (sheet?.offsetWidth ?? 0) : 0);
+    n.style.transform = `translate(${Math.max(from, Math.min(room, at.x - w / 2))}px, ${y < 8 ? at.y + 12 : y}px)`;
   }
   const hideNote = () => {
     const n = $("mx-note");
@@ -2721,7 +2684,7 @@ export async function initMapApp(): Promise<void> {
         // The crimes stand in columns: name, scale (or why there is none), figure.
         if (g.title === "Crime" && f) b.classList.add("has-steps");
         if (f?.band !== undefined) b.append(saSteps(f.band));
-        b.append(el("span", "mx-fact-value", f?.value ?? "…"));
+        b.append(figure("mx-fact-value", f?.value ?? "…"));
         b.addEventListener("click", () => go({ ...current, view: "topic", topic }));
         li.append(b);
         list.append(li);
@@ -3160,7 +3123,7 @@ export async function initMapApp(): Promise<void> {
     const ul = el("ul", "mx-figs");
     for (const f of list) {
       const li = el("li");
-      li.append(el("span", "mx-fig-value", f.value), el("span", "mx-fig-label", f.label));
+      li.append(figure("mx-fig-value", f.value), el("span", "mx-fig-label", f.label));
       if (f.where) li.append(el("span", "mx-fig-standing small", f.where));
       const beside = f.standing ?? f.note;
       if (beside) li.append(el("span", "mx-fig-standing small", beside));
@@ -3187,7 +3150,7 @@ export async function initMapApp(): Promise<void> {
       li.append(
         el("span", "mx-ratio-label", r.label),
         bar,
-        el("span", "mx-ratio-x", r.few ? cases(r.count ?? 0) : ratioText(r.ratio)),
+        figure("mx-ratio-x", r.few ? cases(r.count ?? 0) : ratioText(r.ratio)),
         el("span", "mx-ratio-note", ratioNote(r)),
         ...(r.rank ? [el("span", "mx-ratio-note", r.rank)] : []),
       );
@@ -3248,7 +3211,7 @@ export async function initMapApp(): Promise<void> {
         ico.innerHTML = markerSvg(DESTINATIONS[to].glyph, DESTINATIONS[to].colour, 26); // our own SVG, no data in it
         const text = el("span", "mx-near-text");
         text.append(el("span", "mx-near-name", name), el("span", "mx-near-cat small", kind));
-        r.append(ico, text, el("span", "mx-near-d small", right));
+        r.append(ico, text, figure("mx-near-d", right));
         r.addEventListener("click", () => {
           essPick = { key: keyOf(i.spot), i: idx };
           drawView(current, false);
@@ -3370,7 +3333,7 @@ export async function initMapApp(): Promise<void> {
       ico.innerHTML = markerSvg(glyphFor(p.group, p.category), f.colour, 26);
       const text = el("span", "mx-near-text");
       text.append(el("span", "mx-near-name", p.name), el("span", "mx-near-cat small", p.category));
-      b.append(ico, text, el("span", "mx-near-d small", metres(p.distanceM)));
+      b.append(ico, text, figure("mx-near-d", metres(p.distanceM)));
       b.addEventListener("click", () => {
         const idx = placeList.indexOf(p);
         if (idx >= 0) openPlace(idx);

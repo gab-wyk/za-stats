@@ -156,7 +156,7 @@ test("the map's views are named on it, and every layer is one tap away", async (
   await expect(key).toBeHidden();
   await view("All layers").click();
   const list = page.locator("#mx-layer-list");
-  await expect(list.getByRole("checkbox")).toHaveCount(11);
+  await expect(list.getByRole("checkbox")).toHaveCount(7);
   // The places and a colouring take turns; ticked by hand, they show together.
   const places = list.getByLabel("Places", { exact: false });
   await expect(places).toBeChecked();
@@ -249,23 +249,25 @@ test("the aerial photo is a base map of its own: it takes turns with the colouri
     });
   });
   await page.goto("./");
-  const layers = page.locator("#mx-layers-btn");
-  const base = (name: string) => page.locator("#mx-layers").getByRole("button", { name });
-  await layers.click();
-  await expect(base("Map")).toHaveAttribute("aria-pressed", "true");
+  const photo = page.getByRole("button", { name: "Aerial photo" });
+  await expect(photo).toHaveAttribute("aria-pressed", "false");
   expect(asked).toBe(0);
-  await base("Aerial photo").click();
+  await photo.click();
+  await expect(photo).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#mx-photo-credit")).toBeVisible();
   await expect.poll(() => asked).toBeGreaterThan(0);
-  // What the photo shows by itself leaves the list.
-  await layers.click();
-  await expect(base("Aerial photo")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#mx-layer-buildings")).toHaveCount(0);
+  // The list holds data only, and neither the photo nor what the base map is made of.
+  await page.locator("#mx-layers-btn").click();
+  await expect(page.locator("#mx-layer-list > li")).toHaveCount(7);
+  await expect(page.locator("#mx-layers")).not.toContainText(/photo|Buildings|Roads/i);
   // A colouring needs the pale map under it; the photo is back when it goes.
   await page.locator('[data-show="people"]').click();
   await expect(page.locator("#mx-photo-credit")).toBeHidden();
+  await expect(photo).toHaveAttribute("aria-pressed", "false");
   await page.locator('[data-show="places"]').click();
   await expect(page.locator("#mx-photo-credit")).toBeVisible();
+  await photo.click();
+  await expect(page.locator("#mx-photo-credit")).toBeHidden();
 });
 
 test("a photo that doesn’t load says so and gives the map back", async ({ page }) => {

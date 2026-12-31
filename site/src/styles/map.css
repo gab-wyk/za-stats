@@ -37,6 +37,7 @@ body.app-map {
 .mx-views,
 .mx-key,
 .mx-layers,
+.mx-photo,
 .mx .maplibregl-ctrl-group {
   border: 0;
   border-radius: var(--radius);
@@ -315,48 +316,21 @@ body.app-map {
 .mx-layers h2 {
   font-size: var(--t3);
 }
-.mx-base {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: var(--s3);
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--fill);
-}
-.mx-base button {
-  height: var(--control);
-  border: 0;
-  background: none;
-}
-.mx-base button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--white);
-}
-.mx-base button:focus-visible {
-  outline-offset: -4px;
-}
-.mx-base button[aria-pressed="true"]:focus-visible {
-  outline-color: var(--white);
-}
-.mx-layer-cap {
-  margin-top: var(--s4);
-  color: var(--ink-2);
-  font-size: var(--t1);
-}
-.mx-layer-group ul {
+.mx-layer-list {
+  margin-top: var(--s2);
   padding: 0;
   list-style: none;
 }
-.mx-layer-group li {
+.mx-layer-list li {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   border-bottom: 1px solid var(--line);
 }
-.mx-layer-group li:last-child {
+.mx-layer-list li:last-child {
   border-bottom: 0;
 }
-.mx-layer-group label {
+.mx-layer-list label {
   grid-row: 1;
   display: grid;
   grid-template-columns: 1.5rem 1fr;
@@ -367,7 +341,7 @@ body.app-map {
   line-height: var(--tight);
   cursor: pointer;
 }
-.mx-layer-group input {
+.mx-layer-list input {
   grid-row: 1;
   grid-column: 2;
   width: 1.25rem;
@@ -454,6 +428,26 @@ body.app-map {
   font-weight: var(--bold);
   white-space: nowrap;
   pointer-events: none;
+}
+/* Map or photo: one switch at the foot of the map, on its left, with the zoom above it. */
+.mx-photo {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--sheet) + 3rem);
+  left: max(var(--gap), env(safe-area-inset-left, 0px));
+  height: var(--control);
+  padding: 0 var(--s3);
+}
+.mx-photo:hover {
+  background: var(--fill);
+}
+.mx-photo[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.mx[data-snap="full"] .mx-photo,
+.mx-over:has(.mx-layers:not([hidden])) ~ .mx-photo {
+  visibility: hidden;
 }
 .mx-attrib {
   position: absolute;
@@ -710,6 +704,7 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
   border-top: 1px solid var(--line);
 }
 .mx-group-head {
+  margin-bottom: 2px;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -721,7 +716,7 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
   margin: 0;
 }
 .mx-group-head h3 {
-  font-size: var(--t2);
+  font-size: var(--t3);
   font-weight: var(--bold);
 }
 .mx-group-note {
@@ -777,6 +772,11 @@ button:is(.mx-fact, .mx-fam, .mx-near-row, .mx-area):focus-visible {
     margin-top: var(--s3);
     padding-top: var(--s4);
   }
+}
+.mx-unit {
+  color: var(--ink-2);
+  font-size: var(--t1);
+  font-weight: var(--regular);
 }
 /* Five steps around the SA rate: the tick marks the middle one, about the same as the country. */
 .mx-steps {
@@ -1105,7 +1105,7 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
 }
 
 @media (max-width: 47.99rem) {
-  .mx .maplibregl-ctrl-top-right {
+  .mx .maplibregl-ctrl-bottom-left {
     display: none;
   }
   .mx-attrib {
@@ -1179,7 +1179,7 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
   .mx-over {
     top: var(--gap);
     left: calc(var(--panel) + var(--gap));
-    right: calc(var(--control) + 2 * var(--gap));
+    right: var(--gap);
   }
   .mx[data-snap="full"]:not(.mx-picking) .mx-over {
     display: flex;
@@ -1189,8 +1189,16 @@ html:not(.js) :is(.mx-search, .mx-grip, .mx-over) {
     left: calc(var(--panel) + var(--gap));
     right: auto;
   }
-  .mx .maplibregl-ctrl-group {
-    margin: var(--gap) var(--gap) 0 0;
+  .mx .mx-photo {
+    bottom: 1.75rem; /* clear of the credits */
+    left: calc(var(--panel) + var(--gap));
+    visibility: visible;
+  }
+  .mx .maplibregl-ctrl-bottom-left {
+    left: var(--panel);
+  }
+  .mx .maplibregl-ctrl-bottom-left > .maplibregl-ctrl-group {
+    margin: 0 0 calc(1.75rem + var(--control) + var(--s2)) var(--gap);
   }
   /* A message under the search box moves the start text down instead of covering it. */
   .mx-top:has(.mx-status:not(:empty)) ~ .mx-sheet .mx-start {

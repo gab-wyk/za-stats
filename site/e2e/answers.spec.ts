@@ -42,6 +42,12 @@ const ready = async (page: Page) => {
   await expect(spot(page).locator(".is-loading")).toHaveCount(0, { timeout: 15_000 });
 };
 
+/** On a phone, all the way open: a row can be below the half-open sheet. */
+const openSheet = async (page: Page) => {
+  const grip = page.locator("#mx-grip-btn");
+  if (await grip.isVisible()) await grip.click();
+};
+
 test("crime is three lines, each with its own figure, and every line says what it measures", async ({
   page,
 }) => {
@@ -80,9 +86,8 @@ test("water leads with homes that went without, not with the quality score", asy
   const water = line(page, "Homes without water");
   await expect(water.locator(".mx-fact-value")).toHaveText(/^\d+ in 100$/);
   await expect(water.locator(".mx-fact-sub")).toHaveText("In a year, all of Johannesburg");
-  // The score is in the topic. On a phone the row can be below the half-open sheet: open it all the way.
-  const grip = page.locator("#mx-grip-btn");
-  if (await grip.isVisible()) await grip.click();
+  // The score is in the topic.
+  await openSheet(page);
   await water.click();
   await expect(page.locator('.mx-view[data-v="topic"]')).toContainText("Drinking-water score");
 });
@@ -93,6 +98,7 @@ test("the drive is the same on the spot, its topic, the full profile and the com
   await page.goto("area/sea-point/");
   await ready(page);
   const min = await value(page, "Drive to Cape Town CBD");
+  await openSheet(page);
   await line(page, "Drive to").click();
   await expect(page.locator('.mx-view[data-v="topic"]')).toContainText(`${min} drive`);
   await page.goto("area/sea-point/?t=profile");

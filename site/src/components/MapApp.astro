@@ -119,20 +119,7 @@ const hrefOf = (h: Hit) =>
     </div>
     <section class="mx-layers" id="mx-layers" aria-labelledby="mx-layers-h" hidden>
       <h2 id="mx-layers-h">Map layers</h2>
-      <div class="mx-base" role="group" aria-label="Base map">
-        <button type="button" data-base="map" aria-pressed="true">
-          Map
-        </button>
-        <button type="button" data-base="photo" aria-pressed="false">
-          Aerial photo
-        </button>
-      </div>
-      {REVIEW_COPY && (
-        <p class="mx-layer-note">
-          In this review copy the photo is sharp only at Sea Point, Soweto, Umhlanga Rocks and Mthatha.
-        </p>
-      )}
-      <div id="mx-layer-list"></div>
+      <ul id="mx-layer-list" class="mx-layer-list"></ul>
     </section>
     <section
       class="mx-key"
@@ -144,6 +131,17 @@ const hrefOf = (h: Hit) =>
       hidden
     ></section>
   </div>
+
+  <button
+    type="button"
+    class="mx-photo"
+    id="mx-photo-btn"
+    aria-pressed="false"
+    data-note={REVIEW_COPY ? "In this copy, sharp only at the four examples" : undefined}
+    hidden
+  >
+    Aerial photo
+  </button>
 
   <div class="mx-pick" id="mx-pick" role="status" aria-live="polite" hidden>
     <span>
