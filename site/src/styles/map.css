@@ -622,6 +622,14 @@ body.app-map {
   justify-content: space-between;
   gap: var(--s3);
 }
+/* One quiet line that comes and goes: it takes as little of the panel's height as it can. */
+.mx-late {
+  margin-block: calc(-1 * var(--s1));
+  line-height: var(--tight);
+}
+.mx-late + .mx-groups {
+  margin-top: 0;
+}
 .mx-caveat {
   padding: var(--s3);
   border-radius: var(--radius);

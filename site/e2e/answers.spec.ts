@@ -40,8 +40,6 @@ const value = async (page: Page, label: string | RegExp) =>
 const ready = async (page: Page) => {
   await expect(line(page, "Violent crime")).toBeVisible({ timeout: 15_000 });
   await expect(spot(page).locator(".is-loading")).toHaveCount(0, { timeout: 15_000 });
-  // On a busy machine a line says it is still loading: it goes when everything is in.
-  await expect(spot(page).locator(".mx-late")).toHaveCount(0, { timeout: 15_000 });
 };
 
 /** On a phone, all the way open: a row can be below the half-open sheet. */
@@ -144,6 +142,21 @@ for (const [w, h] of [
       const over = await page.locator("#mx-scroll").evaluate((e) => e.scrollHeight - e.clientHeight);
       expect(over).toBeLessThanOrEqual(1);
     });
+
+test("the line about a slow connection fits too: devon is still read without scrolling", async ({ page }) => {
+  await page.route(/osm-places|\/places\//, () => {}); // never answers
+  for (const [width, height] of [
+    [1280, 720],
+    [360, 740],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("area/devon/");
+    await expect(line(page, "Violent crime")).toBeVisible({ timeout: 15_000 });
+    await expect(spot(page).locator(".mx-late")).toBeVisible({ timeout: 15_000 });
+    const over = await page.locator("#mx-scroll").evaluate((e) => e.scrollHeight - e.clientHeight);
+    expect(over).toBeLessThanOrEqual(1);
+  }
+});
 
 test("a crime reads the same on the spot, its topic, the full profile and the comparison", async ({
   page,
